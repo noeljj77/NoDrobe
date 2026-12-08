@@ -1,0 +1,102 @@
+# NoDrobe
+
+**Your wardrobe, figured out.**
+
+NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressive Web App and designed first for iPhone (installed from Safari). Photograph your clothes, organise them, build outfits, get suggestions made only from what you own, plan what to wear, and track what you actually wear.
+
+> Status: **Phase 1 (foundation) complete.** See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what works today and what's next.
+
+## Features
+
+| Area | Status |
+|---|---|
+| App shell, navigation, design system, light/dark theme | ✅ Phase 1 |
+| Installable PWA, offline app shell, iPhone install guide | ✅ Phase 1 |
+| Month calendar (navigation, today, date selection) | ✅ Phase 1 |
+| Supabase auth, database, row-level security, private storage | Phase 2 |
+| Digital wardrobe: photos, crop, compression, search, filters | Phase 3 |
+| Outfit Studio | Phase 4 |
+| Discover: deterministic outfit recommendation engine | Phase 5 |
+| Outfit planning, wear history, laundry tracking | Phase 6 |
+| Wishlist and statistics | Phase 7 |
+| Offline data, sync, export/import/backup | Phase 8 |
+
+## Tech stack
+
+- **Frontend:** React 19, Vite 8, TypeScript 6 (strict), Tailwind CSS 4, React Router 7, TanStack Query 5, Lucide icons, Sonner toasts, date-fns
+- **Backend (Phase 2+):** Supabase: Postgres, Auth, Storage, Row Level Security
+- **PWA:** vite-plugin-pwa (Workbox `generateSW`), web app manifest, iOS meta tags
+- **Testing:** Vitest + Testing Library (unit/component); Playwright for end-to-end tests (added with the first real user journeys)
+- **Hosting:** GitHub → Vercel
+
+Fonts (Bodoni Moda and Hanken Grotesk) are self-hosted through Fontsource, so they work offline and make no third-party requests.
+
+## Folder structure
+
+```
+src/
+  app/            App root, router, providers (theme, query, toasts)
+  components/
+    common/       Design-system components (Button, PageHeader, EmptyState, BottomSheet…)
+    layout/       AppShell, BottomNav, offline indicator, SW update prompt
+    calendar/     Calendar UI
+  features/       Business logic per domain, framework-free and unit tested
+  pages/          One folder per screen
+  hooks/          Reusable React hooks
+  services/       Supabase, image, recommendation, offline services (Phase 2+)
+  constants/      Navigation, categories
+  utils/          Pure helpers (theme, greeting, platform detection)
+  styles/         Tailwind entry and design tokens
+public/           Icons, favicon
+supabase/         SQL migrations and seed (Phase 2)
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the reasoning behind this layout.
+
+## Getting started
+
+Requires **Node.js 20.19+ or 22.12+** (developed on Node 22).
+
+```bash
+npm install
+cp .env.example .env.local   # Supabase values are needed from Phase 2
+npm run dev                  # http://localhost:5173
+```
+
+To open the dev server on your iPhone, connect it to the same Wi-Fi and visit `http://<your-laptop-ip>:5173`. Installing to the Home Screen and the service worker both need HTTPS, so test those on the Vercel deployment. Plain-HTTP LAN addresses don't qualify.
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server (service worker disabled in dev) |
+| `npm run build` | Type-check and build for production into `dist/` |
+| `npm run preview` | Serve the production build locally, with the service worker |
+| `npm run typecheck` | TypeScript only |
+| `npm run lint` | ESLint |
+| `npm test` | Run unit and component tests once |
+| `npm run test:watch` | Tests in watch mode |
+| `npm run icons` | Regenerate PWA icons from `public/favicon.svg` |
+
+## Environment variables
+
+See [.env.example](.env.example).
+
+| Variable | Needed from | Notes |
+|---|---|---|
+| `VITE_SUPABASE_URL` | Phase 2 | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Phase 2 | Public anon key. Safe in the browser only because every table uses row-level security |
+
+The Supabase **service-role key must never** be placed in any `VITE_` variable or frontend code.
+
+## Supabase setup, migrations and storage
+
+Added in Phase 2, documented in `DATABASE.md`.
+
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Installing on iPhone
+
+Open the deployed site in **Safari** → tap **Share** → **Add to Home Screen** → **Add**. The app also has an in-app guide (Settings → Install on iPhone). Details and limitations are in [PWA_SETUP.md](PWA_SETUP.md).

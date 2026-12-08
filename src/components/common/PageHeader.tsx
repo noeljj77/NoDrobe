@@ -25,7 +25,7 @@ export function PageHeader({ title, count, subtitle, actions, back, className }:
   }
 
   return (
-    <header className={cn('px-5 pt-3 pb-5 lg:px-10 lg:pt-10', className)}>
+    <header className={cn('px-5 pb-5 lg:px-10 lg:pt-10', back || actions ? 'pt-3' : 'pt-10', className)}>
       {(back || actions) && (
         <div className="-mx-2 mb-2 flex h-11 items-center justify-between">
           {back ? (
