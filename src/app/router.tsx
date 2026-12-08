@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { AuthLayout } from '@/components/layout/AuthLayout'
+import { FocusLayout } from '@/components/layout/FocusLayout'
 import { RedirectIfSignedIn, RequireAuth } from '@/components/layout/AuthGuards'
 import { RouteError } from '@/components/layout/RouteError'
 
@@ -36,6 +37,13 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
+          {
+            element: <FocusLayout />,
+            children: [
+              { path: 'wardrobe/new', lazy: () => import('@/pages/Wardrobe/AddItemPage').then((m) => ({ Component: m.AddItemPage })) },
+              { path: 'wardrobe/:id/edit', lazy: () => import('@/pages/Wardrobe/EditItemPage').then((m) => ({ Component: m.EditItemPage })) },
+            ],
+          },
           {
             element: <AppShell />,
             children: [
