@@ -49,6 +49,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, lazy: () => import('@/pages/Home/HomePage').then((m) => ({ Component: m.HomePage })) },
               { path: 'wardrobe', lazy: () => import('@/pages/Wardrobe/WardrobePage').then((m) => ({ Component: m.WardrobePage })) },
+              { path: 'wardrobe/:id', lazy: () => import('@/pages/Wardrobe/ItemDetailPage').then((m) => ({ Component: m.ItemDetailPage })) },
               { path: 'outfits', lazy: () => import('@/pages/OutfitStudio/OutfitsPage').then((m) => ({ Component: m.OutfitsPage })) },
               { path: 'discover', lazy: () => import('@/pages/Discover/DiscoverPage').then((m) => ({ Component: m.DiscoverPage })) },
               { path: 'calendar', lazy: () => import('@/pages/Calendar/CalendarPage').then((m) => ({ Component: m.CalendarPage })) },

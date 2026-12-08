@@ -38,11 +38,12 @@ export function PhotoPicker({ onPick, variant = 'large' }: PhotoPickerProps) {
   const large = variant === 'large'
   const button = cn(
     'flex items-center gap-3 rounded-[var(--radius-photo)] border border-line bg-surface text-left transition-colors active:bg-well',
-    large ? 'flex-col items-start p-5' : 'h-11 justify-center px-4 text-sm',
+    large ? 'flex-col items-start p-5' : 'h-11 justify-center gap-2 px-3 text-sm',
+    '[&_svg]:shrink-0',
   )
 
   return (
-    <div className={cn('grid gap-3', large ? 'grid-cols-2' : 'grid-cols-2')}>
+    <div className="grid grid-cols-2 gap-3">
       <button type="button" className={button} onClick={() => cameraRef.current?.click()}>
         <Camera className={large ? 'size-7' : 'size-4'} strokeWidth={1.25} aria-hidden />
         <span>
