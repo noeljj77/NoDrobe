@@ -4,50 +4,48 @@ _Last updated: 2026-12-08_
 
 ## Current phase
 
-**Phase 1 (Foundation): complete.** Next: **Phase 2 (Database and authentication)**, which needs a Supabase project (see Pending).
+**Phase 2 (Database and authentication): complete and tested against a local Supabase stack.** The hosted project still needs to be linked: see *Pending*. Next: **Phase 3 (Digital wardrobe)**.
 
 ## Completed
 
 ### Phase 0: inspection and planning
-- Empty repository confirmed. Toolchain: Node 22.14, npm 11.6, git 2.41. No GitHub CLI.
-- Architecture and design direction recorded in ARCHITECTURE.md.
+- Empty repo confirmed; toolchain Node 22.14, npm 11.6, git 2.41, Docker Desktop 29. No GitHub CLI.
 
 ### Phase 1: foundation
-- Vite 8 + React 19 + TypeScript 6 (strict) + Tailwind 4, ESLint, Vitest
-- Design tokens (light and dark), self-hosted Bodoni Moda + Hanken Grotesk
-- Components: Button/ButtonLink, IconButton/IconLink, PageHeader, SectionHeader, EmptyState, Chip/ChipRow, SegmentedControl, Skeleton/Spinner, BottomSheet, ListRow/ListGroup, ErrorBoundary/CrashScreen
-- App shell: fixed bottom tab bar (left rail at ≥1024 px), safe-area handling, offline indicator, scroll restoration, route error screen, 404
-- Code-split routes: Home, Wardrobe, Outfits, Discover, Calendar, Wishlist, Statistics, Settings, Install guide
-- Working features: time-of-day greeting and date; wardrobe section chips; month calendar (Monday-first, today marker, selection, month navigation, "Today" shortcut); theme selection (light/dark/system, persisted, updates `theme-color`); iPhone install guide (detects installed state and non-Safari iOS browsers)
-- PWA: manifest, hanger icon set (apple-touch, maskable), iOS meta tags, Workbox precache of the app shell, update prompt, offline-ready toast
-- vercel.json (SPA rewrites, SW cache headers, security headers)
+- Vite 8 + React 19 + TS 6 + Tailwind 4, design system, app shell, bottom navigation (left rail on desktop), code-split routes, working month calendar, theme selection, iPhone install guide, PWA manifest, icons, service worker, Vercel config. See git history for details.
+
+### Phase 2: database and authentication
+- **Schema** (5 migrations): profiles, two-level category tree (6 built-in categories, 38 subcategories, user-extensible), clothing_items, outfits, outfit_items, outfit_calendar, wear_history, recommendation_history, wishlist_items, application_settings. Constraints, indexes, timestamps. See DATABASE.md.
+- **Security**: RLS on all tables, ownership checks on cross-table references, no anon access, column-level grants, private helper schema.
+- **Consistency in the DB**: wear_count and last_worn_on derived by trigger; transactional `mark_items_worn` and `mark_outfit_worn` RPCs (de-duplicated per day; laundry status changed only when requested); category and subcategory validation.
+- **Storage**: private `wardrobe` bucket (10 MB, JPEG, PNG or WebP), per-user folder policies, signed URLs only.
+- **Auth UI**: sign in, owner account creation (with email-confirmation state), forgot password, set new password from the email link (implicit flow, so links work when opened in Safari from the installed app), sign out, persistent sessions, splash while restoring the session, protected routes that return you to where you were, friendly error messages.
+- **Config safety**: missing Supabase settings show a setup screen; a service-role or secret key in the browser config is refused.
+- Profile name in the Home greeting; Account section in Settings.
+- Local stack: `supabase/config.jsonc` on ports 553xx (realtime, edge functions and analytics disabled); `npm run dev:localdb`.
 
 ## Testing status
 
 | Check | Result |
 |---|---|
-| `npm run typecheck` | ✅ passes |
-| `npm run lint` | ✅ passes, 0 warnings |
-| `npm test` | ✅ 28 tests in 6 files (greeting/date, theme, platform detection, calendar grid, components, navigation) |
-| `npm run build` | ✅ passes; 38 precache entries (~560 KB) |
-| Manual, Chromium at 375×812 (light and dark) | ✅ all screens, theme switch, no horizontal overflow |
-| Manual, desktop 1280×800 | ✅ left rail navigation, capped content width |
-| Offline launch (production build, server stopped, deep link) | ✅ in Chromium |
-| Real iPhone (Safari, install, safe areas, offline) | ⏳ pending first Vercel deploy |
-| End-to-end (Playwright) | ⏳ added with Phase 2–3 user journeys |
+| `npm run typecheck` / `npm run lint` | ✅ pass |
+| `npm test` | ✅ 40 tests in 8 files (adds Supabase config validation, auth schemas, auth error messages) |
+| `npm run test:db` (local Supabase) | ✅ 19 tests: profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
+| `npm run build` | ✅ |
+| Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
+| Hosted Supabase | ⏳ waiting for project credentials |
+| Real iPhone | ⏳ after first Vercel deploy |
+| End-to-end (Playwright) | ⏳ with Phase 3 |
 
 ## Known issues and limitations
 
-- Wardrobe counts on headers show 0 until real data exists (Phase 2–3).
-- Offline: only the app shell works offline; data is online-only until Phase 8.
-- Not yet verified on a physical iPhone.
+- Wardrobe counts on headers show 0 until Phase 3 connects real data.
+- Only the app shell works offline; data is online-only until Phase 8.
+- Supabase's built-in email sender is heavily rate-limited (see DEPLOYMENT.md → Email delivery).
 
 ## Pending (next up)
 
-**Phase 2 needs from you:** a Supabase project (free tier is enough). Provide the Project URL and anon key in `.env.local`. Never share the service-role key.
-
-- [ ] Supabase client and env validation
-- [ ] SQL migrations: profiles, categories (seeded tree), clothing_items, outfits, outfit_items, outfit_calendar, wear_history, recommendation_history, wishlist, application_settings
-- [ ] RLS policies on all user tables; private `clothing-images` and `wishlist-images` buckets with owner-only policies
-- [ ] Email/password auth: sign in, owner sign-up, password reset, logout, protected routes
-- [ ] DATABASE.md
+1. **You**: create the Supabase project and add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to `.env.local`.
+2. Link and push migrations (`npx supabase login`, `link`, `db push`). Login and link need you (browser and DB password).
+3. Create the owner account on the hosted app, then turn off sign-ups.
+4. Phase 3: add clothing (camera or library, crop, compression, upload), wardrobe grid, search, filters, sorting, item detail, edit and delete, favourites, laundry status.
