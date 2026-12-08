@@ -10,6 +10,7 @@ import {
   logItemWorn,
   updateClothingItem,
 } from './api'
+import { createCategory, deleteCategory, renameCategory } from './categories'
 import type { LaundryStatus } from './options'
 import { indexCategories, type ClothingItem, type ClothingItemUpdate } from './types'
 
@@ -112,4 +113,16 @@ export function useLogWear() {
     },
     onError: (error) => toast.error(error.message),
   })
+}
+
+// ------------------------------------------------------------------ Categories
+
+export function useCategoryMutations() {
+  const qc = useQueryClient()
+  const onSettled = () => qc.invalidateQueries({ queryKey: clothingKeys.categories() })
+  return {
+    create: useMutation({ mutationFn: createCategory, onSettled }),
+    rename: useMutation({ mutationFn: ({ id, name }: { id: string; name: string }) => renameCategory(id, name), onSettled }),
+    remove: useMutation({ mutationFn: deleteCategory, onSettled }),
+  }
 }

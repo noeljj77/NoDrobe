@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Info, LogOut, Smartphone, UserRound } from 'lucide-react'
+import { Info, LogOut, Smartphone, Tags, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useProfile } from '@/features/profile/useProfile'
@@ -39,6 +39,10 @@ export function SettingsPage() {
           <h2 className="mb-2 px-1 text-sm text-muted">Appearance</h2>
           <SegmentedControl label="Theme" value={preference} options={THEME_OPTIONS} onChange={setPreference} />
         </section>
+
+        <ListGroup title="Wardrobe">
+          <ListRowLink to="/settings/types" icon={<Tags />} label="Clothing types" description="Add your own types, like Kurta sets" />
+        </ListGroup>
 
         <ListGroup title="Account">
           <ListRowStatic icon={<UserRound />} label={profile?.display_name ?? "Signed in"} description={user?.email} />

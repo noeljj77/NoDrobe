@@ -56,6 +56,7 @@ export const router = createBrowserRouter([
               { path: 'wishlist', lazy: () => import('@/pages/Wishlist/WishlistPage').then((m) => ({ Component: m.WishlistPage })) },
               { path: 'statistics', lazy: () => import('@/pages/Statistics/StatisticsPage').then((m) => ({ Component: m.StatisticsPage })) },
               { path: 'settings', lazy: () => import('@/pages/Settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })) },
+              { path: 'settings/types', lazy: () => import('@/pages/Settings/ClothingTypesPage').then((m) => ({ Component: m.ClothingTypesPage })) },
               { path: '*', lazy: () => import('@/pages/NotFound/NotFoundPage').then((m) => ({ Component: m.NotFoundPage })) },
             ],
           },
