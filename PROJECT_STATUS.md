@@ -1,10 +1,10 @@
 # NoDrobe project status
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 2 (Database and authentication): complete and tested against a local Supabase stack.** The hosted project still needs to be linked: see *Pending*. Next: **Phase 3 (Digital wardrobe)**.
+**Phase 2 (Database and authentication): complete.** Tested against the local stack, and applied to the hosted Supabase project. Next: **Phase 3 (Digital wardrobe)**.
 
 ## Completed
 
@@ -33,7 +33,7 @@ _Last updated: 2026-12-08_
 | `npm run test:db` (local Supabase) | ✅ 19 tests: profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
 | `npm run build` | ✅ |
 | Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
-| Hosted Supabase | ⏳ waiting for project credentials |
+| Hosted Supabase | ✅ linked; 5 migrations applied; verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
 | Real iPhone | ⏳ after first Vercel deploy |
 | End-to-end (Playwright) | ⏳ with Phase 3 |
 
@@ -45,7 +45,5 @@ _Last updated: 2026-12-08_
 
 ## Pending (next up)
 
-1. **You**: create the Supabase project and add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to `.env.local`.
-2. Link and push migrations (`npx supabase login`, `link`, `db push`). Login and link need you (browser and DB password).
-3. Create the owner account on the hosted app, then turn off sign-ups.
-4. Phase 3: add clothing (camera or library, crop, compression, upload), wardrobe grid, search, filters, sorting, item detail, edit and delete, favourites, laundry status.
+1. **You**: set Site URL and Redirect URLs in Supabase (DEPLOYMENT.md), create the owner account, then turn off sign-ups.
+2. Phase 3: add clothing (camera or library, crop, compression, upload), wardrobe grid, search, filters, sorting, item detail, edit and delete, favourites, laundry status.
