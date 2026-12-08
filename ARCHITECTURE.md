@@ -1,0 +1,47 @@
+# NoDrobe architecture
+
+## Goals that shape the design
+
+1. **iPhone-first PWA.** Every screen is designed at 375 px first, inside Safari's standalone mode.
+2. **Works without AI or paid APIs.** Recommendations are a deterministic, seeded, testable scoring engine.
+3. **Private by default.** Supabase row-level security on every user table and private storage buckets with signed URLs.
+4. **Business logic separate from UI.** Anything that can be a pure function lives in `src/features/*` or `src/utils/*` and is unit tested without React.
+
+## Layers
+
+```
+pages/          screens: compose components, call feature hooks
+  ↓
+components/     presentational UI (design system + domain components)
+  ↓
+features/       domain logic and data hooks (TanStack Query) per domain
+  ↓
+services/       side-effect boundaries: Supabase client, image processing,
+                recommendation engine, offline store (IndexedDB)
+```
+
+- **features/** holds pure logic (for example `calendar/calendarGrid.ts`), with query and mutation hooks added in Phase 2+. Pages never call Supabase directly.
+- **services/recommendation** (Phase 5) is a framework-free module: inputs are wardrobe items, history and options (including a seed); output is scored, explained outfits. That makes it fully unit testable.
+
+## Key decisions
+
+| Decision | Why |
+|---|---|
+| **React Router 7, data router, lazy routes** | Each screen is its own chunk. The service worker precaches all of them, so the app launches offline and stays small on first load. |
+| **TanStack Query** for server state | Caching, deduplication, optimistic updates and retry without a hand-rolled store. Local UI state stays in components. |
+| **Tailwind 4 with CSS-variable tokens** | Light and dark themes are one set of variables (`--c-*`) swapped by `data-theme` on `<html>`, so components never branch on theme. |
+| **Theme on `data-theme`, not just the media query** | The user can override the system setting. An inline script in `index.html` applies the saved theme before first paint, so the screen never flashes the wrong theme. |
+| **Native `<dialog>` for bottom sheets** | Focus trap, Escape and top-layer stacking come built in, with no modal library. |
+| **Self-hosted variable fonts** | They work offline and make no third-party requests. Only Latin subsets are precached; other subsets load on demand through `unicode-range`. |
+| **Service worker in "prompt" mode** | A new deployment never reloads the app under a half-filled form; the user taps Reload. |
+| **No runtime caching of Supabase responses or photos in the service worker** | Private data is never cached by accident. Offline data is handled deliberately in IndexedDB in Phase 8, with sync status and conflict rules. |
+| **Monday-first weeks** | Matches the user's locale (India/UK conventions). Configured in one constant. |
+| **Background removal (planned)** | Optional and on-device: a segmentation model runs in the browser, so photos never go to a third-party API. The original photo is always kept. |
+
+## Design system
+
+- **Palette:** chalk `#F6F4F0` background, paper `#FFFDF9` surfaces, oat `#E9E3D8` photo backing, stone `#8A857D` secondary text, charcoal `#2B2A28` text, true black for primary actions and selected states. Dark theme mirrors these roles.
+- **Type:** Bodoni Moda (display: page titles, section titles, wordmark) with Hanken Grotesk (UI and body).
+- **Signature detail:** large Bodoni page titles with a lookbook-style superscript count (for example "Wardrobe ⁴²").
+- **Shape:** pill buttons and chips, 14 px photo radius, 28 px sheet radius. The radius varies with hierarchy on purpose.
+- **Motion:** the bottom sheet slides up, and the Home greeting fades in once. `prefers-reduced-motion` turns animation off.

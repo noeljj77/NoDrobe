@@ -20,7 +20,7 @@ export function CalendarPage() {
   return (
     <>
       <PageHeader title="Calendar" />
-      <div className="px-5 lg:px-10">
+      <div className="px-5 md:max-w-md lg:px-10 lg:max-w-[calc(28rem+5rem)]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-2xl tracking-[-0.01em]" aria-live="polite">
             {format(month, 'MMMM')} <span className="text-muted">{format(month, 'yyyy')}</span>
