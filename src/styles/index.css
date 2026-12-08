@@ -1,0 +1,144 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/bodoni-moda';
+
+/* Dark mode is driven by data-theme on <html>, not the media query directly,
+   so the user can override the system preference in Settings. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ------------------------------------------------------------------
+   NoDrobe design tokens
+   Palette (light):  chalk #F6F4F0 · paper #FFFDF9 · oat #E9E3D8
+                     stone #8A857D · charcoal #2B2A28 · ink #000000
+   ------------------------------------------------------------------ */
+:root {
+  --c-bg: #f6f4f0; /* chalk — app background */
+  --c-surface: #fffdf9; /* paper — sheets, inputs, raised surfaces */
+  --c-well: #e9e3d8; /* oat — photo backing, skeletons */
+  --c-line: #e2ddd3; /* hairlines */
+  --c-muted: #8a857d; /* stone — secondary text */
+  --c-text: #2b2a28; /* charcoal — body text */
+  --c-ink: #000000; /* ink — primary actions, selected states */
+  --c-on-ink: #f6f4f0;
+  --c-clean: #5f7258; /* muted sage */
+  --c-worn: #9a7b4f; /* muted ochre */
+  --c-laundry: #5d6b7d; /* muted slate */
+  --c-danger: #a2493d;
+  --shadow-sheet: 0 -8px 40px rgb(43 42 40 / 0.12);
+  --shadow-float: 0 6px 24px rgb(43 42 40 / 0.1);
+}
+
+[data-theme='dark'] {
+  --c-bg: #171615;
+  --c-surface: #211f1d;
+  --c-well: #2c2a27;
+  --c-line: #34312d;
+  --c-muted: #9a958c;
+  --c-text: #ece8e1;
+  --c-ink: #ffffff;
+  --c-on-ink: #171615;
+  --c-clean: #93a68b;
+  --c-worn: #c7a676;
+  --c-laundry: #93a2b5;
+  --c-danger: #d9897d;
+  --shadow-sheet: 0 -8px 40px rgb(0 0 0 / 0.5);
+  --shadow-float: 0 6px 24px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-well: var(--c-well);
+  --color-line: var(--c-line);
+  --color-muted: var(--c-muted);
+  --color-text: var(--c-text);
+  --color-ink: var(--c-ink);
+  --color-on-ink: var(--c-on-ink);
+  --color-clean: var(--c-clean);
+  --color-worn: var(--c-worn);
+  --color-laundry: var(--c-laundry);
+  --color-danger: var(--c-danger);
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-float: var(--shadow-float);
+}
+
+@theme {
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Bodoni Moda Variable', 'Didot', 'Bodoni 72', Georgia, serif;
+
+  /* Type scale (modular, ~1.25) */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --radius-photo: 14px;
+  --radius-sheet: 28px;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-sheet-up: sheet-up 380ms var(--ease-out-soft);
+  --animate-fade-in: fade-in 240ms ease-out;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes shimmer {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--c-bg);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    font-feature-settings: 'ss01', 'tnum' 0;
+  }
+  #root {
+    min-height: 100dvh;
+  }
+  /* Large display titles use Bodoni's optical-size axis */
+  .font-display {
+    font-optical-sizing: auto;
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 2px;
+  }
+  /* iOS zooms into inputs below 16px — keep form text at 16px on touch screens */
+  input, select, textarea {
+    font-size: 16px;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .pl-safe { padding-left: env(safe-area-inset-left); }
+  .pr-safe { padding-right: env(safe-area-inset-right); }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
