@@ -1,0 +1,3 @@
+-- Local development seed data (applied by `supabase db reset`).
+-- Intentionally empty: built-in categories are reference data and live in a
+-- migration; NoDrobe never ships demo wardrobe data to production.

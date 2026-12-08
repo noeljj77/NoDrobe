@@ -3,11 +3,14 @@ import { EmptyState, IconLink, ListGroup, ListRowLink, SectionHeader } from '@/c
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatLongDate, getGreeting } from '@/utils/greeting'
 import { isStandalone } from '@/utils/platform'
+import { useProfile } from '@/features/profile/useProfile'
 
 export function HomePage() {
   useDocumentTitle()
   const now = new Date()
   const installed = isStandalone()
+  const { data: profile } = useProfile()
+  const name = profile?.display_name?.split(' ')[0]
 
   return (
     <div className="px-5 lg:px-10">
@@ -20,7 +23,9 @@ export function HomePage() {
 
       <header className="mt-6 mb-10 animate-fade-in">
         <p className="text-sm text-muted">{formatLongDate(now)}</p>
-        <h1 className="mt-1 font-display text-[2.9rem] leading-[1.02] tracking-[-0.025em]">{getGreeting(now)}</h1>
+        <h1 className="mt-1 font-display text-[2.9rem] leading-[1.02] tracking-[-0.025em]">{getGreeting(now)}
+          {name && <span className="block">{name}</span>}
+        </h1>
       </header>
 
       <section className="mb-10">

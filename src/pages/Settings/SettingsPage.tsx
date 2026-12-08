@@ -1,5 +1,9 @@
-import { Info, Smartphone } from 'lucide-react'
-import { ListGroup, ListRowLink, ListRowStatic, PageHeader, SegmentedControl } from '@/components/common'
+import { useState } from 'react'
+import { Info, LogOut, Smartphone, UserRound } from 'lucide-react'
+import { toast } from 'sonner'
+import { useAuth } from '@/app/providers/AuthProvider'
+import { useProfile } from '@/features/profile/useProfile'
+import { ListGroup, ListRowButton, ListRowLink, ListRowStatic, PageHeader, SegmentedControl } from '@/components/common'
 import { useTheme } from '@/app/providers/ThemeProvider'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import type { ThemePreference } from '@/utils/theme'
@@ -13,6 +17,19 @@ const THEME_OPTIONS = [
 export function SettingsPage() {
   useDocumentTitle('Settings')
   const { preference, setPreference } = useTheme()
+  const { user, signOut } = useAuth()
+  const { data: profile } = useProfile()
+  const [signingOut, setSigningOut] = useState(false)
+
+  const handleSignOut = async () => {
+    setSigningOut(true)
+    try {
+      await signOut()
+    } catch (error) {
+      setSigningOut(false)
+      toast.error("Couldn't sign out", { description: error instanceof Error ? error.message : undefined })
+    }
+  }
 
   return (
     <>
@@ -22,6 +39,15 @@ export function SettingsPage() {
           <h2 className="mb-2 px-1 text-sm text-muted">Appearance</h2>
           <SegmentedControl label="Theme" value={preference} options={THEME_OPTIONS} onChange={setPreference} />
         </section>
+
+        <ListGroup title="Account">
+          <ListRowStatic icon={<UserRound />} label={profile?.display_name ?? "Signed in"} description={user?.email} />
+          <ListRowButton
+            icon={<LogOut />}
+            label={signingOut ? "Signing out…" : "Sign out"}
+            onClick={() => void handleSignOut()}
+          />
+        </ListGroup>
 
         <ListGroup title="App">
           <ListRowLink to="/install" icon={<Smartphone />} label="Install on iPhone" />
