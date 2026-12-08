@@ -1,0 +1,59 @@
+import { getSupabase, supabaseConfig } from '@/services/supabase/client'
+import { PHOTO_BUCKET } from './paths'
+
+export interface UploadOptions {
+  onProgress?: (loaded: number, total: number) => void
+  signal?: AbortSignal
+}
+
+/**
+ * Upload one file to private storage with real progress events.
+ * supabase-js has no progress callback, so this talks to the Storage REST
+ * endpoint directly with the user's access token (the same request supabase-js makes).
+ */
+export async function uploadPhoto(path: string, blob: Blob, { onProgress, signal }: UploadOptions = {}): Promise<void> {
+  if (!supabaseConfig.ok) throw new Error('Supabase is not configured')
+  const { data } = await getSupabase().auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Your session has expired. Sign in again to upload photos.')
+
+  const url = `${supabaseConfig.config.url}/storage/v1/object/${PHOTO_BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`
+
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', url)
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.setRequestHeader('apikey', supabaseConfig.ok ? supabaseConfig.config.anonKey : '')
+    xhr.setRequestHeader('Content-Type', blob.type || 'application/octet-stream')
+    // File names are unique per upload, so the browser may cache them for a long time.
+    xhr.setRequestHeader('cache-control', 'max-age=31536000')
+    xhr.setRequestHeader('x-upsert', 'false')
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(e.loaded, e.total)
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve()
+      let message = `Upload failed (${xhr.status})`
+      try {
+        const body = JSON.parse(xhr.responseText) as { message?: string; error?: string }
+        message = body.message || body.error || message
+      } catch {
+        /* keep default */
+      }
+      if (xhr.status === 413) message = 'This photo is too large. Photos can be up to 10 MB.'
+      reject(new Error(message))
+    }
+    xhr.onerror = () => reject(new Error("Couldn't upload the photo. Check your connection and try again."))
+    xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'))
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+    xhr.send(blob)
+  })
+}
+
+/** Best-effort removal; failures are logged, never thrown (the DB change already happened). */
+export async function removePhotos(paths: (string | null | undefined)[]): Promise<void> {
+  const list = paths.filter((p): p is string => !!p)
+  if (list.length === 0) return
+  const { error } = await getSupabase().storage.from(PHOTO_BUCKET).remove(list)
+  if (error) console.warn('Could not remove old photos:', error.message)
+}
