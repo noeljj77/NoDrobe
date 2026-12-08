@@ -15,7 +15,8 @@
     "icons": "pwa-assets-generator",
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "dev:localdb": "vite --mode localdb --port 5174"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",
