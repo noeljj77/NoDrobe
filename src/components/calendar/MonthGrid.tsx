@@ -1,0 +1,67 @@
+import { useMemo } from 'react'
+import { format } from 'date-fns'
+import { buildMonthGrid, weekdayLabels } from '@/features/calendar/calendarGrid'
+import { cn } from '@/utils/cn'
+
+interface MonthGridProps {
+  month: Date
+  selectedKey: string
+  onSelect: (date: Date) => void
+  /** Date keys (yyyy-MM-dd) that have a planned outfit. */
+  plannedKeys?: ReadonlySet<string>
+}
+
+export function MonthGrid({ month, selectedKey, onSelect, plannedKeys }: MonthGridProps) {
+  const days = useMemo(() => buildMonthGrid(month), [month])
+  const labels = useMemo(() => weekdayLabels(), [])
+
+  return (
+    <div role="grid" aria-label={format(month, 'MMMM yyyy')}>
+      <div role="row" className="mb-1 grid grid-cols-7">
+        {labels.map((l, i) => (
+          <abbr
+            role="columnheader"
+            key={i}
+            title={l.long}
+            className="py-2 text-center text-xs text-muted no-underline"
+          >
+            {l.short}
+          </abbr>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-y-1">
+        {days.map((day) => {
+          const selected = day.key === selectedKey
+          const planned = plannedKeys?.has(day.key)
+          return (
+            <button
+              key={day.key}
+              type="button"
+              role="gridcell"
+              aria-selected={selected}
+              aria-current={day.isToday ? 'date' : undefined}
+              aria-label={format(day.date, 'EEEE d MMMM') + (planned ? ', outfit planned' : '')}
+              onClick={() => onSelect(day.date)}
+              className="group flex aspect-square flex-col items-center justify-center"
+            >
+              <span
+                className={cn(
+                  'flex size-10 items-center justify-center rounded-full text-[15px] tabular-nums transition-colors',
+                  !day.inMonth && 'text-muted/50',
+                  day.isToday && !selected && 'font-semibold underline decoration-[1.5px] underline-offset-[5px]',
+                  selected ? 'bg-ink text-on-ink' : 'group-active:bg-well',
+                )}
+              >
+                {format(day.date, 'd')}
+              </span>
+              <span
+                aria-hidden
+                className={cn('mt-0.5 size-1 rounded-full', planned ? 'bg-text' : 'bg-transparent')}
+              />
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
