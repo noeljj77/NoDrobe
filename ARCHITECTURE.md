@@ -36,6 +36,11 @@ services/       side-effect boundaries: Supabase client, image processing,
 | **Service worker in "prompt" mode** | A new deployment never reloads the app under a half-filled form; the user taps Reload. |
 | **No runtime caching of Supabase responses or photos in the service worker** | Private data is never cached by accident. Offline data is handled deliberately in IndexedDB in Phase 8, with sync status and conflict rules. |
 | **Monday-first weeks** | Matches the user's locale (India/UK conventions). Configured in one constant. |
+| **Photos processed on the device** | The phone crops, rotates and compresses each photo in a canvas before upload: a 1600 px detail image and a 480 px thumbnail, WebP where the browser can encode it, otherwise JPEG. A 4 MB camera photo becomes roughly 100–250 KB, uploads fast on mobile data, and EXIF metadata (including location) is dropped. |
+| **Colour suggestion without AI** | The thumbnail's centre pixels are matched to the 16-colour palette in CIELAB space (perceptual distance) and counted. It is fast, free and private, and the user can always change it. |
+| **Upload with real progress** | supabase-js has no progress callback, so uploads go to the Storage REST endpoint with XMLHttpRequest and the user's own access token. File names are unique per upload, so photos can be cached for a year without ever showing a stale image. |
+| **Batched signed URLs** | Every photo requested in the same tick is signed in one `createSignedUrls` call (a grid of 40 photos costs one request). Links last an hour and are refreshed after 50 minutes. |
+| **Wardrobe filtering on the client** | One personal wardrobe is at most a few hundred rows, so the list is fetched once and searched, filtered and sorted in memory: instant results, and it works the same once offline data arrives in Phase 8. Filter state lives in the URL, so Back from an item keeps your place. |
 | **Background removal (planned)** | Optional and on-device: a segmentation model runs in the browser, so photos never go to a third-party API. The original photo is always kept. |
 
 ## Design system

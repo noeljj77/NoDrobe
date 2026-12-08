@@ -1,11 +1,8 @@
-import { z } from 'zod'
-
-const configSchema = z.object({
-  url: z.url({ protocol: /^https?$/ }),
-  anonKey: z.string().min(20),
-})
-
-export type SupabaseConfig = z.infer<typeof configSchema>
+// Plain checks (no Zod) keep this module, which loads at startup, small.
+export interface SupabaseConfig {
+  url: string
+  anonKey: string
+}
 
 export type ConfigResult =
   | { ok: true; config: SupabaseConfig }
@@ -23,20 +20,23 @@ export function readSupabaseConfig(env: { VITE_SUPABASE_URL?: string; VITE_SUPAB
   if (!anonKey) problems.push('VITE_SUPABASE_ANON_KEY is not set')
   if (problems.length) return { ok: false, problems }
 
-  const parsed = configSchema.safeParse({ url, anonKey })
-  if (!parsed.success) {
-    return {
-      ok: false,
-      problems: parsed.error.issues.map((i) =>
-        i.path[0] === 'url' ? 'VITE_SUPABASE_URL is not a valid http(s) URL' : 'VITE_SUPABASE_ANON_KEY looks too short',
-      ),
-    }
-  }
+  if (!isHttpUrl(url)) problems.push('VITE_SUPABASE_URL is not a valid http(s) URL')
+  if (anonKey.length < 20) problems.push('VITE_SUPABASE_ANON_KEY looks too short')
+  if (problems.length) return { ok: false, problems }
   // Guard against the most damaging mistake: a secret key in the browser bundle.
   if (/service_role|^sb_secret_/.test(anonKey) || decodeJwtRole(anonKey) === 'service_role') {
     return { ok: false, problems: ['VITE_SUPABASE_ANON_KEY contains a secret/service-role key. Use the anon or publishable key.'] }
   }
-  return { ok: true, config: parsed.data }
+  return { ok: true, config: { url, anonKey } }
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const u = new URL(value)
+    return (u.protocol === 'http:' || u.protocol === 'https:') && !!u.hostname
+  } catch {
+    return false
+  }
 }
 
 function decodeJwtRole(token: string): string | undefined {

@@ -4,7 +4,7 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 2 (Database and authentication): complete.** Tested against the local stack, and applied to the hosted Supabase project. Next: **Phase 3 (Digital wardrobe)**.
+**Phase 3 (Digital wardrobe): complete.** Next: **Phase 4 (Outfit Studio)**.
 
 ## Completed
 
@@ -24,26 +24,45 @@ _Last updated: 2026-12-09_
 - Profile name in the Home greeting; Account section in Settings.
 - Local stack: `supabase/config.jsonc` on ports 553xx (realtime, edge functions and analytics disabled); `npm run dev:localdb`.
 
+### Phase 3: digital wardrobe
+- **Add clothing**: camera or photo library → full-screen crop (4:5 frame, pinch or slider zoom, 90° rotation) → details. Only category, type and name are required; the rest sits under *More details*.
+- **On-device photo pipeline**: EXIF-aware decode, crop and rotate at a capped working size (safe for iPhone memory), 1600 px detail + 480 px thumbnail, WebP with JPEG fallback, metadata stripped. Upload progress is shown in the save button; partial uploads are cleaned up on failure.
+- **Colour suggestion** from the photo (16-colour palette, perceptual CIELAB matching) and an automatic name such as *Navy shirt* until you type your own.
+- **Wardrobe grid**: private thumbnails via batched signed URLs, favourite marker, laundry dot (items in the laundry are dimmed), loading skeletons, empty and no-results states.
+- **Search** across name, brand, colours, material, pattern, size, notes, category, type and tags (ignores case and accents; every word must match).
+- **Filter & sort sheet**: sort (recent, oldest, A–Z, most/least worn, recently worn, category), favourites, laundry status, type, colour, brand, occasion, style, season, with a live result count. Filters live in the URL.
+- **Item detail**: laundry status control, *Wore it today* (one wear per day, sets status to Worn), times worn, last worn, cost per wear, all details, outfits that use the item.
+- **Edit** every field, replace or remove the photo. **Delete** with a confirmation that explains which outfits and planned days are affected; photos are removed from storage.
+- **Favourites and laundry** update instantly (optimistic, rolled back if the save fails).
+- **Clothing types**: add, rename and delete your own types (Settings → Clothing types, or *New type* in the form). Duplicate names are caught; a type still in use can't be deleted.
+- **Home dashboard** from real records: pieces, outfits, favourites, clean, in laundry, recently added, recently worn, quick actions.
+- Prices are shown in rupees (₹, Indian digit grouping); a currency setting is planned for Phase 9.
+- Startup bundle trimmed by about 23 KB (gzipped) by removing Zod from the config check.
+
 ## Testing status
 
 | Check | Result |
 |---|---|
 | `npm run typecheck` / `npm run lint` | ✅ pass |
-| `npm test` | ✅ 40 tests in 8 files (adds Supabase config validation, auth schemas, auth error messages) |
+| `npm test` | ✅ 98 tests in 16 files (adds palette and colour matching, dominant colour, filters, search, sorting, URL state, item form schema, photo sizing, name suggestion, price formatting, type slugs, Home overview) |
 | `npm run test:db` (local Supabase) | ✅ 19 tests: profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
 | `npm run build` | ✅ |
 | Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
 | Hosted Supabase | ✅ linked; 5 migrations applied; verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
 | Real iPhone | ⏳ after first Vercel deploy |
-| End-to-end (Playwright) | ⏳ with Phase 3 |
+| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ sign in → empty state → add with photo → crop → colour and name suggested → save → grid → search → no-results → detail → wore it today → edit → delete → photos removed from storage; stable over repeated runs |
+| Manual wardrobe check (iPhone-size viewport) | ✅ add, crop, grid, search, filter sheet, detail, wear logging, edit, delete, clothing types, Home stats |
 
 ## Known issues and limitations
 
-- Wardrobe counts on headers show 0 until Phase 3 connects real data.
+- HEIC photos open only where the browser can decode them (Safari on iPhone can; some desktop browsers can't, and show a friendly error).
+- "Today's outfit" on Home arrives with recommendations (Phase 5); "Recently worn" shows items until outfits exist (Phase 4/6).
+- The main bundle (React, router, Supabase) is about 184 KB gzipped; Vite's 500 KB warning refers to the uncompressed size.
 - Only the app shell works offline; data is online-only until Phase 8.
 - Supabase's built-in email sender is heavily rate-limited (see DEPLOYMENT.md → Email delivery).
 
 ## Pending (next up)
 
-1. **You**: set Site URL and Redirect URLs in Supabase (DEPLOYMENT.md), create the owner account, then turn off sign-ups.
-2. Phase 3: add clothing (camera or library, crop, compression, upload), wardrobe grid, search, filters, sorting, item detail, edit and delete, favourites, laundry status.
+1. Phase 4: Outfit Studio (build, save, edit, duplicate outfits from wardrobe items).
+2. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
+3. Phase 9: Sign in with Google (planned).

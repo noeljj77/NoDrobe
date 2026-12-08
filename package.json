@@ -16,7 +16,8 @@
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
     "db:reset": "supabase db reset",
-    "dev:localdb": "vite --mode localdb --port 5174"
+    "dev:localdb": "vite --mode localdb --port 5174",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",
@@ -38,6 +39,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.2",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

@@ -14,7 +14,7 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 | Installable PWA, offline app shell, iPhone install guide | ✅ Phase 1 |
 | Month calendar (navigation, today, date selection) | ✅ Phase 1 |
 | Supabase auth (sign in, owner account, password reset), database, row-level security, private photo storage | ✅ Phase 2 |
-| Digital wardrobe: photos, crop, compression, search, filters | Phase 3 |
+| Digital wardrobe: camera/library photos, crop, compression, colour suggestion, search, filters, sorting, favourites, laundry status, custom clothing types, real Home dashboard | ✅ Phase 3 |
 | Outfit Studio | Phase 4 |
 | Discover: deterministic outfit recommendation engine | Phase 5 |
 | Outfit planning, wear history, laundry tracking | Phase 6 |
@@ -87,6 +87,7 @@ To open the dev server on your iPhone, connect it to the same Wi-Fi and visit `h
 | `npm run icons` | Regenerate PWA icons from `public/favicon.svg` |
 | `npm run dev:localdb` | Dev server (port 5174) against the local Supabase stack |
 | `npm run test:db` | Database integration tests (needs `npx supabase start`) |
+| `npm run test:e2e` | End-to-end wardrobe journey in iPhone WebKit (needs `npx supabase start`) |
 | `npm run db:reset` | Re-apply all migrations to the local database |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the local schema |
 
@@ -113,6 +114,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md#2-supabase-backend) for creating the hosted pr
 npm test             # unit + component tests (no backend needed)
 npx supabase start   # once, needs Docker Desktop
 npm run test:db      # RLS, storage, wear-tracking and constraint tests against the local stack
+npm run test:e2e     # Playwright, iPhone 15 profile on WebKit: sign in, add, search, wear, edit, delete
 ```
 
 ## Deployment
