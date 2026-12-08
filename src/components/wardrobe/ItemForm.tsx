@@ -1,8 +1,11 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronDown, Heart } from 'lucide-react'
-import { SegmentedControl, TextArea, TextField } from '@/components/common'
+import { ChevronDown, Heart, Plus } from 'lucide-react'
+import { toast } from 'sonner'
+import { useAuth } from '@/app/providers/AuthProvider'
+import { Chip, SegmentedControl, TextArea, TextField } from '@/components/common'
+import { useCategoryMutations } from '@/features/clothing/hooks'
 import { currencySymbol } from '@/constants/currency'
 import { suggestItemName } from '@/features/clothing/naming'
 import { LAUNDRY_STATUSES, MATERIAL_SUGGESTIONS, OCCASIONS, PATTERNS, SEASONS, STYLES } from '@/features/clothing/options'
@@ -11,6 +14,7 @@ import type { CategoryIndex } from '@/features/clothing/types'
 import { getColour } from '@/services/colour/palette'
 import { cn } from '@/utils/cn'
 import { ChipMultiSelect, ChipSingleSelect } from './ChipSelect'
+import { CategoryNameSheet } from './CategoryNameSheet'
 import { ColourPicker } from './ColourPicker'
 
 interface ItemFormProps {
@@ -44,6 +48,9 @@ export function ItemForm({
   const form = useForm<ItemFormValues>({ resolver: zodResolver(itemFormSchema), defaultValues })
   const { register, control, handleSubmit, setValue, getFieldState, formState } = form
   const { errors } = formState
+  const { user } = useAuth()
+  const { create: createType } = useCategoryMutations()
+  const [newTypeOpen, setNewTypeOpen] = useState(false)
 
   const [categoryId, subcategoryId, primaryColour] = useWatch({
     control,
@@ -71,155 +78,175 @@ export function ItemForm({
   const materialListId = `${id}-materials`
 
   return (
-    <form id={id} onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-7">
-      {header}
+    <>
+      <form id={id} onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-7">
+        {header}
 
-      <Controller
-        control={control}
-        name="category_id"
-        render={({ field }) => (
-          <ChipSingleSelect
-            label="Category"
-            options={categoryOptions}
-            value={field.value}
-            error={errors.category_id?.message}
-            onChange={(v) => {
-              field.onChange(v)
-              if (v !== categoryId) setValue('subcategory_id', '')
-            }}
-          />
-        )}
-      />
-
-      {categoryId && (
         <Controller
           control={control}
-          name="subcategory_id"
+          name="category_id"
           render={({ field }) => (
             <ChipSingleSelect
-              label="Type"
-              options={subOptions}
+              label="Category"
+              options={categoryOptions}
               value={field.value}
-              onChange={field.onChange}
-              error={errors.subcategory_id?.message}
+              error={errors.category_id?.message}
+              onChange={(v) => {
+                field.onChange(v)
+                if (v !== categoryId) setValue('subcategory_id', '')
+              }}
             />
           )}
         />
-      )}
 
-      <Controller
-        control={control}
-        name="primary_colour"
-        render={({ field }) => (
-          <ColourPicker
-            label="Main colour"
-            value={field.value}
-            onChange={field.onChange}
-            allowNone
-            hint={suggestedColour && field.value === suggestedColour ? 'Suggested from the photo' : undefined}
-          />
-        )}
-      />
-
-      <TextField label="Name" placeholder="e.g. White oversized tee" error={errors.name?.message} {...register('name')} />
-
-      <Controller
-        control={control}
-        name="is_favourite"
-        render={({ field }) => (
-          <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line bg-surface px-4">
-            <span className="flex items-center gap-3 text-[15px]">
-              <Heart className={cn('size-5', field.value && 'fill-current')} strokeWidth={1.5} aria-hidden />
-              Favourite
-            </span>
-            <input type="checkbox" checked={field.value} onChange={(e) => field.onChange(e.target.checked)} className="size-5 accent-[var(--c-ink)]" />
-          </label>
-        )}
-      />
-
-      <details open={expanded} className="group rounded-[var(--radius-photo)] border border-line bg-surface">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-          More details
-          <span className="flex items-center gap-2 text-sm font-normal text-muted">
-            Optional
-            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-          </span>
-        </summary>
-        <div className="flex flex-col gap-7 border-t border-line px-4 pt-5 pb-6">
+        {categoryId && (
           <Controller
             control={control}
-            name="secondary_colour"
-            render={({ field }) => <ColourPicker label="Second colour" value={field.value} onChange={field.onChange} allowNone />}
-          />
-
-          <div className="grid grid-cols-2 gap-3">
-            <TextField label="Brand" list={datalistId} autoCapitalize="words" error={errors.brand?.message} {...register('brand')} />
-            <TextField label="Size" autoCapitalize="characters" error={errors.size?.message} {...register('size')} />
-          </div>
-          <datalist id={datalistId}>
-            {brandSuggestions.map((b) => (
-              <option key={b} value={b} />
-            ))}
-          </datalist>
-
-          <div className="grid grid-cols-2 gap-3">
-            <TextField label="Material" list={materialListId} error={errors.material?.message} {...register('material')} />
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={`${id}-pattern`} className="text-sm font-medium">
-                Pattern
-              </label>
-              <select
-                id={`${id}-pattern`}
-                className="h-12 w-full rounded-xl border border-line bg-surface px-3 text-text outline-none focus:border-ink"
-                {...register('pattern')}
-              >
-                <option value="">Not set</option>
-                {PATTERNS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <datalist id={materialListId}>
-            {MATERIAL_SUGGESTIONS.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-
-          <Controller control={control} name="occasions" render={({ field }) => <ChipMultiSelect label="Occasions" options={OCCASIONS} value={field.value} onChange={field.onChange} />} />
-          <Controller control={control} name="style_tags" render={({ field }) => <ChipMultiSelect label="Style" options={STYLES} value={field.value} onChange={field.onChange} />} />
-          <Controller control={control} name="seasons" render={({ field }) => <ChipMultiSelect label="Seasons" options={SEASONS} value={field.value} onChange={field.onChange} />} />
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="relative">
-              <TextField
-                label={`Price (${currencySymbol()})`}
-                inputMode="decimal"
-                placeholder="1499"
-                error={errors.purchase_price?.message}
-                {...register('purchase_price')}
-              />
-            </div>
-            <TextField label="Bought on" type="date" max={new Date().toISOString().slice(0, 10)} error={errors.purchase_date?.message} {...register('purchase_date')} />
-          </div>
-
-          <Controller
-            control={control}
-            name="laundry_status"
+            name="subcategory_id"
             render={({ field }) => (
-              <div>
-                <p className="mb-2 text-sm font-medium">Laundry</p>
-                <SegmentedControl label="Laundry status" value={field.value} options={LAUNDRY_STATUSES} onChange={field.onChange} />
-              </div>
+              <ChipSingleSelect
+                label="Type"
+                options={subOptions}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.subcategory_id?.message}
+                trailing={
+                  <Chip onClick={() => setNewTypeOpen(true)} className="border-dashed text-muted">
+                    <Plus className="size-3.5" aria-hidden />
+                    New type
+                  </Chip>
+                }
+              />
             )}
           />
+        )}
 
-          <TextArea label="Description" error={errors.description?.message} {...register('description')} />
-          <TextArea label="Personal notes" hint="Fit, care, what it goes with…" error={errors.notes?.message} {...register('notes')} />
-        </div>
-      </details>
-    </form>
+        <Controller
+          control={control}
+          name="primary_colour"
+          render={({ field }) => (
+            <ColourPicker
+              label="Main colour"
+              value={field.value}
+              onChange={field.onChange}
+              allowNone
+              hint={suggestedColour && field.value === suggestedColour ? 'Suggested from the photo' : undefined}
+            />
+          )}
+        />
+
+        <TextField label="Name" placeholder="e.g. White oversized tee" error={errors.name?.message} {...register('name')} />
+
+        <Controller
+          control={control}
+          name="is_favourite"
+          render={({ field }) => (
+            <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line bg-surface px-4">
+              <span className="flex items-center gap-3 text-[15px]">
+                <Heart className={cn('size-5', field.value && 'fill-current')} strokeWidth={1.5} aria-hidden />
+                Favourite
+              </span>
+              <input type="checkbox" checked={field.value} onChange={(e) => field.onChange(e.target.checked)} className="size-5 accent-[var(--c-ink)]" />
+            </label>
+          )}
+        />
+
+        <details open={expanded} className="group rounded-[var(--radius-photo)] border border-line bg-surface">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+            More details
+            <span className="flex items-center gap-2 text-sm font-normal text-muted">
+              Optional
+              <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+            </span>
+          </summary>
+          <div className="flex flex-col gap-7 border-t border-line px-4 pt-5 pb-6">
+            <Controller
+              control={control}
+              name="secondary_colour"
+              render={({ field }) => <ColourPicker label="Second colour" value={field.value} onChange={field.onChange} allowNone />}
+            />
+
+            <div className="grid grid-cols-2 gap-3">
+              <TextField label="Brand" list={datalistId} autoCapitalize="words" error={errors.brand?.message} {...register('brand')} />
+              <TextField label="Size" autoCapitalize="characters" error={errors.size?.message} {...register('size')} />
+            </div>
+            <datalist id={datalistId}>
+              {brandSuggestions.map((b) => (
+                <option key={b} value={b} />
+              ))}
+            </datalist>
+
+            <div className="grid grid-cols-2 gap-3">
+              <TextField label="Material" list={materialListId} error={errors.material?.message} {...register('material')} />
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={`${id}-pattern`} className="text-sm font-medium">
+                  Pattern
+                </label>
+                <select
+                  id={`${id}-pattern`}
+                  className="h-12 w-full rounded-xl border border-line bg-surface px-3 text-text outline-none focus:border-ink"
+                  {...register('pattern')}
+                >
+                  <option value="">Not set</option>
+                  {PATTERNS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <datalist id={materialListId}>
+              {MATERIAL_SUGGESTIONS.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+
+            <Controller control={control} name="occasions" render={({ field }) => <ChipMultiSelect label="Occasions" options={OCCASIONS} value={field.value} onChange={field.onChange} />} />
+            <Controller control={control} name="style_tags" render={({ field }) => <ChipMultiSelect label="Style" options={STYLES} value={field.value} onChange={field.onChange} />} />
+            <Controller control={control} name="seasons" render={({ field }) => <ChipMultiSelect label="Seasons" options={SEASONS} value={field.value} onChange={field.onChange} />} />
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="relative">
+                <TextField
+                  label={`Price (${currencySymbol()})`}
+                  inputMode="decimal"
+                  placeholder="1499"
+                  error={errors.purchase_price?.message}
+                  {...register('purchase_price')}
+                />
+              </div>
+              <TextField label="Bought on" type="date" max={new Date().toISOString().slice(0, 10)} error={errors.purchase_date?.message} {...register('purchase_date')} />
+            </div>
+
+            <Controller
+              control={control}
+              name="laundry_status"
+              render={({ field }) => (
+                <div>
+                  <p className="mb-2 text-sm font-medium">Laundry</p>
+                  <SegmentedControl label="Laundry status" value={field.value} options={LAUNDRY_STATUSES} onChange={field.onChange} />
+                </div>
+              )}
+            />
+
+            <TextArea label="Description" error={errors.description?.message} {...register('description')} />
+            <TextArea label="Personal notes" hint="Fit, care, what it goes with…" error={errors.notes?.message} {...register('notes')} />
+          </div>
+        </details>
+      </form>
+      <CategoryNameSheet
+        open={newTypeOpen}
+        onClose={() => setNewTypeOpen(false)}
+        title={`New type in ${categories.byId.get(categoryId)?.name ?? 'this category'}`}
+        submitLabel="Add type"
+        onSubmit={async (name) => {
+          if (!user || !categoryId) return
+          const created = await createType.mutateAsync({ parentId: categoryId, name, userId: user.id })
+          setValue('subcategory_id', created.id, { shouldValidate: formState.isSubmitted })
+          toast.success(`Added “${created.name}”`)
+        }}
+      />
+    </>
   )
 }

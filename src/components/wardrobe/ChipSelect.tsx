@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Chip, ChipRow } from '@/components/common'
 import type { Option } from '@/features/clothing/options'
 
@@ -39,10 +40,12 @@ interface SingleProps {
   value: string
   onChange: (value: string) => void
   error?: string
+  /** Extra control after the options (e.g. "New type"). */
+  trailing?: ReactNode
 }
 
 /** Single choice as chips (tap again to keep it; use for required picks). */
-export function ChipSingleSelect({ label, options, value, onChange, error }: SingleProps) {
+export function ChipSingleSelect({ label, options, value, onChange, error, trailing }: SingleProps) {
   return (
     <div>
       <p className="mb-2 text-sm font-medium" id={`${label}-single`}>
@@ -54,6 +57,7 @@ export function ChipSingleSelect({ label, options, value, onChange, error }: Sin
             {o.label}
           </Chip>
         ))}
+        {trailing}
       </div>
       {error && (
         <p role="alert" className="mt-1.5 text-[13px] text-danger">

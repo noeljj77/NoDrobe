@@ -1,9 +1,16 @@
-import { BarChart3, Heart, Settings, Smartphone, SwatchBook } from 'lucide-react'
-import { EmptyState, IconLink, ListGroup, ListRowLink, SectionHeader } from '@/components/common'
+import { useMemo, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { BarChart3, Camera, Heart, Layers, Settings, Smartphone, Sparkles, SwatchBook } from 'lucide-react'
+import { ButtonLink, EmptyState, IconLink, ListGroup, ListRowLink, SectionHeader, Skeleton } from '@/components/common'
+import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
+import { useClothingItems } from '@/features/clothing/hooks'
+import type { ClothingItem } from '@/features/clothing/types'
+import { computeOverview, recentlyAdded, recentlyWorn } from '@/features/home/overview'
+import { useOutfitCount } from '@/features/home/useOutfitCount'
+import { useProfile } from '@/features/profile/useProfile'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatLongDate, getGreeting } from '@/utils/greeting'
 import { isStandalone } from '@/utils/platform'
-import { useProfile } from '@/features/profile/useProfile'
 
 export function HomePage() {
   useDocumentTitle()
@@ -11,9 +18,16 @@ export function HomePage() {
   const installed = isStandalone()
   const { data: profile } = useProfile()
   const name = profile?.display_name?.split(' ')[0]
+  const { data: items, isPending } = useClothingItems()
+  const { data: outfitCount } = useOutfitCount()
+
+  const all = useMemo(() => items ?? [], [items])
+  const overview = useMemo(() => computeOverview(all), [all])
+  const added = useMemo(() => recentlyAdded(all), [all])
+  const worn = useMemo(() => recentlyWorn(all), [all])
 
   return (
-    <div className="px-5 lg:px-10">
+    <div className="px-5 pb-6 lg:px-10">
       <div className="-mx-2 flex h-14 items-center justify-between lg:mt-6">
         <span className="px-2 font-display text-xl tracking-[-0.01em]">NoDrobe</span>
         <IconLink to="/settings" label="Settings">
@@ -21,30 +35,112 @@ export function HomePage() {
         </IconLink>
       </div>
 
-      <header className="mt-6 mb-10 animate-fade-in">
+      <header className="mt-6 mb-8 animate-fade-in">
         <p className="text-sm text-muted">{formatLongDate(now)}</p>
-        <h1 className="mt-1 font-display text-[2.9rem] leading-[1.02] tracking-[-0.025em]">{getGreeting(now)}
+        <h1 className="mt-1 font-display text-[2.9rem] leading-[1.02] tracking-[-0.025em]">
+          {getGreeting(now)}
           {name && ','}
           {name && <span className="block">{name}</span>}
         </h1>
       </header>
 
-      <section className="mb-10">
-        <SectionHeader title="Your wardrobe" />
-        <EmptyState
-          icon={<SwatchBook />}
-          title="It starts with one photo"
-          description="Photograph a piece of clothing and NoDrobe keeps it here, ready to pair with everything else you own."
-        />
+      {isPending ? (
+        <Skeleton className="mb-10 h-28 rounded-[var(--radius-photo)]" />
+      ) : all.length === 0 ? (
+        <section className="mb-10">
+          <EmptyState
+            icon={<SwatchBook />}
+            title="It starts with one photo"
+            description="Photograph a piece of clothing and NoDrobe keeps it here, ready to pair with everything else you own."
+            action={<ButtonLink to="/wardrobe/new" icon={<Camera className="size-4" />}>Add your first piece</ButtonLink>}
+          />
+        </section>
+      ) : (
+        <>
+          <section className="mb-10" aria-label="Wardrobe overview">
+            <Link to="/wardrobe" className="block rounded-[var(--radius-photo)] border border-line bg-surface p-5 active:bg-well">
+              <p className="flex items-baseline gap-2">
+                <span className="font-display text-[3.25rem] leading-none tracking-[-0.03em]">{overview.total}</span>
+                <span className="text-[15px] text-muted">{overview.total === 1 ? 'piece' : 'pieces'} in your wardrobe</span>
+              </p>
+              <dl className="mt-5 grid grid-cols-4 gap-2 border-t border-line pt-4">
+                <Figure label="Outfits" value={outfitCount} />
+                <Figure label="Favourites" value={overview.favourites} />
+                <Figure label="Clean" value={overview.clean} dot="bg-clean" />
+                <Figure label="Laundry" value={overview.inLaundry} dot="bg-laundry" />
+              </dl>
+            </Link>
+          </section>
+
+          <ItemStrip title="Recently added" items={added} action={{ label: 'See all', to: '/wardrobe' }} />
+          {worn.length > 0 && (
+            <ItemStrip
+              title="Recently worn"
+              items={worn}
+              action={{ label: 'See all', to: '/wardrobe?sort=recently-worn' }}
+            />
+          )}
+        </>
+      )}
+
+      <section className="mb-10" aria-label="Quick actions">
+        <SectionHeader title="Quick actions" />
+        <div className="grid grid-cols-2 gap-3">
+          <QuickAction to="/wardrobe/new" icon={<Camera />} label="Add clothing" />
+          <QuickAction to="/outfits" icon={<Layers />} label="Create outfit" />
+          <QuickAction to="/discover" icon={<Sparkles />} label="Generate outfit" />
+          <QuickAction to="/wishlist" icon={<Heart />} label="Wishlist" />
+        </div>
       </section>
 
       <ListGroup title="More">
-        <ListRowLink to="/wishlist" icon={<Heart />} label="Wishlist" description="Clothes you plan to buy" />
         <ListRowLink to="/statistics" icon={<BarChart3 />} label="Statistics" description="What you wear and what you don't" />
         {!installed && (
           <ListRowLink to="/install" icon={<Smartphone />} label="Install on iPhone" description="Add NoDrobe to your Home Screen" />
         )}
       </ListGroup>
     </div>
+  )
+}
+
+function Figure({ label, value, dot }: { label: string; value: number | undefined; dot?: string }) {
+  return (
+    <div>
+      <dt className="flex items-center gap-1.5 text-[12px] text-muted">
+        {dot && <span className={`size-1.5 rounded-full ${dot}`} aria-hidden />}
+        {label}
+      </dt>
+      <dd className="mt-0.5 text-lg tabular-nums">{value ?? '–'}</dd>
+    </div>
+  )
+}
+
+function ItemStrip({ title, items, action }: { title: string; items: ClothingItem[]; action?: { label: string; to: string } }) {
+  return (
+    <section className="mb-10">
+      <SectionHeader title={title} action={action} />
+      <ul className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 lg:-mx-10 lg:px-10">
+        {items.map((item) => (
+          <li key={item.id} className="w-28 shrink-0">
+            <Link to={`/wardrobe/${item.id}`} className="block active:opacity-80">
+              <ItemPhoto path={item.thumbnail_path} alt={item.name} className="aspect-[4/5] rounded-xl" />
+              <p className="mt-1.5 truncate text-[13px]">{item.name}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function QuickAction({ to, icon, label }: { to: string; icon: ReactNode; label: string }) {
+  return (
+    <Link
+      to={to}
+      className="flex h-14 items-center gap-2.5 rounded-[var(--radius-photo)] border border-line bg-surface px-3.5 text-[15px] whitespace-nowrap active:bg-well [&_svg]:size-5 [&_svg]:stroke-[1.5]"
+    >
+      <span className="text-muted">{icon}</span>
+      {label}
+    </Link>
   )
 }
