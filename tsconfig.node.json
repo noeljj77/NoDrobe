@@ -15,5 +15,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["vite.config.ts", "pwa-assets.config.ts", "vitest.db.config.ts", "tests/db"]
+  "include": ["vite.config.ts", "pwa-assets.config.ts", "vitest.db.config.ts", "playwright.config.ts", "tests/db", "tests/e2e"]
 }

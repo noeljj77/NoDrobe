@@ -85,6 +85,11 @@ Photos in Storage are not removed by database cascades. The app deletes an item'
 - Object paths start with the owner's user id: `{user_id}/items/{item_id}/{file}`, `{user_id}/wishlist/{entry_id}/{file}`.
 - Policies allow select, insert, update and delete only under your own `{user_id}/` folder.
 - The app shows photos through short-lived **signed URLs**. Public URLs return an error.
+- Each item stores two files, `{version}.webp` (detail, up to 1600 px) and `{version}-thumb.webp` (grid, up to 480 px); JPEG where the browser cannot encode WebP. A new photo gets a new `{version}`, so the old files are removed only after the row points at the new ones. Deleting an item removes both files; a failed save removes anything already uploaded.
+
+## Custom clothing types
+
+Users add their own subcategories ("types") under any built-in category from Settings → Clothing types, or with **New type** in the add/edit form. They are rows in `clothing_categories` with `user_id` set. The slug is derived from the name, so "Kurta sets" and "kurta  SETS" count as the same name. A type that clothes still use cannot be deleted (`on delete restrict`); the app explains this before trying.
 
 ## Local development
 
