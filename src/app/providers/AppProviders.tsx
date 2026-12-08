@@ -3,6 +3,8 @@ import { Toaster } from 'sonner'
 import { ErrorBoundary } from '@/components/common'
 import { QueryProvider } from './QueryProvider'
 import { ThemeProvider, useTheme } from './ThemeProvider'
+import { AuthProvider } from './AuthProvider'
+import { supabaseConfig } from '@/services/supabase/client'
 
 function ThemedToaster() {
   const { resolved } = useTheme()
@@ -28,7 +30,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <ErrorBoundary>
       <ThemeProvider>
         <QueryProvider>
-          {children}
+          {supabaseConfig.ok ? <AuthProvider>{children}</AuthProvider> : children}
           <ThemedToaster />
         </QueryProvider>
       </ThemeProvider>

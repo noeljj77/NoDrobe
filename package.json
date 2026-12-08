@@ -12,21 +12,29 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
+    "db:reset": "supabase db reset"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@hookform/resolvers": "^7.0.12",
+    "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.6",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
     "react-router": "^7.18.7",
-    "sonner": "^2.0.8"
+    "sonner": "^2.0.8",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
@@ -42,6 +50,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "jsdom": "^29.1.1",
+    "supabase": "^3.5.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
