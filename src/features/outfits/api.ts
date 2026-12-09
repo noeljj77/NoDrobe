@@ -1,3 +1,4 @@
+import { toDateKey } from '@/features/calendar/calendarGrid'
 import { getSupabase } from '@/services/supabase/client'
 import type { Json } from '@/types/database'
 import type { OutfitFormValues } from './schema'
@@ -49,7 +50,7 @@ export async function updateOutfit(id: string, patch: Partial<Pick<Outfit, 'is_f
 
 /** Upcoming calendar plans for an outfit (they stay, without the outfit, if it is deleted). */
 export async function countUpcomingPlans(outfitId: string): Promise<number> {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = toDateKey(new Date())
   const { count, error } = await getSupabase()
     .from('outfit_calendar')
     .select('id', { count: 'exact', head: true })
@@ -65,8 +66,13 @@ export async function deleteOutfit(id: string): Promise<void> {
 }
 
 /** Log every piece as worn on a date and set them to Worn. Returns how many new wear records were made. */
+/**
+ * Log an outfit as worn. Pieces are set to Worn only for today: logging an
+ * earlier day must not undo a wash that happened since.
+ */
 export async function markOutfitWorn(id: string, wornOn: string): Promise<number> {
-  const { data, error } = await getSupabase().rpc('mark_outfit_worn', { p_outfit_id: id, p_worn_on: wornOn, p_set_status: 'worn' })
+  const today = toDateKey(new Date())
+  const { data, error } = await getSupabase().rpc('mark_outfit_worn', { p_outfit_id: id, p_worn_on: wornOn, ...(wornOn === today ? { p_set_status: 'worn' as const } : {}) })
   fail(error, "Couldn't log this outfit")
   return data ?? 0
 }

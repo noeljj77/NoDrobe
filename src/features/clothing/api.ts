@@ -1,3 +1,4 @@
+import { toDateKey } from '@/features/calendar/calendarGrid'
 import { getSupabase } from '@/services/supabase/client'
 import { itemPhotoPaths } from '@/services/storage/paths'
 import { removePhotos, uploadPhoto } from '@/services/storage/upload'
@@ -132,7 +133,7 @@ export async function getItemUsage(itemId: string): Promise<ItemUsage> {
 
   let plannedDates = 0
   if (outfits.length) {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = toDateKey(new Date())
     const { count, error: calError } = await getSupabase()
       .from('outfit_calendar')
       .select('id', { count: 'exact', head: true })
