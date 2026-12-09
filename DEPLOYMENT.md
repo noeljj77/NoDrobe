@@ -13,6 +13,7 @@ NoDrobe is a static single-page app on **Vercel**, with **Supabase** as the host
 `vercel.json` already provides:
 - an SPA rewrite so deep links like `/calendar` serve `index.html`
 - `Cache-Control: max-age=0, must-revalidate` on `sw.js`, so updates are picked up promptly
+- a one-year `immutable` cache on `/assets/*` (file names change with every build)
 - basic security headers (`nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, a `Permissions-Policy` allowing the camera for this site only)
 
 ## 2. Supabase (backend)
