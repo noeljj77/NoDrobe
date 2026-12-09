@@ -8,6 +8,7 @@ _Last updated: 2026-12-09_
 
 Phase 9 so far:
 - **Offline launch of the production build** tested (service worker + saved data, full reload with no connection). It found and fixed a real bug: a reload within a second of opening a screen could drop that screen's saved data (e.g. clothing types), leaving the Wardrobe on placeholders offline. Saves now also happen when the page is left, clothing types load at start, and an app opened offline pauses its requests instead of trying them.
+- **Sign in with Google: ready, waiting on your Google Cloud keys.** "Continue with Google" (Supabase OAuth) appears once `VITE_GOOGLE_SIGN_IN=true`; it signs in the existing owner account by email, and any other Google account gets a clear message. Setup steps: DEPLOYMENT.md → Sign in with Google.
 
 ## Completed
 
@@ -125,4 +126,4 @@ Phase 9 so far:
 ## Pending (next up)
 
 1. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
-2. Phase 9: Sign in with Google (planned), first Vercel deploy, real-iPhone test.
+2. Phase 9: first Vercel deploy; Google Cloud OAuth client + Supabase Google provider (your accounts); real-iPhone test of install, offline and Google sign-in.

@@ -20,7 +20,7 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 | Calendar (month, week, list) to plan outfits for events, wear history, laundry with an optional reminder, usage statistics | ✅ Phase 6 |
 | Wishlist (photo, link, price, priority) that moves bought pieces into the wardrobe; wardrobe statistics (value, categories, colours, brands, outfit trend) | ✅ Phase 7 |
 | Offline: browse what's loaded (with photo thumbnails), quick changes queued and synced with conflict review, unfinished forms kept; export (backup .zip with photos, JSON, CSV spreadsheets) and checked restore | ✅ Phase 8 |
-| Sign in with Google, deployment, real-iPhone testing | Phase 9 |
+| Sign in with Google (ready; needs your Google Cloud keys), deployment, real-iPhone testing | Phase 9, in progress |
 
 ## Tech stack
 
@@ -100,6 +100,7 @@ See [.env.example](.env.example).
 |---|---|---|
 | `VITE_SUPABASE_URL` | Phase 2 | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Phase 2 | Anon (or publishable) key. Safe in the browser only because every table uses row-level security |
+| `VITE_GOOGLE_SIGN_IN` | Phase 9, optional | `true` shows "Continue with Google"; set it only after the Google provider is configured ([DEPLOYMENT.md](DEPLOYMENT.md#sign-in-with-google-optional)) |
 
 If either is missing, the app shows a "Connect NoDrobe to Supabase" screen instead of pretending to work. If a service-role or secret key is put here by mistake, the app refuses to start.
 
