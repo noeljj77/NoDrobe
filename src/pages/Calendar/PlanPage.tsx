@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Info, Layers, RefreshCw, Sparkles, X } from 'lucide-react'
 import { BottomSheet, Button, EmptyState, TextArea, TextField } from '@/components/common'
 import { OutfitPickerSheet } from '@/components/calendar/OutfitPickerSheet'
+import { DraftRestoredNotice, OfflineSaveHint } from '@/components/layout/DraftNotices'
 import { FocusScreen } from '@/components/layout/FocusLayout'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
@@ -18,6 +19,8 @@ import { outfitPieces, suggestOutfitName, uniqueOutfitName } from '@/features/ou
 import { useItemMap, useOutfits, useSaveOutfit } from '@/features/outfits/hooks'
 import { EMPTY_OUTFIT_FORM } from '@/features/outfits/schema'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useRestorableDraft } from '@/hooks/useFormDraft'
+import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { newSeed, recommend, type Recommendation } from '@/services/recommendation'
 
 /** /calendar/plan?date=&outfit= (new) and /calendar/plans/:id/edit */
@@ -27,8 +30,10 @@ export function PlanPage() {
   const navigate = useNavigate()
   const plan = usePlan(id)
   useDocumentTitle(id ? 'Edit plan' : 'Plan an outfit')
+  // Unsaved input is kept on the phone until saved or cancelled.
+  const draft = useRestorableDraft<PlanValues>(id ? `plan:${id}` : 'plan:new')
 
-  if (id && plan.isPending) return <PageSkeleton />
+  if ((id && plan.isPending) || !draft.ready) return <PageSkeleton />
   if (id && !plan.data) {
     return (
       <FocusScreen title="Edit plan" onClose={() => navigate('/calendar')}>
@@ -40,13 +45,18 @@ export function PlanPage() {
   const initial: PlanValues = plan.data
     ? planToValues(plan.data)
     : { ...EMPTY_PLAN, date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : toDateKey(new Date()), outfitId: params.get('outfit') }
-  return <PlanForm planId={id ?? null} initial={initial} />
+  return <PlanForm key={draft.restored ? 'draft' : 'saved'} planId={id ?? null} initial={initial} draft={draft} />
 }
 
-function PlanForm({ planId, initial }: { planId: string | null; initial: PlanValues }) {
+function PlanForm({ planId, initial, draft }: { planId: string | null; initial: PlanValues; draft: ReturnType<typeof useRestorableDraft<PlanValues>> }) {
   const navigate = useNavigate()
+  const online = useOnlineStatus()
   const today = toDateKey(new Date())
-  const [values, setValues] = useState(initial)
+  const [values, setValues] = useState(draft.values ?? initial)
+  const { save: saveDraft } = draft
+  useEffect(() => {
+    if (JSON.stringify(values) !== JSON.stringify(initial)) saveDraft({ values })
+  }, [values, initial, saveDraft])
   const [generated, setGenerated] = useState<Recommendation | null>(null)
   const [submitted, setSubmitted] = useState(false)
   const [picker, setPicker] = useState(false)
@@ -68,7 +78,10 @@ function PlanForm({ planId, initial }: { planId: string | null; initial: PlanVal
   const busy = savePlan.isPending || saveOutfit.isPending
   const dirty = JSON.stringify(values) !== JSON.stringify(initial) || !!generated
 
-  const close = () => navigate(`/calendar?date=${initial.date}`, { replace: true })
+  const close = () => {
+    void draft.clear()
+    navigate(`/calendar?date=${initial.date}`, { replace: true })
+  }
 
   async function submit() {
     setSubmitted(true)
@@ -86,6 +99,7 @@ function PlanForm({ planId, initial }: { planId: string | null; initial: PlanVal
         outfitId = saved.id
       }
       await savePlan.mutateAsync({ id: planId, values: { ...values, outfitId } })
+      await draft.clear()
       toast.success(planId ? 'Plan updated' : `Planned ${dayPhrase(values.date, today)}`)
       navigate(`/calendar?date=${values.date}`, { replace: true })
     } catch (e) {
@@ -101,11 +115,15 @@ function PlanForm({ planId, initial }: { planId: string | null; initial: PlanVal
         if (!dirty || window.confirm('Discard this plan?')) close()
       }}
       footer={
-        <Button fullWidth size="lg" loading={busy} disabled={conflict?.kind === 'duplicate'} onClick={() => void submit()}>
-          {planId ? 'Save changes' : 'Save plan'}
-        </Button>
+        <>
+          <OfflineSaveHint />
+          <Button fullWidth size="lg" loading={busy} disabled={conflict?.kind === 'duplicate' || !online} onClick={() => void submit()}>
+            {!online ? 'Connect to save' : planId ? 'Save changes' : 'Save plan'}
+          </Button>
+        </>
       }
     >
+      {draft.restored && <DraftRestoredNotice onStartOver={() => { draft.startOver(); setValues(initial) }} />}
       <form
         id="plan-form"
         className="space-y-6"

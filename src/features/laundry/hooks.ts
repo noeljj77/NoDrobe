@@ -1,18 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { clothingKeys } from '@/features/clothing/hooks'
-import type { ClothingItem } from '@/features/clothing/types'
+import { confirmChange, findItem, patchItems, queueFieldChange } from '@/features/sync/changes'
 import { getSetting, saveSetting } from '@/features/settings/api'
-import { getSupabase } from '@/services/supabase/client'
 import type { Database } from '@/types/database'
 import { LAUNDRY_REMINDER_KEY, parseReminder, type LaundryReminder } from './laundry'
 
 type LaundryStatus = Database['public']['Enums']['laundry_status']
-
-async function setLaundryStatus(ids: string[], status: LaundryStatus): Promise<void> {
-  const { error } = await getSupabase().from('clothing_items').update({ laundry_status: status }).in('id', ids)
-  if (error) throw new Error(`Couldn't update laundry: ${error.message}`)
-}
 
 const MESSAGES: Record<LaundryStatus, (n: number) => string> = {
   clean: (n) => (n === 1 ? 'Marked clean' : `${n} pieces marked clean`),
@@ -20,23 +13,19 @@ const MESSAGES: Record<LaundryStatus, (n: number) => string> = {
   worn: () => 'Marked worn',
 }
 
-/** Change several pieces' laundry status at once, updating the list instantly. */
+/** Change several pieces' laundry status at once: shown instantly, queued, works offline. */
 export function useSetLaundry() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ ids, status }: { ids: string[]; status: LaundryStatus }) => setLaundryStatus(ids, status),
-    onMutate: async ({ ids, status }) => {
-      await qc.cancelQueries({ queryKey: clothingKeys.list() })
-      const prev = qc.getQueryData<ClothingItem[]>(clothingKeys.list())
-      if (prev) qc.setQueryData(clothingKeys.list(), prev.map((i) => (ids.includes(i.id) ? { ...i, laundry_status: status, updated_at: new Date().toISOString() } : i)))
-      return { prev }
+    mutationFn: async ({ ids, status }: { ids: string[]; status: LaundryStatus }) => {
+      for (const id of ids) {
+        const item = findItem(qc, id)
+        if (item) await queueFieldChange({ table: 'clothing_items', id, label: item.name }, 'laundry_status', item.laundry_status, status)
+      }
+      patchItems(qc, ids, () => ({ laundry_status: status }))
     },
-    onError: (e, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(clothingKeys.list(), ctx.prev)
-      toast.error(e.message)
-    },
-    onSuccess: (_d, { ids, status }) => toast.success(MESSAGES[status](ids.length)),
-    onSettled: () => qc.invalidateQueries({ queryKey: clothingKeys.all }),
+    onSuccess: (_d, { ids, status }) => confirmChange(MESSAGES[status](ids.length)),
+    onError: (e) => toast.error(e.message),
   })
 }
 

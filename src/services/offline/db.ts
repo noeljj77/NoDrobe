@@ -5,11 +5,12 @@
  * - `queries`: one dehydrated query cache per user (key: user id)
  * - `outbox`:  changes made offline, waiting to sync (key: entry id, index: userId)
  * - `photos`:  photo thumbnails kept for offline use (key: storage path, which is unique per upload)
+ * - `drafts`:  unfinished forms, including a chosen photo (key: "{userId}:{form}")
  */
 const DB_NAME = 'nodrobe'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
-export type StoreName = 'queries' | 'outbox' | 'photos'
+export type StoreName = 'queries' | 'outbox' | 'photos' | 'drafts'
 
 let opening: Promise<IDBDatabase> | null = null
 
@@ -26,6 +27,7 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('queries')) db.createObjectStore('queries')
       if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', { keyPath: 'id' }).createIndex('userId', 'userId')
       if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos')
+      if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts')
     }
     request.onsuccess = () => {
       const db = request.result

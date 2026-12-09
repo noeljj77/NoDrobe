@@ -7,9 +7,8 @@ import {
   getItemUsage,
   listCategories,
   listClothingItems,
-  logItemWorn,
-  updateClothingItem,
 } from './api'
+import { confirmChange, findItem, patchItems, queueChange, queueFieldChange, showWear } from '@/features/sync/changes'
 import { createCategory, deleteCategory, renameCategory } from './categories'
 import type { LaundryStatus } from './options'
 import { indexCategories, type ClothingItem, type ClothingItemUpdate } from './types'
@@ -59,30 +58,25 @@ export function useCacheItem() {
   }
 }
 
-/** Optimistic single-field updates (favourite, laundry status) with rollback on failure. */
+/**
+ * Favourite and laundry status changes. Shown at once and queued, so they
+ * work offline; the sync engine sends them (see features/sync).
+ */
 export function useQuickUpdate() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: ClothingItemUpdate; message?: string }) => updateClothingItem(id, patch),
-    onMutate: async ({ id, patch }) => {
-      await qc.cancelQueries({ queryKey: clothingKeys.all })
-      const prevList = qc.getQueryData<ClothingItem[]>(clothingKeys.list())
-      const prevItem = qc.getQueryData<ClothingItem>(clothingKeys.detail(id))
-      const apply = (i: ClothingItem) => (i.id === id ? ({ ...i, ...patch } as ClothingItem) : i)
-      if (prevList) qc.setQueryData(clothingKeys.list(), prevList.map(apply))
-      if (prevItem) qc.setQueryData(clothingKeys.detail(id), apply(prevItem))
-      return { prevList, prevItem }
+    mutationFn: async ({ id, patch }: { id: string; patch: Pick<ClothingItemUpdate, 'is_favourite' | 'laundry_status'>; message?: string }) => {
+      const item = findItem(qc, id)
+      if (!item) throw new Error("This item isn't loaded yet. Try again in a moment.")
+      const target = { table: 'clothing_items' as const, id, label: item.name }
+      if (patch.is_favourite !== undefined) await queueFieldChange(target, 'is_favourite', item.is_favourite, patch.is_favourite)
+      if (patch.laundry_status !== undefined) await queueFieldChange(target, 'laundry_status', item.laundry_status, patch.laundry_status)
+      patchItems(qc, [id], () => patch as Partial<ClothingItem>)
     },
-    onError: (error, { id }, ctx) => {
-      if (ctx?.prevList) qc.setQueryData(clothingKeys.list(), ctx.prevList)
-      if (ctx?.prevItem) qc.setQueryData(clothingKeys.detail(id), ctx.prevItem)
-      toast.error(error.message)
+    onSuccess: (_d, { message }) => {
+      if (message) confirmChange(message)
     },
-    onSuccess: (item, { message }) => {
-      qc.setQueryData(clothingKeys.detail(item.id), item)
-      if (message) toast.success(message)
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: clothingKeys.list() }),
+    onError: (error) => toast.error(error.message),
   })
 }
 
@@ -98,21 +92,19 @@ export function useDeleteItem() {
   })
 }
 
+/** Log a piece as worn (works offline: queued and shown at once). */
 export function useLogWear() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, wornOn, setStatus }: { id: string; wornOn: string; setStatus: LaundryStatus | null }) =>
-      logItemWorn(id, wornOn, setStatus),
-    onSuccess: async (created, { id }) => {
-      toast.success(created ? 'Logged as worn today' : 'Already logged for today')
-      const fresh = await getClothingItem(id)
-      if (fresh) {
-        qc.setQueryData(clothingKeys.detail(id), fresh)
-        qc.setQueryData<ClothingItem[]>(clothingKeys.list(), (list) => list?.map((i) => (i.id === id ? fresh : i)))
-      }
-      // The calendar and statistics read wear history.
-      void qc.invalidateQueries({ queryKey: ['calendar'] })
+    mutationFn: async ({ id, wornOn, setStatus }: { id: string; wornOn: string; setStatus: LaundryStatus | null }) => {
+      const item = findItem(qc, id)
+      if (!item) throw new Error("This item isn't loaded yet. Try again in a moment.")
+      if (item.last_worn_on === wornOn) return false
+      await queueChange({ kind: 'wear-items', itemIds: [id], wornOn, setStatus: setStatus === 'worn' ? 'worn' : null, label: item.name })
+      showWear(qc, [id], wornOn, null, setStatus === 'worn')
+      return true
     },
+    onSuccess: (logged) => (logged ? confirmChange('Logged as worn today') : toast.success('Already logged for today')),
     onError: (error) => toast.error(error.message),
   })
 }

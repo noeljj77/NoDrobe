@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useReportChanges } from '@/hooks/useReportChanges'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Chip, SegmentedControl, TextArea, TextField } from '@/components/common'
 import { ColourPicker } from '@/components/wardrobe/ColourPicker'
@@ -15,15 +16,18 @@ interface WishlistFormProps {
   brandSuggestions?: string[]
   /** The photo controls, above the fields. */
   header?: ReactNode
+  /** Called with the values as they're edited (to keep a draft). */
+  onValuesChange?: (values: WishlistFormValues) => void
 }
 
 /** Everything but the name is optional: a wishlist entry is a note to self. */
-export function WishlistForm({ id, defaultValues, categories, onSubmit, brandSuggestions = [], header }: WishlistFormProps) {
+export function WishlistForm({ id, defaultValues, categories, onSubmit, brandSuggestions = [], header, onValuesChange }: WishlistFormProps) {
   const { register, control, handleSubmit, setValue, formState } = useForm<WishlistFormValues>({
     resolver: zodResolver(wishlistFormSchema),
     defaultValues,
   })
   const { errors } = formState
+  useReportChanges(useWatch({ control }) as WishlistFormValues, onValuesChange)
   // The stored category is the most specific one picked: a type, or just a section.
   const initial = useMemo(() => splitCategory(defaultValues.category_id || null, categories), [defaultValues.category_id, categories])
   const [section, setSection] = useState(initial.section)
