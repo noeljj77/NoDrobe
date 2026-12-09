@@ -60,7 +60,7 @@ _Last updated: 2026-12-09_
 | `npm run test:db` (local Supabase) | ✅ 23 tests: save_outfit (create with palette, update replaces pieces, rejects empty/repeated/foreign items without leaving anything behind, can't touch another user's outfit), profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
 | `npm run build` | ✅ |
 | Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
-| Hosted Supabase | ✅ linked; 5 migrations applied; verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
+| Hosted Supabase | ✅ linked; 6 migrations applied (save_outfit added 2026-12-09: security invoker, callable by signed-in users only); verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
 | Real iPhone | ⏳ after first Vercel deploy |
 | `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 2 journeys. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. 12 consecutive passes |
 | Manual outfit check (iPhone-size viewport) | ✅ builder with real photos, fast slot filling, swap, tags, save, list, detail, wear, rate, duplicate, edit, delete, Home and item links |
@@ -77,7 +77,6 @@ _Last updated: 2026-12-09_
 
 ## Pending (next up)
 
-1. **Apply the new `save_outfit` migration to the hosted Supabase project** (`npx supabase db push --remote`); until then, saving outfits fails on the hosted backend.
-2. Phase 5: Discover, the deterministic outfit recommendation engine, and "Today's outfit" on Home.
-3. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
-4. Phase 9: Sign in with Google (planned).
+1. Phase 5: Discover, the deterministic outfit recommendation engine, and "Today's outfit" on Home.
+2. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
+3. Phase 9: Sign in with Google (planned).
