@@ -11,7 +11,7 @@ export function OfflineIndicator() {
     >
       <p className="mt-2 inline-flex animate-fade-in items-center gap-2 rounded-full bg-ink px-4 py-2 text-[13px] text-on-ink shadow-float">
         <CloudOff className="size-4" strokeWidth={1.75} aria-hidden />
-        You're offline. Changes can't be saved until you reconnect.
+        You're offline. Showing what's saved on this phone.
       </p>
     </div>
   )

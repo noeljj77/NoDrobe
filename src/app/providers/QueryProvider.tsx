@@ -12,6 +12,9 @@ export function QueryProvider({ children }: { children: ReactNode }) {
             retry: 1,
             refetchOnWindowFocus: false,
           },
+          // Changes that can't be made offline fail straight away (with a clear message)
+          // instead of waiting silently; supported offline changes go through the outbox.
+          mutations: { networkMode: 'always' },
         },
       }),
   )

@@ -72,7 +72,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
       />
 
       <div className="px-5 pb-10 lg:grid lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-12 lg:px-10">
-        <ItemPhoto path={entry.image_path} alt={entry.name} priority className="mx-auto aspect-[4/5] w-full max-w-md rounded-[var(--radius-photo)]" />
+        <ItemPhoto path={entry.image_path} fallbackPath={entry.thumbnail_path} alt={entry.name} priority className="mx-auto aspect-[4/5] w-full max-w-md rounded-[var(--radius-photo)]" />
 
         <div>
           <header className="mt-6 lg:mt-0">

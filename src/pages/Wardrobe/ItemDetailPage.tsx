@@ -81,7 +81,7 @@ function ItemDetail({ item, backTo }: { item: ClothingItem; backTo: string }) {
       />
 
       <div className="px-5 pb-10 lg:grid lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-12 lg:px-10">
-        <ItemPhoto path={item.image_path} alt={item.name} priority className="mx-auto aspect-[4/5] w-full max-w-md rounded-[var(--radius-photo)]" />
+        <ItemPhoto path={item.image_path} fallbackPath={item.thumbnail_path} alt={item.name} priority className="mx-auto aspect-[4/5] w-full max-w-md rounded-[var(--radius-photo)]" />
 
         <div>
           <header className="mt-6 lg:mt-0">

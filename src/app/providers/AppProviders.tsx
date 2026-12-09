@@ -4,6 +4,7 @@ import { ErrorBoundary } from '@/components/common'
 import { QueryProvider } from './QueryProvider'
 import { ThemeProvider, useTheme } from './ThemeProvider'
 import { AuthProvider } from './AuthProvider'
+import { OfflineDataProvider } from './OfflineDataProvider'
 import { supabaseConfig } from '@/services/supabase/client'
 
 function ThemedToaster() {
@@ -30,7 +31,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <ErrorBoundary>
       <ThemeProvider>
         <QueryProvider>
-          {supabaseConfig.ok ? <AuthProvider>{children}</AuthProvider> : children}
+          {supabaseConfig.ok ? (
+            <AuthProvider>
+              <OfflineDataProvider>{children}</OfflineDataProvider>
+            </AuthProvider>
+          ) : children}
           <ThemedToaster />
         </QueryProvider>
       </ThemeProvider>
