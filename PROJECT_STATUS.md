@@ -4,7 +4,7 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 5 (Discover): complete.** Next: **Phase 6 (Calendar and usage)**.
+**Phase 6 (Calendar and usage): complete.** Next: **Phase 7 (Wishlist and analytics)**.
 
 ## Completed
 
@@ -61,18 +61,29 @@ _Last updated: 2026-12-09_
 - **Shortfalls** are explained (no footwear yet / all bottoms in the laundry / nothing suits this occasion); *Allow partial outfits* builds what's possible.
 - **Home**: *Today's outfit*, one pick per day that stays the same all day; tap to open it in Discover.
 
+### Phase 6: Calendar and usage
+- **Calendar**: Month view with a photo of the planned (or worn) outfit on each day, Week view (a row per day), List view (upcoming, and past plans on request). Today is marked; the chosen day and view are kept in the URL.
+- **Planning**: pick a day, choose a saved outfit or *Generate one* (Discover engine, for the chosen occasion; saved as an outfit with the plan), event name, occasion, notes. The same outfit twice on one day is blocked; other plans that day are shown. *Plan this outfit* on every outfit, *Plan again* on every plan.
+- **Managing plans**: edit, remove (confirmed), wear today or log a past plan as worn, view past plans. Deleting an outfit keeps the plan's event and notes.
+- **Wear history**: each day shows what was worn (outfits and single pieces); log an outfit worn on any past day; remove a wrong entry (counts and last-worn dates are recalculated). Logging an earlier day doesn't change laundry status.
+- **Laundry**: a Laundry screen (Home → More) with pieces in the laundry and worn since washing, per-piece Clean / Laundry, and *All washed* / *All to laundry*. Optional in-app reminder in Settings (3, 5, 8 or 12 pieces), dismissible for the day; no notifications.
+- **Usage statistics** (Home → Statistics): 30 days / 3 months / 12 months / all time; days logged and per week, share of the wardrobe worn, most worn, least worn, never worn, most worn combinations, favourite outfits, and days logged per month.
+- **Home**: *Coming up* shows plans for the next two weeks.
+- **Fixes**: dates now always use the phone's local day (four places used UTC, which was a day behind before 5:30 am in India); suggested outfit names are made unique.
+
 ## Testing status
 
 | Check | Result |
 |---|---|
 | `npm run typecheck` / `npm run lint` | ✅ pass |
-| `npm test` | ✅ 134 tests in 19 files (adds the recommendation engine: determinism, colour pairs and harmonies, impossible combinations, occasion, weather, laundry, colour anchoring, repetition, history, partial outfits, piece swaps, explanations; Discover URL state and daily seed) |
-| `npm run test:db` (local Supabase) | ✅ 25 tests: recommendation history (record and link to saved outfit, private, only the link can change, clearing removes only your own), save_outfit (create with palette, update replaces pieces, rejects empty/repeated/foreign items without leaving anything behind, can't touch another user's outfit), profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
+| `npm test` | ✅ 151 tests in 22 files (adds plan rules: duplicates, busy days, day summaries, upcoming/past, validation, day labels; laundry grouping and reminder; usage statistics: ranges, most/least/never worn, combinations, favourites, monthly buckets; plus adds the recommendation engine: determinism, colour pairs and harmonies, impossible combinations, occasion, weather, laundry, colour anchoring, repetition, history, partial outfits, piece swaps, explanations; Discover URL state and daily seed) |
+| `npm run test:db` (local Supabase) | ✅ 26 tests: per-user settings (private, only the value can change, key format), recommendation history (record and link to saved outfit, private, only the link can change, clearing removes only your own), save_outfit (create with palette, update replaces pieces, rejects empty/repeated/foreign items without leaving anything behind, can't touch another user's outfit), profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
 | `npm run build` | ✅ |
 | Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
 | Hosted Supabase | ✅ linked; 6 migrations applied (save_outfit added 2026-12-09: security invoker, callable by signed-in users only); verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
 | Real iPhone | ⏳ after first Vercel deploy |
-| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 3 journeys. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. Discover: Today's outfit from Home → occasion → explanation → swap shoes only → save → wear → all bottoms in laundry explained → partial outfit. 18 consecutive passes |
+| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 4 journeys. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. Discover: Today's outfit from Home → occasion → explanation → swap shoes only → save → wear → all bottoms in laundry explained → partial outfit. Calendar: plan tomorrow with event and occasion → duplicate blocked → Coming up on Home → list view → edit → log worn today → statistics → all to laundry → all washed → remove wear → remove plan. 16 consecutive passes |
+| Manual calendar check (iPhone-size viewport) | ✅ month thumbnails, week and list views, plan with a saved or generated outfit, duplicate and busy-day notes, Coming up, laundry screen and bulk actions, reminder on and off, statistics with seeded history |
 | Manual Discover check (iPhone-size viewport) | ✅ generate, regenerate, swap, explanation, occasion and colour modes, save with suggested name, favourite, wear, history, Today's outfit on Home |
 | Manual outfit check (iPhone-size viewport) | ✅ builder with real photos, fast slot filling, swap, tags, save, list, detail, wear, rate, duplicate, edit, delete, Home and item links |
 | Manual wardrobe check (iPhone-size viewport) | ✅ add, crop, grid, search, filter sheet, detail, wear logging, edit, delete, clothing types, Home stats |
@@ -89,6 +100,6 @@ _Last updated: 2026-12-09_
 
 ## Pending (next up)
 
-1. Phase 6: Calendar and usage statistics.
+1. Phase 7: Wishlist, and wardrobe analytics (value, categories, colours, brands, trends).
 2. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
 3. Phase 9: Sign in with Google (planned).

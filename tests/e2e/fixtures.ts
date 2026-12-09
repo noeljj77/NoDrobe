@@ -63,3 +63,15 @@ export async function seedItems(user: E2EUser, items: { name: string; section: s
   if (insertError) throw insertError
   return new Map(data.map((r) => [r.name, r.id]))
 }
+
+/** Insert a saved outfit directly (pieces in order, first role per piece as given). */
+export async function seedOutfit(user: E2EUser, name: string, pieces: { id: string; role: string }[]) {
+  const admin = adminClient()
+  const { data: outfit, error } = await admin.from('outfits').insert({ user_id: user.id, name }).select('id').single()
+  if (error) throw error
+  const { error: itemsError } = await admin.from('outfit_items').insert(
+    pieces.map((p, position) => ({ outfit_id: outfit.id, clothing_item_id: p.id, item_role: p.role as 'top', position })),
+  )
+  if (itemsError) throw itemsError
+  return outfit.id
+}
