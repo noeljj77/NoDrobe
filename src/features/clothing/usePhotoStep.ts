@@ -32,7 +32,20 @@ export function usePhotoStep() {
     [file],
   )
 
+  /** Use an existing photo as it is (no cropping), e.g. a wishlist photo. */
+  const fromBlob = useCallback(async (blob: Blob) => {
+    setProcessing(true)
+    try {
+      setPhoto(await processPhoto(blob, null))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "This photo couldn't be processed.")
+    } finally {
+      setProcessing(false)
+    }
+  }, [])
+
   return {
+    fromBlob,
     /** File waiting to be cropped (show the cropper while set). */
     file,
     pick: setFile,

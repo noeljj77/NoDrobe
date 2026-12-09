@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/common'
+import { ImageDown } from 'lucide-react'
 import { FocusScreen } from '@/components/layout/FocusLayout'
 import { PhotoCropper } from '@/components/wardrobe/PhotoCropper'
 import { PhotoPicker } from '@/components/wardrobe/PhotoPicker'
@@ -13,6 +14,10 @@ import { facetValues } from '@/features/clothing/filters'
 import { clothingKeys, useCacheItem, useCategories, useClothingItems } from '@/features/clothing/hooks'
 import { EMPTY_ITEM_FORM, toItemPayload, type ItemFormValues } from '@/features/clothing/schema'
 import { usePhotoStep } from '@/features/clothing/usePhotoStep'
+import { linkConvertedItem } from '@/features/wishlist/api'
+import { useCacheWishlistItem, useWishlistItem } from '@/features/wishlist/hooks'
+import { toItemPrefill } from '@/features/wishlist/wishlist'
+import { getSignedUrl } from '@/services/storage/signedUrls'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 const FORM_ID = 'add-item-form'
@@ -28,15 +33,36 @@ export function AddItemPage() {
   const { data: items = [] } = useClothingItems()
   const photoStep = usePhotoStep()
   const [progress, setProgress] = useState<number | null>(null)
+  // Moving a bought wishlist entry into the wardrobe: prefill from it and link it afterwards.
+  const { data: fromWishlist } = useWishlistItem(params.get('fromWishlist') ?? undefined)
+  const cacheWishlistItem = useCacheWishlistItem()
+  const [loadingWishlistPhoto, setLoadingWishlistPhoto] = useState(false)
+
+  const loadWishlistPhoto = async () => {
+    if (!fromWishlist?.image_path) return
+    setLoadingWishlistPhoto(true)
+    try {
+      const response = await fetch(await getSignedUrl(fromWishlist.image_path))
+      if (!response.ok) throw new Error()
+      await photoStep.fromBlob(await response.blob())
+    } catch {
+      toast.error("Couldn't load the wishlist photo. Choose one instead.")
+    } finally {
+      setLoadingWishlistPhoto(false)
+    }
+  }
 
   const brands = useMemo(() => facetValues(items).brands, [items])
   const presetCategory = categories.bySlug.get(params.get('section') ?? '')?.id ?? ''
   const suggestedColour = photoStep.photo?.colours[0]
 
-  const defaults: ItemFormValues = useMemo(
-    () => ({ ...EMPTY_ITEM_FORM, category_id: presetCategory, primary_colour: suggestedColour ?? '' }),
-    [presetCategory, suggestedColour],
-  )
+  const defaults: ItemFormValues = useMemo(() => {
+    if (fromWishlist) {
+      const prefill = toItemPrefill(fromWishlist, categories)
+      return { ...prefill, primary_colour: prefill.primary_colour || (suggestedColour ?? '') }
+    }
+    return { ...EMPTY_ITEM_FORM, category_id: presetCategory, primary_colour: suggestedColour ?? '' }
+  }, [fromWishlist, categories, presetCategory, suggestedColour])
 
   const close = () => {
     if (photoStep.photo && !window.confirm('Discard this item? The photo and details will be lost.')) return
@@ -55,6 +81,16 @@ export function AddItemPage() {
       })
       cacheItem(item)
       void qc.invalidateQueries({ queryKey: clothingKeys.list() })
+      if (fromWishlist) {
+        try {
+          cacheWishlistItem(await linkConvertedItem(fromWishlist, item.id))
+        } catch {
+          // The piece is saved; only the wishlist link failed. Not worth blocking on.
+        }
+        toast.success(`${item.name} is now in your wardrobe`)
+        navigate(`/wardrobe/${item.id}`, { replace: true })
+        return
+      }
       toast.success(`${item.name} added to your wardrobe`, {
         action: { label: 'Add another', onClick: () => navigate('/wardrobe/new') },
       })
@@ -83,10 +119,26 @@ export function AddItemPage() {
     >
       {!photoStep.photo ? (
         <section className="pt-4">
-          <h2 className="font-display text-[2rem] leading-tight tracking-[-0.02em]">Start with a photo</h2>
+          <h2 className="font-display text-[2rem] leading-tight tracking-[-0.02em]">
+            {fromWishlist ? 'Add a photo' : 'Start with a photo'}
+          </h2>
           <p className="mt-2 mb-8 max-w-[38ch] text-[15px] leading-relaxed text-muted">
-            Lay the piece flat or hang it against a plain wall, in daylight if you can. You'll frame it next.
+            {fromWishlist
+              ? `Use the photo from your wishlist, or take one of the ${fromWishlist.name.toLowerCase()} you bought.`
+              : "Lay the piece flat or hang it against a plain wall, in daylight if you can. You'll frame it next."}
           </p>
+          {fromWishlist?.image_path && (
+            <Button
+              variant="secondary"
+              fullWidth
+              className="mb-4"
+              icon={<ImageDown className="size-4" />}
+              loading={loadingWishlistPhoto || photoStep.processing}
+              onClick={() => void loadWishlistPhoto()}
+            >
+              Use the wishlist photo
+            </Button>
+          )}
           <PhotoPicker onPick={photoStep.pick} />
         </section>
       ) : (
@@ -97,7 +149,7 @@ export function AddItemPage() {
           onSubmit={onSubmit}
           brandSuggestions={brands}
           suggestedColour={suggestedColour}
-          suggestName
+          suggestName={!fromWishlist}
           header={
             <div className="flex items-end gap-4">
               <img
