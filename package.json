@@ -17,7 +17,8 @@
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
     "db:reset": "supabase db reset",
     "dev:localdb": "vite --mode localdb --port 5174",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:pwa": "playwright test --config playwright.pwa.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",

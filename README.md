@@ -116,6 +116,7 @@ npm test             # unit + component tests (no backend needed)
 npx supabase start   # once, needs Docker Desktop
 npm run test:db      # RLS, storage, wear-tracking and constraint tests against the local stack
 npm run test:e2e     # Playwright, iPhone 15 profile on WebKit: wardrobe, outfits, Discover, calendar, wishlist, offline and backup journeys
+npm run test:pwa     # the production build with its service worker: opening the app with no connection at all
 ```
 
 ## Backups

@@ -73,17 +73,21 @@ export function startPersisting(client: QueryClient, userId: string, delayMs = 1
     if (timer) clearTimeout(timer)
     timer = setTimeout(save, delayMs)
   })
-  const flush = () => {
-    if (document.visibilityState === 'hidden' && timer) {
+  // Save straight away when the app goes to the background or the page is
+  // left (iOS may close the app there; a reload would drop a pending save).
+  const flush = (event: Event) => {
+    if ((event.type === 'pagehide' || document.visibilityState === 'hidden') && timer) {
       clearTimeout(timer)
       save()
     }
   }
   document.addEventListener('visibilitychange', flush)
+  window.addEventListener('pagehide', flush)
   return () => {
     stopped = true
     unsubscribe()
     document.removeEventListener('visibilitychange', flush)
+    window.removeEventListener('pagehide', flush)
     if (timer) clearTimeout(timer)
   }
 }
