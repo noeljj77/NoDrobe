@@ -57,6 +57,7 @@ export function useSyncEngine(userId: string | null, ready: boolean, onIssue: ()
     const onVisible = () => document.visibilityState === 'visible' && void run()
     window.addEventListener('online', onOnline)
     document.addEventListener('visibilitychange', onVisible)
+    // On start, saved data was restored: refresh it all once the queue is sent.
     void loadOutbox(userId).then(() => run(true))
 
     return () => {

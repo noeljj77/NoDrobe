@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { addDays, format } from 'date-fns'
 import { adminClient } from '../db/helpers'
 import { createE2EUser, deleteE2EUser, seedItems, seedOutfit, signIn, type E2EUser } from './fixtures'
@@ -92,7 +92,7 @@ test('plan, block duplicates, wear, statistics, laundry and history', async ({ p
 
   // Remove today's wear again
   await page.goto('/calendar')
-  await page.getByRole('button', { name: 'Remove Dinner look from this day' }).click()
+  await openSheet(page.getByRole('button', { name: 'Remove Dinner look from this day' }))
   await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Worn today' })).toBeHidden()
   const { count } = await admin.from('wear_history').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
@@ -100,7 +100,19 @@ test('plan, block duplicates, wear, statistics, laundry and history', async ({ p
 
   // Remove the plan
   await page.goto(`/calendar?date=${tomorrow}`)
-  await page.getByRole('button', { name: 'Remove plan: Dinner look' }).click()
+  await openSheet(page.getByRole('button', { name: 'Remove plan: Dinner look' }))
   await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByText('Nothing planned yet.')).toBeVisible()
 })
+
+/**
+ * Tap a button that opens a sheet, tapping again if the screen was still
+ * settling (a cold dev server can re-render just as the first tap lands).
+ */
+async function openSheet(button: Locator) {
+  const dialog = button.page().getByRole('dialog')
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await button.click()
+    await expect(dialog).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 15000 })
+}

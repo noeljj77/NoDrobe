@@ -4,7 +4,7 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 7 (Wishlist and analytics): complete.** Next: **Phase 8 (Offline and data management)**.
+**Phase 8 (Offline and data management): complete.** Next: **Phase 9 (Google sign-in, deployment, real-iPhone testing)**.
 
 ## Completed
 
@@ -71,6 +71,16 @@ _Last updated: 2026-12-09_
 - **Home**: *Coming up* shows plans for the next two weeks.
 - **Fixes**: dates now always use the phone's local day (four places used UTC, which was a day behind before 5:30 am in India); suggested outfit names are made unique.
 
+### Phase 8: Offline and data management
+- **Offline reading**: the wardrobe, outfits, calendar, wishlist, laundry, settings and statistics data is kept on the phone (IndexedDB, per user, 30 days) and restored before the first screen, so everything already opened works without a connection. Photo **thumbnails** are kept too (100 MB budget, least recently used removed first); full-size photos never are, and detail screens fall back to the thumbnail.
+- **Quick changes offline**: laundry status, favourites, ratings and logging what was worn show at once and are queued, then synced when the connection returns (also on start, on return to the app, and right after each change when online).
+- **Conflicts**: each queued change remembers the value it started from; if it was changed on another device meanwhile, it isn't overwritten but shown under **Settings → Offline & sync** to keep this phone's version or the other.
+- **Sync status**: a banner for offline / waiting to sync / couldn't sync (tap to review); Settings shows what's waiting, space used, a thumbnails switch, *Save all thumbnails now*, and *Clear data saved on this phone*. Signing out with unsynced changes asks first; sign-out removes everything kept for that user.
+- **Unfinished forms are kept**: add and edit clothing (including the chosen photo), wishlist entries and calendar plans survive closing the app, with *Start over*. Saving them needs a connection and says so. A screen never opened before shows a calm "isn't on this phone yet" message offline.
+- **Export & backup** (Settings): backup with photos (.zip), without photos (.json), or CSV spreadsheets (clothing, outfits, wishlist, calendar plans, wear history).
+- **Restore**: validated file, repeated records refused, preview of new / already here / different per section; changed records kept unless the user chooses the backup's version; nothing deleted; another account's backup gets stable derived ids and re-uploaded photos. See BACKUP.md.
+- No database migrations in this phase.
+
 ### Phase 7: Wishlist and analytics
 - **Wishlist** (Home → Wishlist): entries with an optional photo (a shop screenshot works), name, link, approximate price, priority, category and type, colour, brand and notes. Grid with price and brand or shop; Wanted and Bought tabs; total of wanted prices. Links without https:// are fixed automatically; only web links are accepted.
 - **Buying**: *Mark as bought* offers *Add to wardrobe*; the Add clothing form opens filled in (name, category, type, colour, brand, price, purchase date, notes) and can reuse the wishlist photo. The entry then shows *View in wardrobe*. *Not bought after all* moves it back.
@@ -82,13 +92,14 @@ _Last updated: 2026-12-09_
 | Check | Result |
 |---|---|
 | `npm run typecheck` / `npm run lint` | ✅ pass |
-| `npm test` | ✅ 162 tests in 24 files (adds wishlist form rules, links, sorting, totals and wardrobe prefill; wardrobe statistics: value, categories, colours, merged brands, outfit trend; plus adds plan rules: duplicates, busy days, day summaries, upcoming/past, validation, day labels; laundry grouping and reminder; usage statistics: ranges, most/least/never worn, combinations, favourites, monthly buckets; plus adds the recommendation engine: determinism, colour pairs and harmonies, impossible combinations, occasion, weather, laundry, colour anchoring, repetition, history, partial outfits, piece swaps, explanations; Discover URL state and daily seed) |
+| `npm test` | ✅ 191 tests in 27 files (adds offline storage: per-user cache, versions and expiry, thumbnail budget, sign-out cleanup; sync queue: merging, undo cancels, order, stop on lost connection, single run, changes queued mid-sync, conflicts kept until decided, retry and discard; form drafts; backup: validation, repeated ids, import planning for same and other accounts, re-import recognised, conflicts, wear dedupe; CSV quoting and formula safety; plus adds wishlist form rules, links, sorting, totals and wardrobe prefill; wardrobe statistics: value, categories, colours, merged brands, outfit trend; plus adds plan rules: duplicates, busy days, day summaries, upcoming/past, validation, day labels; laundry grouping and reminder; usage statistics: ranges, most/least/never worn, combinations, favourites, monthly buckets; plus adds the recommendation engine: determinism, colour pairs and harmonies, impossible combinations, occasion, weather, laundry, colour anchoring, repetition, history, partial outfits, piece swaps, explanations; Discover URL state and daily seed) |
 | `npm run test:db` (local Supabase) | ✅ 29 tests: wishlist privacy, link and purchase-date rules, linking to (and surviving deletion of) the wardrobe piece, wishlist photo folders; per-user settings (private, only the value can change, key format), recommendation history (record and link to saved outfit, private, only the link can change, clearing removes only your own), save_outfit (create with palette, update replaces pieces, rejects empty/repeated/foreign items without leaving anything behind, can't touch another user's outfit), profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
 | `npm run build` | ✅ |
 | Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
 | Hosted Supabase | ✅ linked; 7 migrations applied (wishlist_thumbnails added 2026-12-09: thumbnail column, update grant, purchase-date check; save_outfit added 2026-12-09: security invoker, callable by signed-in users only); verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
 | Real iPhone | ⏳ after first Vercel deploy |
-| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 5 journeys. Wishlist: add with photo → invalid link rejected → list with price and priority → edit price → mark bought → add to wardrobe with the wishlist photo → linked → wardrobe statistics → remove entry, piece stays. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. Discover: Today's outfit from Home → occasion → explanation → swap shoes only → save → wear → all bottoms in laundry explained → partial outfit. Calendar: plan tomorrow with event and occasion → duplicate blocked → Coming up on Home → list view → edit → log worn today → statistics → all to laundry → all washed → remove wear → remove plan. 20 consecutive passes (all journeys) |
+| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 7 journeys. Offline: connection cut → favourite, wear and laundry queued → editing waits for a connection → unopened screen explained → changed on another device → reconnect syncs, conflict kept → keep this phone's. Backup: backup with photos → non-backup file refused → another account → preview → restore (photos re-uploaded, wear counts rebuilt) → same file again: nothing to add. Wishlist: add with photo → invalid link rejected → list with price and priority → edit price → mark bought → add to wardrobe with the wishlist photo → linked → wardrobe statistics → remove entry, piece stays. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. Discover: Today's outfit from Home → occasion → explanation → swap shoes only → save → wear → all bottoms in laundry explained → partial outfit. Calendar: plan tomorrow with event and occasion → duplicate blocked → Coming up on Home → list view → edit → log worn today → statistics → all to laundry → all washed → remove wear → remove plan. Phase 8: 6 consecutive full passes, including on a cold dev server. |
+| Manual offline and backup check (iPhone-size viewport, light and dark) | ✅ offline banner, queued favourite/laundry/wear synced on reconnect, conflict review and keep the other, wishlist draft restored after reload and Start over, backup .zip (16 photos) round trip, restore preview with a missing plan and a changed piece |
 | Manual wishlist and statistics check (iPhone-size viewport) | ✅ add with photo, list and Bought tab, detail, mark bought, move into the wardrobe with the wishlist photo, Wardrobe and Wearing statistics |
 | Manual calendar check (iPhone-size viewport) | ✅ month thumbnails, week and list views, plan with a saved or generated outfit, duplicate and busy-day notes, Coming up, laundry screen and bulk actions, reminder on and off, statistics with seeded history |
 | Manual Discover check (iPhone-size viewport) | ✅ generate, regenerate, swap, explanation, occasion and colour modes, save with suggested name, favourite, wear, history, Today's outfit on Home |
@@ -102,11 +113,12 @@ _Last updated: 2026-12-09_
 - Discover's options (accessories, partial outfits, ignore history) are remembered on the device only; scoring weights are set in code, not in Settings.
 - Typing a search and opening a result within about 0.3 s may not keep that last search when you go Back.
 - The main bundle (React, router, Supabase) is about 184 KB gzipped; Vite's 500 KB warning refers to the uncompressed size.
-- Only the app shell works offline; data is online-only until Phase 8.
+- Offline, only quick changes are queued; adding or editing needs a connection (drafts are kept). Discover suggestions need fresh data.
+- In the dev server (no service worker) a screen never opened before can't load offline; the production build precaches every screen.
+- A backup without photos restored into another account has no pictures.
 - Supabase's built-in email sender is heavily rate-limited (see DEPLOYMENT.md → Email delivery).
 
 ## Pending (next up)
 
-1. Phase 8: Offline data, sync, export, import and backup.
-2. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
-3. Phase 9: Sign in with Google (planned).
+1. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
+2. Phase 9: Sign in with Google (planned), first Vercel deploy, real-iPhone test.

@@ -19,7 +19,8 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 | Discover: outfit ideas from your own clothes by occasion, colour, style or weather, with a score and plain explanation; swap any piece, save, wear; Today's outfit on Home | ✅ Phase 5 |
 | Calendar (month, week, list) to plan outfits for events, wear history, laundry with an optional reminder, usage statistics | ✅ Phase 6 |
 | Wishlist (photo, link, price, priority) that moves bought pieces into the wardrobe; wardrobe statistics (value, categories, colours, brands, outfit trend) | ✅ Phase 7 |
-| Offline data, sync, export/import/backup | Phase 8 |
+| Offline: browse what's loaded (with photo thumbnails), quick changes queued and synced with conflict review, unfinished forms kept; export (backup .zip with photos, JSON, CSV spreadsheets) and checked restore | ✅ Phase 8 |
+| Sign in with Google, deployment, real-iPhone testing | Phase 9 |
 
 ## Tech stack
 
@@ -114,8 +115,12 @@ See [DEPLOYMENT.md](DEPLOYMENT.md#2-supabase-backend) for creating the hosted pr
 npm test             # unit + component tests (no backend needed)
 npx supabase start   # once, needs Docker Desktop
 npm run test:db      # RLS, storage, wear-tracking and constraint tests against the local stack
-npm run test:e2e     # Playwright, iPhone 15 profile on WebKit: wardrobe, outfit, Discover and calendar journeys
+npm run test:e2e     # Playwright, iPhone 15 profile on WebKit: wardrobe, outfits, Discover, calendar, wishlist, offline and backup journeys
 ```
+
+## Backups
+
+Supabase alone isn't a complete backup. Use **Settings → Export & backup** regularly; see [BACKUP.md](BACKUP.md) for the routine and how restoring works.
 
 ## Deployment
 

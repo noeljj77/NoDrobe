@@ -123,4 +123,6 @@ Alternative without the CLI: paste each migration file, in order, into Dashboard
 
 ## Backups
 
-The Supabase Free plan has no downloadable point-in-time backups, and even paid daily backups live in the same provider. Don't treat Supabase as your only copy. NoDrobe's Export feature (Phase 8) produces an independent JSON backup including photos. See README → Backups once it ships.
+The Supabase Free plan has no downloadable point-in-time backups, and even paid daily backups live in the same provider. Don't treat Supabase as your only copy. NoDrobe's **Settings → Export & backup** produces an independent backup (.zip with photos). See [BACKUP.md](BACKUP.md).
+
+Phase 8 added no migrations: offline data lives in the browser's IndexedDB, and restores use the existing insert grants (ids and created_at are insertable; times worn and last worn are rebuilt by the wear-history trigger).
