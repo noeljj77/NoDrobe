@@ -426,11 +426,17 @@ const WEATHER_PHRASES: Record<WeatherCondition, string> = {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** 'A', 'A and B', 'A, B and C' */
+export function listOf(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
 function explain(s: Scored, input: EngineInput, missing: OutfitRole[]): Recommendation {
   const { prefs } = input
   const main = s.pieces.filter(isMain)
   const extras = s.pieces.filter((p) => !isMain(p))
-  const title = main.map((p) => p.item.name).join(' + ') + (extras.length ? `, with ${extras.map((p) => p.item.name).join(' and ')}` : '')
+  const title = main.map((p) => p.item.name).join(' + ') + (extras.length ? `, with ${listOf(extras.map((p) => p.item.name))}` : '')
 
   const reasons: string[] = [`${cap(describeHarmony(s.harmony))}.`]
   if (prefs.occasion && (s.breakdown.occasion ?? 0) >= 0.7) reasons.push(`Suits ${OCCASION_PHRASES[prefs.occasion] ?? labelFor(OCCASIONS, prefs.occasion).toLowerCase()}.`)
@@ -445,8 +451,13 @@ function explain(s: Scored, input: EngineInput, missing: OutfitRole[]): Recommen
   const notes: string[] = []
   const savedAs = input.history?.saved.get(s.key)
   if (savedAs) notes.push(`You already saved this as “${savedAs}”.`)
-  const unwashed = main.filter((p) => p.item.laundry_status === 'worn')
-  if (unwashed.length) notes.push(`${unwashed.map((p) => p.item.name).join(' and ')} ${unwashed.length > 1 ? 'have' : 'has'} been worn since the last wash.`)
+  if (prefs.occasion && (s.breakdown.occasion ?? 1) < 0.6)
+    notes.push(`You have few pieces for ${OCCASION_PHRASES[prefs.occasion] ?? 'this occasion'}, so this is the closest match.`)
+  if (prefs.style && (s.breakdown.style ?? 1) < 0.6) notes.push(`You have few ${labelFor(STYLES, prefs.style).toLowerCase()} pieces, so this is the closest match.`)
+  if (prefs.weather && (s.breakdown.weather ?? 1) < 0.6) notes.push(`Few of your clothes suit ${prefs.weather} weather, so this is the closest match.`)
+  // Shoes and accessories aren't washed after one wear.
+  const unwashed = s.pieces.filter((p) => p.item.laundry_status === 'worn' && p.role !== 'footwear' && isMain(p))
+  if (unwashed.length) notes.push(`${listOf(unwashed.map((p) => p.item.name))} ${unwashed.length > 1 ? 'have' : 'has'} been worn since the last wash.`)
   if (missing.length) notes.push(`Partial outfit: no ${missing.map((m) => ROLE_WORDS[m] ?? m).join(' or ')} available.`)
 
   let why = describeHarmony(s.harmony)

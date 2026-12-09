@@ -179,6 +179,22 @@ describe('recommend', () => {
   })
 })
 
+describe('explanations', () => {
+  it('admits when the wardrobe can only get close', () => {
+    const casualOnly = wardrobe().filter((c) => !['formal-shoes', 'formal-trousers', 'blazers', 'shirts', 'coats'].includes(c.type))
+    const rec = ok(recommend(input({ candidates: casualOnly, prefs: { occasion: 'formal' } })))
+    expect(rec.notes.join(' ')).toContain('closest match')
+  })
+
+  it('lists names naturally and leaves shoes out of laundry notes', () => {
+    const candidates = wardrobe().map((c) => ({ ...c, item: { ...c.item, laundry_status: 'worn' as const } }))
+    const rec = ok(recommend(input({ candidates, prefs: { accessories: false } })))
+    const note = rec.notes.find((n) => n.includes('since the last wash'))!
+    expect(note).toMatch(/^[^,]+ and [^,]+ have been worn/)
+    expect(note).not.toMatch(/sneakers|oxfords|Running/)
+  })
+})
+
 describe('replacePiece', () => {
   it('swaps only the chosen slot and keeps finding new options', () => {
     const rec = ok(recommend(input()))
