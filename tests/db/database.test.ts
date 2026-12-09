@@ -137,6 +137,62 @@ describe('outfits', () => {
   })
 })
 
+describe('save_outfit', () => {
+  const save = (user: TestUser, args: { id?: string | null; name: string; items: { item_id: string; role: string }[]; rating?: number }) =>
+    user.client.rpc('save_outfit', {
+      p_outfit_id: (args.id ?? null) as unknown as string,
+      p_name: args.name,
+      p_items: args.items,
+      ...(args.rating ? { p_rating: args.rating } : {}),
+    })
+
+  it('creates an outfit with its items and colour palette in one call', async () => {
+    const tee = await addItem(alice, 'Palette tee', tops, tshirts)
+    const denim = await addItem(alice, 'Palette denim', bottoms, jeans)
+    await alice.client.from('clothing_items').update({ primary_colour: 'white' }).eq('id', tee.id)
+    await alice.client.from('clothing_items').update({ primary_colour: 'blue' }).eq('id', denim.id)
+
+    const { data: id, error } = await save(alice, { name: '  Weekend  ', items: [{ item_id: tee.id, role: 'top' }, { item_id: denim.id, role: 'bottom' }], rating: 4 })
+    expect(error).toBeNull()
+    const { data: outfit } = await alice.client.from('outfits').select('name, colour_palette, rating, outfit_items(clothing_item_id, item_role, position)').eq('id', id!).single()
+    expect(outfit?.name).toBe('Weekend')
+    expect(outfit?.colour_palette).toEqual(['white', 'blue'])
+    expect(outfit?.rating).toBe(4)
+    expect(outfit?.outfit_items.sort((a, b) => a.position - b.position).map((i) => i.item_role)).toEqual(['top', 'bottom'])
+  })
+
+  it('replaces the items when an outfit is updated', async () => {
+    const a = await addItem(alice, 'Swap A', tops, tshirts)
+    const b = await addItem(alice, 'Swap B', tops, tshirts)
+    const { data: id } = await save(alice, { name: 'Swap', items: [{ item_id: a.id, role: 'top' }] })
+    const { error } = await save(alice, { id, name: 'Swap 2', items: [{ item_id: b.id, role: 'top' }] })
+    expect(error).toBeNull()
+    const { data: rows } = await alice.client.from('outfit_items').select('clothing_item_id').eq('outfit_id', id!)
+    expect(rows?.map((r) => r.clothing_item_id)).toEqual([b.id])
+  })
+
+  it("rejects empty outfits, repeated items and other people's clothes, leaving nothing behind", async () => {
+    const mine = await addItem(alice, 'Mine', tops, tshirts)
+    const theirs = await addItem(bob, 'Theirs', tops, tshirts)
+    const before = await alice.client.from('outfits').select('id', { count: 'exact', head: true })
+
+    expect((await save(alice, { name: 'Empty', items: [] })).error).not.toBeNull()
+    expect((await save(alice, { name: 'Twice', items: [{ item_id: mine.id, role: 'top' }, { item_id: mine.id, role: 'top' }] })).error).not.toBeNull()
+    expect((await save(alice, { name: 'Sneaky', items: [{ item_id: mine.id, role: 'top' }, { item_id: theirs.id, role: 'top' }] })).error).not.toBeNull()
+
+    const after = await alice.client.from('outfits').select('id', { count: 'exact', head: true })
+    expect(after.count).toBe(before.count)
+  })
+
+  it("cannot update another user's outfit", async () => {
+    const item = await addItem(alice, 'Owned', tops, tshirts)
+    const { data: id } = await save(alice, { name: 'Private', items: [{ item_id: item.id, role: 'top' }] })
+    const bobItem = await addItem(bob, 'Bob tee', tops, tshirts)
+    const { error } = await save(bob, { id, name: 'Hijacked', items: [{ item_id: bobItem.id, role: 'top' }] })
+    expect(error?.message).toMatch(/not found/i)
+  })
+})
+
 describe('wear tracking', () => {
   it('records wear history and derives counts in the database', async () => {
     const top = await addItem(alice, 'Navy shirt', tops)

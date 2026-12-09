@@ -222,6 +222,9 @@ isOneToOne: false
                            },
 "mark_outfit_worn":
 { Args: { "p_outfit_id": string,"p_set_status"?: Database["public"]['Enums']["laundry_status"],"p_worn_on": string }; Returns: number
+                           },
+"save_outfit":
+{ Args: { "p_description"?: string,"p_is_favourite"?: boolean,"p_items": Json,"p_name": string,"p_occasion"?: string,"p_outfit_id": string,"p_rating"?: number,"p_style"?: string,"p_tags"?: (string)[] }; Returns: string
                            }
           }
           Enums: {
