@@ -20,7 +20,7 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 | Calendar (month, week, list) to plan outfits for events, wear history, laundry with an optional reminder, usage statistics | ✅ Phase 6 |
 | Wishlist (photo, link, price, priority) that moves bought pieces into the wardrobe; wardrobe statistics (value, categories, colours, brands, outfit trend) | ✅ Phase 7 |
 | Offline: browse what's loaded (with photo thumbnails), quick changes queued and synced with conflict review, unfinished forms kept; export (backup .zip with photos, JSON, CSV spreadsheets) and checked restore | ✅ Phase 8 |
-| Sign in with Google (ready; needs your Google Cloud keys), deployment, real-iPhone testing | Phase 9, in progress |
+| Sign in with Google, deployment on Vercel (https://no-drobe.vercel.app), tested on a real iPhone | ✅ Phase 9 |
 
 ## Tech stack
 
