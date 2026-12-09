@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { clothingKeys, useCategories, useClothingItems } from '@/features/clothing/hooks'
+import { useCategories, useClothingItems } from '@/features/clothing/hooks'
 import { outfitKeys, useOutfits } from '@/features/outfits/hooks'
 import { listRecentlyWornOutfitIds } from '@/features/outfits/api'
 import { comboKey, toCandidates, type History } from '@/services/recommendation/engine'
-import { clearRecommendationHistory, linkRecommendationToOutfit, listRecommendationHistory, logRecommendation, markItemsWorn } from './api'
+import { clearRecommendationHistory, linkRecommendationToOutfit, listRecommendationHistory, logRecommendation } from './api'
+import { confirmChange, findItem, queueChange, showWear } from '@/features/sync/changes'
 
 export const discoverKeys = {
   all: ['discover'] as const,
@@ -70,15 +71,16 @@ export function useClearRecommendationHistory() {
   })
 }
 
+/** Log a suggestion's pieces as worn today (works offline: queued and shown at once). */
 export function useMarkItemsWorn() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ itemIds, wornOn }: { itemIds: string[]; wornOn: string }) => markItemsWorn(itemIds, wornOn),
-    onSuccess: (created) => {
-      toast.success(created > 0 ? 'Logged as worn today' : 'Already logged for today')
-      void qc.invalidateQueries({ queryKey: clothingKeys.all })
-      void qc.invalidateQueries({ queryKey: ['calendar'] })
+    mutationFn: async ({ itemIds, wornOn }: { itemIds: string[]; wornOn: string }) => {
+      const names = itemIds.map((id) => findItem(qc, id)?.name).filter((n): n is string => !!n)
+      await queueChange({ kind: 'wear-items', itemIds, wornOn, setStatus: 'worn', label: names.length === 1 ? names[0]! : `${itemIds.length} pieces` })
+      showWear(qc, itemIds, wornOn, null, true)
     },
+    onSuccess: () => confirmChange('Logged as worn today'),
     onError: (e) => toast.error(e.message),
   })
 }

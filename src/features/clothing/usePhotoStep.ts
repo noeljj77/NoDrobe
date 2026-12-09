@@ -55,5 +55,7 @@ export function usePhotoStep() {
     photo,
     previewUrl,
     clear: () => setPhoto(null),
+    /** Put back a photo kept in a draft. */
+    restore: setPhoto,
   }
 }

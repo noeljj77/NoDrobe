@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, ButtonLink, EmptyState } from '@/components/common'
+import { DraftRestoredNotice, OfflineSaveHint } from '@/components/layout/DraftNotices'
 import { FocusScreen } from '@/components/layout/FocusLayout'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { ItemForm } from '@/components/wardrobe/ItemForm'
@@ -14,6 +15,8 @@ import { useCacheItem, useCategories, useClothingItem, useClothingItems } from '
 import { itemToFormValues, toItemPayload, type ItemFormValues } from '@/features/clothing/schema'
 import { usePhotoStep } from '@/features/clothing/usePhotoStep'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useRestorableDraft } from '@/hooks/useFormDraft'
+import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
 const FORM_ID = 'edit-item-form'
 
@@ -30,9 +33,15 @@ export function EditItemPage() {
   const [progress, setProgress] = useState<number | null>(null)
 
   const brands = useMemo(() => facetValues(items).brands, [items])
+  const online = useOnlineStatus()
+  // Unsaved edits (and a new photo) are kept on the phone until saved or cancelled.
+  const draft = useRestorableDraft<ItemFormValues>(`item:${id}`, photoStep.restore)
+  const { save: saveDraft } = draft
+  const newPhoto = photoStep.photo
+  const onValuesChange = useCallback((values: ItemFormValues) => saveDraft({ values, photo: newPhoto }), [saveDraft, newPhoto])
   const defaults = useMemo(() => (item ? itemToFormValues(item) : null), [item])
 
-  if (isPending || categoriesPending) return <PageSkeleton />
+  if (isPending || categoriesPending || !draft.ready) return <PageSkeleton />
   if (!item || !defaults) {
     return (
       <FocusScreen title="Edit item" onClose={() => navigate('/wardrobe')}>
@@ -51,6 +60,7 @@ export function EditItemPage() {
         onProgress: setProgress,
       })
       cacheItem(updated)
+      await draft.clear()
       toast.success('Changes saved')
       navigate(`/wardrobe/${item.id}`, { replace: true })
     } catch (e) {
@@ -65,17 +75,33 @@ export function EditItemPage() {
   return (
     <FocusScreen
       title="Edit item"
-      onClose={() => navigate(-1)}
+      onClose={() => {
+        void draft.clear()
+        navigate(-1)
+      }}
       closeLabel="Cancel"
       footer={
-        <Button type="submit" form={FORM_ID} size="lg" fullWidth loading={saving}>
-          {label}
-        </Button>
+        <>
+          <OfflineSaveHint />
+          <Button type="submit" form={FORM_ID} size="lg" fullWidth loading={saving} disabled={!online}>
+            {online ? label : 'Connect to save'}
+          </Button>
+        </>
       }
     >
+      {draft.restored && (
+        <DraftRestoredNotice
+          onStartOver={() => {
+            photoStep.clear()
+            draft.startOver()
+          }}
+        />
+      )}
       <ItemForm
+        key={draft.restored ? 'draft' : 'saved'}
         id={FORM_ID}
-        defaultValues={defaults}
+        defaultValues={draft.values ?? defaults}
+        onValuesChange={onValuesChange}
         categories={categories}
         onSubmit={onSubmit}
         brandSuggestions={brands}

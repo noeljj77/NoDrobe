@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useSyncEngine } from '@/features/sync/engine'
 import { restoreQueries, startPersisting } from '@/services/offline/persist'
 import { useAuth } from './AuthProvider'
 
@@ -9,6 +10,9 @@ interface OfflineDataValue {
   /** When the restored data was saved on this device, if any was restored. */
   restoredFrom: number | null
 }
+
+/** Where changes that couldn't sync are reviewed (imported lazily: the router imports the app's pages). */
+const openSyncReview = () => void import('@/app/router').then(({ router }) => router.navigate('/settings/offline'))
 
 const OfflineDataContext = createContext<OfflineDataValue>({ ready: true, restoredFrom: null })
 
@@ -43,6 +47,8 @@ export function OfflineDataProvider({ children }: { children: ReactNode }) {
   }, [client, userId])
 
   const value: OfflineDataValue = { ready: !userId || state.userId === userId, restoredFrom: state.userId === userId ? state.restoredFrom : null }
+  // Changes made offline are sent once the saved data is back in place.
+  useSyncEngine(userId, value.ready && !!userId, openSyncReview)
   return <OfflineDataContext.Provider value={value}>{children}</OfflineDataContext.Provider>
 }
 

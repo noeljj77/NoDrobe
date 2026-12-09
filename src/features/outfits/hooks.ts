@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { clothingKeys, useClothingItems } from '@/features/clothing/hooks'
+import { useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
-import { countUpcomingPlans, deleteOutfit, getOutfit, getOutfitWearDates, listOutfits, listRecentlyWornOutfitIds, markOutfitWorn, saveOutfit, updateOutfit } from './api'
+import { countUpcomingPlans, deleteOutfit, getOutfit, getOutfitWearDates, listOutfits, listRecentlyWornOutfitIds, saveOutfit } from './api'
+import { toDateKey } from '@/features/calendar/calendarGrid'
+import { confirmChange, findOutfit, patchOutfit, queueChange, queueFieldChange, showWear } from '@/features/sync/changes'
 import type { OutfitWithItems } from './types'
 
 export const outfitKeys = {
@@ -80,26 +82,19 @@ export function useSaveOutfit() {
   })
 }
 
-/** Optimistic favourite / rating changes with rollback. */
+/** Favourite and rating changes: shown at once and queued, so they work offline. */
 export function useOutfitQuickUpdate() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: { is_favourite?: boolean; rating?: number | null } }) => updateOutfit(id, patch),
-    onMutate: async ({ id, patch }) => {
-      await qc.cancelQueries({ queryKey: outfitKeys.all })
-      const prevList = qc.getQueryData<OutfitWithItems[]>(outfitKeys.list())
-      const prevItem = qc.getQueryData<OutfitWithItems>(outfitKeys.detail(id))
-      const apply = (o: OutfitWithItems) => (o.id === id ? { ...o, ...patch } : o)
-      if (prevList) qc.setQueryData(outfitKeys.list(), prevList.map(apply))
-      if (prevItem) qc.setQueryData(outfitKeys.detail(id), apply(prevItem))
-      return { prevList, prevItem }
+    mutationFn: async ({ id, patch }: { id: string; patch: { is_favourite?: boolean; rating?: number | null } }) => {
+      const outfit = findOutfit(qc, id)
+      if (!outfit) throw new Error("This outfit isn't loaded yet. Try again in a moment.")
+      const target = { table: 'outfits' as const, id, label: outfit.name }
+      if (patch.is_favourite !== undefined) await queueFieldChange(target, 'is_favourite', outfit.is_favourite, patch.is_favourite)
+      if (patch.rating !== undefined) await queueFieldChange(target, 'rating', outfit.rating, patch.rating)
+      patchOutfit(qc, id, patch)
     },
-    onError: (error, { id }, ctx) => {
-      if (ctx?.prevList) qc.setQueryData(outfitKeys.list(), ctx.prevList)
-      if (ctx?.prevItem) qc.setQueryData(outfitKeys.detail(id), ctx.prevItem)
-      toast.error(error.message)
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: outfitKeys.list() }),
+    onError: (error) => toast.error(error.message),
   })
 }
 
@@ -116,18 +111,19 @@ export function useDeleteOutfit() {
   })
 }
 
+/** Log an outfit as worn on a day (works offline: queued and shown at once). */
 export function useMarkOutfitWorn() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, wornOn }: { id: string; wornOn: string }) => markOutfitWorn(id, wornOn),
-    onSuccess: (created, { id }) => {
-      toast.success(created > 0 ? 'Logged as worn' : 'Already logged for that day')
-      // Wear counts, last-worn dates and laundry status changed on the pieces.
-      void qc.invalidateQueries({ queryKey: clothingKeys.all })
-      void qc.invalidateQueries({ queryKey: outfitKeys.wear(id) })
-      void qc.invalidateQueries({ queryKey: outfitKeys.recentlyWorn() })
-      void qc.invalidateQueries({ queryKey: ['calendar'] })
+    mutationFn: async ({ id, wornOn }: { id: string; wornOn: string }) => {
+      const outfit = findOutfit(qc, id)
+      if (!outfit) throw new Error("This outfit isn't loaded yet. Try again in a moment.")
+      // Pieces only become "worn" for today's outfit (logging an earlier day keeps a wash since).
+      const setWorn = wornOn === toDateKey(new Date())
+      await queueChange({ kind: 'wear-outfit', outfitId: id, wornOn, setStatus: setWorn ? 'worn' : null, label: outfit.name })
+      showWear(qc, outfit.outfit_items.map((i) => i.clothing_item_id), wornOn, id, setWorn)
     },
+    onSuccess: () => confirmChange('Logged as worn'),
     onError: (error) => toast.error(error.message),
   })
 }

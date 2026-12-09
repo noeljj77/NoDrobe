@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/common'
 import { ImageDown } from 'lucide-react'
+import { DraftRestoredNotice, OfflineSaveHint } from '@/components/layout/DraftNotices'
 import { FocusScreen } from '@/components/layout/FocusLayout'
 import { PhotoCropper } from '@/components/wardrobe/PhotoCropper'
 import { PhotoPicker } from '@/components/wardrobe/PhotoPicker'
@@ -19,6 +20,8 @@ import { useCacheWishlistItem, useWishlistItem } from '@/features/wishlist/hooks
 import { toItemPrefill } from '@/features/wishlist/wishlist'
 import { getSignedUrl } from '@/services/storage/signedUrls'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useFormDraft } from '@/hooks/useFormDraft'
+import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
 const FORM_ID = 'add-item-form'
 
@@ -34,7 +37,14 @@ export function AddItemPage() {
   const photoStep = usePhotoStep()
   const [progress, setProgress] = useState<number | null>(null)
   // Moving a bought wishlist entry into the wardrobe: prefill from it and link it afterwards.
-  const { data: fromWishlist } = useWishlistItem(params.get('fromWishlist') ?? undefined)
+  const fromWishlistId = params.get('fromWishlist') ?? undefined
+  const { data: fromWishlist } = useWishlistItem(fromWishlistId)
+  const online = useOnlineStatus()
+  // Unfinished input (and the chosen photo) is kept on the phone until saved or discarded.
+  const draft = useFormDraft<ItemFormValues>(fromWishlistId ? `item:from-wishlist:${fromWishlistId}` : 'item:new')
+  const [restored, setRestored] = useState<'pending' | 'yes' | 'no'>('pending')
+  const [restoredValues, setRestoredValues] = useState<ItemFormValues | null>(null)
+  const latest = useRef<ItemFormValues | null>(null)
   const cacheWishlistItem = useCacheWishlistItem()
   const [loadingWishlistPhoto, setLoadingWishlistPhoto] = useState(false)
 
@@ -64,8 +74,40 @@ export function AddItemPage() {
     return { ...EMPTY_ITEM_FORM, category_id: presetCategory, primary_colour: suggestedColour ?? '' }
   }, [fromWishlist, categories, presetCategory, suggestedColour])
 
+  // Put back an unfinished item once, when the page opens (state set during render, guarded).
+  if (draft.loaded && restored === 'pending') {
+    if (draft.draft?.photo) {
+      photoStep.restore(draft.draft.photo)
+      setRestoredValues(draft.draft.values)
+      setRestored('yes')
+    } else setRestored('no')
+  }
+
+  // Keep the photo as soon as it's chosen, with whatever has been typed so far.
+  const { save: saveDraft } = draft
+  useEffect(() => {
+    if (restored !== 'pending' && photoStep.photo) saveDraft({ values: latest.current ?? restoredValues ?? defaults, photo: photoStep.photo })
+  }, [photoStep.photo, restored, saveDraft, defaults, restoredValues])
+  const photo = photoStep.photo
+  const onValuesChange = useCallback(
+    (values: ItemFormValues) => {
+      latest.current = values
+      if (photo) saveDraft({ values, photo })
+    },
+    [saveDraft, photo],
+  )
+
+  const startOver = () => {
+    void draft.clear()
+    latest.current = null
+    setRestoredValues(null)
+    photoStep.clear()
+    setRestored('no')
+  }
+
   const close = () => {
     if (photoStep.photo && !window.confirm('Discard this item? The photo and details will be lost.')) return
+    void draft.clear()
     navigate(-1)
   }
 
@@ -81,6 +123,7 @@ export function AddItemPage() {
       })
       cacheItem(item)
       void qc.invalidateQueries({ queryKey: clothingKeys.list() })
+      await draft.clear()
       if (fromWishlist) {
         try {
           cacheWishlistItem(await linkConvertedItem(fromWishlist, item.id))
@@ -111,13 +154,16 @@ export function AddItemPage() {
       closeLabel="Cancel"
       footer={
         photoStep.photo ? (
-          <Button type="submit" form={FORM_ID} size="lg" fullWidth loading={saving}>
-            {saveLabel}
-          </Button>
+          <>
+            <OfflineSaveHint />
+            <Button type="submit" form={FORM_ID} size="lg" fullWidth loading={saving} disabled={!online}>
+              {online ? saveLabel : 'Connect to save'}
+            </Button>
+          </>
         ) : undefined
       }
     >
-      {!photoStep.photo ? (
+      {restored === 'pending' ? null : !photoStep.photo ? (
         <section className="pt-4">
           <h2 className="font-display text-[2rem] leading-tight tracking-[-0.02em]">
             {fromWishlist ? 'Add a photo' : 'Start with a photo'}
@@ -143,14 +189,18 @@ export function AddItemPage() {
         </section>
       ) : (
         <ItemForm
+          key={restored}
           id={FORM_ID}
-          defaultValues={defaults}
+          defaultValues={restoredValues ?? defaults}
+          onValuesChange={onValuesChange}
           categories={categories}
           onSubmit={onSubmit}
           brandSuggestions={brands}
           suggestedColour={suggestedColour}
           suggestName={!fromWishlist}
           header={
+            <div>
+            {restored === 'yes' && <DraftRestoredNotice onStartOver={startOver} />}
             <div className="flex items-end gap-4">
               <img
                 src={photoStep.previewUrl ?? undefined}
@@ -161,6 +211,7 @@ export function AddItemPage() {
                 <p className="mb-2 text-sm text-muted">Not quite right?</p>
                 <PhotoPicker variant="compact" onPick={photoStep.pick} />
               </div>
+            </div>
             </div>
           }
         />

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Info, LogOut, Smartphone, Tags, UserRound, WashingMachine } from 'lucide-react'
+import { CloudCog, Info, LogOut, Smartphone, Tags, UserRound, WashingMachine } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useProfile } from '@/features/profile/useProfile'
@@ -9,6 +9,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import type { ThemePreference } from '@/utils/theme'
 import { useLaundryReminder, useSaveLaundryReminder } from '@/features/laundry/hooks'
 import { DEFAULT_REMINDER, REMINDER_THRESHOLDS } from '@/features/laundry/laundry'
+import { useOutbox } from '@/services/offline/outbox'
 
 const THEME_OPTIONS = [
   { value: 'light', label: 'Light' },
@@ -22,8 +23,16 @@ export function SettingsPage() {
   const { user, signOut } = useAuth()
   const { data: profile } = useProfile()
   const [signingOut, setSigningOut] = useState(false)
+  const outbox = useOutbox()
 
   const handleSignOut = async () => {
+    if (
+      outbox.length > 0 &&
+      !window.confirm(
+        `${outbox.length === 1 ? '1 change hasn’t' : `${outbox.length} changes haven’t`} synced yet and will be lost if you sign out. Sign out anyway?`,
+      )
+    )
+      return
     setSigningOut(true)
     try {
       await signOut()
@@ -47,6 +56,15 @@ export function SettingsPage() {
         </ListGroup>
 
         <LaundrySettings />
+
+        <ListGroup title="Data">
+          <ListRowLink
+            to="/settings/offline"
+            icon={<CloudCog />}
+            label="Offline & sync"
+            description={outbox.length ? `${outbox.length} ${outbox.length === 1 ? 'change' : 'changes'} not synced yet` : 'What works offline, and space used'}
+          />
+        </ListGroup>
 
         <ListGroup title="Account">
           <ListRowStatic icon={<UserRound />} label={profile?.display_name ?? "Signed in"} description={user?.email} />

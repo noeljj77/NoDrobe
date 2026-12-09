@@ -1,6 +1,7 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useReportChanges } from '@/hooks/useReportChanges'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ChevronDown, Heart, Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -33,6 +34,8 @@ interface ItemFormProps {
   suggestName?: boolean
   /** Open "More details" by default (editing). */
   expanded?: boolean
+  /** Called with the values as they're edited (to keep a draft). */
+  onValuesChange?: (values: ItemFormValues) => void
 }
 
 export function ItemForm({
@@ -45,9 +48,12 @@ export function ItemForm({
   header,
   suggestName,
   expanded,
+  onValuesChange,
 }: ItemFormProps) {
   const form = useForm<ItemFormValues>({ resolver: zodResolver(itemFormSchema), defaultValues })
   const { register, control, handleSubmit, setValue, getFieldState, formState } = form
+
+  useReportChanges(useWatch({ control }) as ItemFormValues, onValuesChange)
   const { errors } = formState
   const { user } = useAuth()
   const { create: createType } = useCategoryMutations()

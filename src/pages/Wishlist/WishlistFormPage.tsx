@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, ButtonLink, EmptyState } from '@/components/common'
+import { DraftRestoredNotice, OfflineSaveHint } from '@/components/layout/DraftNotices'
 import { FocusScreen } from '@/components/layout/FocusLayout'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
@@ -16,6 +17,8 @@ import { createWishlistItem, saveWishlistEdits } from '@/features/wishlist/api'
 import { useCacheWishlistItem, useWishlist, useWishlistItem } from '@/features/wishlist/hooks'
 import { EMPTY_WISHLIST_FORM, toWishlistPayload, wishlistToFormValues, type WishlistFormValues } from '@/features/wishlist/wishlist'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useRestorableDraft } from '@/hooks/useFormDraft'
+import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
 const FORM_ID = 'wishlist-form'
 
@@ -40,8 +43,24 @@ export function WishlistFormPage() {
     [items, wishlist],
   )
   const defaults = useMemo(() => (entry ? wishlistToFormValues(entry) : EMPTY_WISHLIST_FORM), [entry])
+  const online = useOnlineStatus()
+  // Unfinished input (and a chosen photo) is kept on the phone until saved or cancelled.
+  const draft = useRestorableDraft<WishlistFormValues>(id ? `wishlist:${id}` : 'wishlist:new', photoStep.restore)
+  const latest = useRef<WishlistFormValues | null>(null)
+  const { save: saveDraft } = draft
+  const newPhoto = photoStep.photo
+  const onValuesChange = useCallback(
+    (values: WishlistFormValues) => {
+      latest.current = values
+      saveDraft({ values, photo: newPhoto })
+    },
+    [saveDraft, newPhoto],
+  )
+  useEffect(() => {
+    if (newPhoto) saveDraft({ values: latest.current ?? draft.values ?? defaults, photo: newPhoto })
+  }, [newPhoto, saveDraft, draft.values, defaults])
 
-  if (categoriesPending || (editing && entryPending)) return <PageSkeleton />
+  if (categoriesPending || (editing && entryPending) || !draft.ready) return <PageSkeleton />
   if (editing && !entry) {
     return (
       <FocusScreen title="Edit wishlist item" onClose={() => navigate('/wishlist')}>
@@ -52,6 +71,7 @@ export function WishlistFormPage() {
 
   const close = () => {
     if (!editing && photoStep.photo && !window.confirm('Discard this wishlist item?')) return
+    void draft.clear()
     navigate(-1)
   }
 
@@ -63,6 +83,7 @@ export function WishlistFormPage() {
         ? await saveWishlistEdits({ entry, values: toWishlistPayload(values), photo: photoStep.photo ?? (removePhoto ? 'remove' : null), onProgress: setProgress })
         : await createWishlistItem({ userId: user.id, values: toWishlistPayload(values), photo: photoStep.photo, onProgress: setProgress })
       cache(saved)
+      await draft.clear()
       toast.success(entry ? 'Changes saved' : `${saved.name} added to your wishlist`)
       navigate(entry ? `/wishlist/${saved.id}` : '/wishlist', { replace: true })
     } catch (e) {
@@ -87,15 +108,28 @@ export function WishlistFormPage() {
       onClose={close}
       closeLabel="Cancel"
       footer={
-        <Button type="submit" form={FORM_ID} size="lg" fullWidth loading={saving}>
-          {saveLabel}
-        </Button>
+        <>
+          <OfflineSaveHint />
+          <Button type="submit" form={FORM_ID} size="lg" fullWidth loading={saving} disabled={!online}>
+            {online ? saveLabel : 'Connect to save'}
+          </Button>
+        </>
       }
     >
+      {draft.restored && (
+        <DraftRestoredNotice
+          onStartOver={() => {
+            photoStep.clear()
+            latest.current = null
+            draft.startOver()
+          }}
+        />
+      )}
       <WishlistForm
-        key={entry?.id ?? 'new'}
+        key={`${entry?.id ?? 'new'}-${draft.restored ? 'draft' : 'saved'}`}
         id={FORM_ID}
-        defaultValues={defaults}
+        defaultValues={draft.values ?? defaults}
+        onValuesChange={onValuesChange}
         categories={categories}
         onSubmit={onSubmit}
         brandSuggestions={brands}
