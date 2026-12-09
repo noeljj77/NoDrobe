@@ -42,7 +42,8 @@ export function useSetPurchased() {
     mutationFn: ({ entry, purchased }: { entry: WishlistItem; purchased: boolean }) => setPurchased(entry.id, purchased),
     onSuccess: (entry) => {
       cache(entry)
-      toast.success(entry.purchase_status === 'purchased' ? `${entry.name} marked as bought` : `${entry.name} is back on your wishlist`)
+      // Marking as bought is confirmed by the screen (it offers to add the piece to the wardrobe).
+      if (entry.purchase_status === 'wanted') toast.success(`${entry.name} is back on your wishlist`)
     },
     onError: (e) => toast.error(e.message),
   })
