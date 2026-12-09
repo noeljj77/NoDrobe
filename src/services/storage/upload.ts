@@ -57,3 +57,24 @@ export async function removePhotos(paths: (string | null | undefined)[]): Promis
   const { error } = await getSupabase().storage.from(PHOTO_BUCKET).remove(list)
   if (error) console.warn('Could not remove old photos:', error.message)
 }
+
+/** Upload a photo and its thumbnail with combined progress (0–1); removes both if either fails. */
+export async function uploadPhotoSet(
+  paths: { full: string; thumb: string },
+  photo: { full: Blob; thumb: Blob },
+  onProgress?: (fraction: number) => void,
+): Promise<void> {
+  const total = photo.full.size + photo.thumb.size
+  const loaded = { full: 0, thumb: 0 }
+  const report = () => onProgress?.((loaded.full + loaded.thumb) / total)
+  try {
+    await Promise.all([
+      uploadPhoto(paths.thumb, photo.thumb, { onProgress: (l) => ((loaded.thumb = l), report()) }),
+      uploadPhoto(paths.full, photo.full, { onProgress: (l) => ((loaded.full = l), report()) }),
+    ])
+  } catch (e) {
+    await removePhotos([paths.full, paths.thumb])
+    throw e
+  }
+  onProgress?.(1)
+}

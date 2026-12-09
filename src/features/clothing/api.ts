@@ -1,7 +1,7 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { getSupabase } from '@/services/supabase/client'
 import { itemPhotoPaths } from '@/services/storage/paths'
-import { removePhotos, uploadPhoto } from '@/services/storage/upload'
+import { removePhotos, uploadPhotoSet } from '@/services/storage/upload'
 import type { ProcessedPhoto } from '@/services/image/processPhoto'
 import type { LaundryStatus } from './options'
 import type { Category, ClothingItem, ClothingItemUpdate } from './types'
@@ -36,26 +36,9 @@ export async function listCategories(): Promise<Category[]> {
 }
 
 /** Upload both photo sizes with combined progress (0–1). Returns their paths. */
-async function uploadItemPhotos(
-  userId: string,
-  itemId: string,
-  photo: ProcessedPhoto,
-  onProgress?: (fraction: number) => void,
-) {
+async function uploadItemPhotos(userId: string, itemId: string, photo: ProcessedPhoto, onProgress?: (fraction: number) => void) {
   const paths = itemPhotoPaths(userId, itemId, photo.full.type, photo.thumb.type)
-  const total = photo.full.size + photo.thumb.size
-  const loaded = { full: 0, thumb: 0 }
-  const report = () => onProgress?.((loaded.full + loaded.thumb) / total)
-  try {
-    await Promise.all([
-      uploadPhoto(paths.thumb, photo.thumb, { onProgress: (l) => ((loaded.thumb = l), report()) }),
-      uploadPhoto(paths.full, photo.full, { onProgress: (l) => ((loaded.full = l), report()) }),
-    ])
-  } catch (e) {
-    await removePhotos([paths.full, paths.thumb])
-    throw e
-  }
-  onProgress?.(1)
+  await uploadPhotoSet(paths, photo, onProgress)
   return paths
 }
 

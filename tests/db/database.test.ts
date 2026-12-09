@@ -345,3 +345,54 @@ describe('application_settings', () => {
     expect(badKey).not.toBeNull()
   })
 })
+
+describe('wishlist_items', () => {
+  it('is private, validates links and keeps purchase dates consistent', async () => {
+    const { data: created, error } = await alice.client
+      .from('wishlist_items')
+      .insert({ name: 'Linen shirt', category_id: tops, estimated_price: 2999, product_url: 'https://example.com/shirt', priority: 'high' })
+      .select()
+      .single()
+    expect(error).toBeNull()
+    expect(created).toMatchObject({ purchase_status: 'wanted', purchased_at: null, thumbnail_path: null })
+
+    expect((await bob.client.from('wishlist_items').select('*')).data).toEqual([])
+    const { data: bobUpdate } = await bob.client.from('wishlist_items').update({ name: 'Mine now' }).eq('id', created!.id).select()
+    expect(bobUpdate).toEqual([])
+
+    const badLink = await alice.client.from('wishlist_items').insert({ name: 'x', product_url: 'javascript:alert(1)' })
+    expect(badLink.error).not.toBeNull()
+    const datedButWanted = await alice.client.from('wishlist_items').update({ purchased_at: new Date().toISOString() }).eq('id', created!.id)
+    expect(datedButWanted.error).not.toBeNull()
+
+    const { error: photoError } = await alice.client
+      .from('wishlist_items')
+      .update({ image_path: `${alice.id}/wishlist/${created!.id}/a.webp`, thumbnail_path: `${alice.id}/wishlist/${created!.id}/a-thumb.webp` })
+      .eq('id', created!.id)
+    expect(photoError).toBeNull()
+  })
+
+  it('links a bought entry to the wardrobe item made from it', async () => {
+    const { data: entry } = await alice.client.from('wishlist_items').insert({ name: 'Grey tee' }).select().single()
+    const { data: item } = await alice.client.from('clothing_items').insert({ name: 'Grey tee', category_id: tops, subcategory_id: tshirts }).select().single()
+    const { data: linked, error } = await alice.client
+      .from('wishlist_items')
+      .update({ purchase_status: 'purchased', purchased_at: new Date().toISOString(), converted_item_id: item!.id })
+      .eq('id', entry!.id)
+      .select()
+      .single()
+    expect(error).toBeNull()
+    expect(linked!.converted_item_id).toBe(item!.id)
+
+    // Deleting the wardrobe item keeps the wishlist entry, unlinked.
+    await alice.client.from('clothing_items').delete().eq('id', item!.id)
+    const { data: after } = await alice.client.from('wishlist_items').select('converted_item_id, purchase_status').eq('id', entry!.id).single()
+    expect(after).toEqual({ converted_item_id: null, purchase_status: 'purchased' })
+  })
+
+  it('stores wishlist photos only in your own folder', async () => {
+    const file = new Blob([new Uint8Array([82, 73, 70, 70])], { type: 'image/webp' })
+    expect((await alice.client.storage.from('wardrobe').upload(`${alice.id}/wishlist/test/p.webp`, file, { upsert: true })).error).toBeNull()
+    expect((await alice.client.storage.from('wardrobe').upload(`${bob.id}/wishlist/test/p.webp`, file)).error).not.toBeNull()
+  })
+})

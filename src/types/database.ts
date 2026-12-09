@@ -187,14 +187,14 @@ isOneToOne: false
                   ]
                 },"wishlist_items": {
                   Row: {
-                    "brand": string | null,"category_id": string | null,"colour": string | null,"converted_item_id": string | null,"created_at": string,"estimated_price": number | null,"id": string,"image_path": string | null,"name": string,"notes": string | null,"priority": Database["public"]['Enums']["wishlist_priority"],"product_url": string | null,"purchase_status": Database["public"]['Enums']["wishlist_status"],"purchased_at": string | null,"updated_at": string,"user_id": string
+                    "brand": string | null,"category_id": string | null,"colour": string | null,"converted_item_id": string | null,"created_at": string,"estimated_price": number | null,"id": string,"image_path": string | null,"name": string,"notes": string | null,"priority": Database["public"]['Enums']["wishlist_priority"],"product_url": string | null,"purchase_status": Database["public"]['Enums']["wishlist_status"],"purchased_at": string | null,"thumbnail_path": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand"?: string | null,"category_id"?: string | null,"colour"?: string | null,"converted_item_id"?: string | null,"created_at"?: string,"estimated_price"?: number | null,"id"?: string,"image_path"?: string | null,"name": string,"notes"?: string | null,"priority"?: Database["public"]['Enums']["wishlist_priority"],"product_url"?: string | null,"purchase_status"?: Database["public"]['Enums']["wishlist_status"],"purchased_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "brand"?: string | null,"category_id"?: string | null,"colour"?: string | null,"converted_item_id"?: string | null,"created_at"?: string,"estimated_price"?: number | null,"id"?: string,"image_path"?: string | null,"name": string,"notes"?: string | null,"priority"?: Database["public"]['Enums']["wishlist_priority"],"product_url"?: string | null,"purchase_status"?: Database["public"]['Enums']["wishlist_status"],"purchased_at"?: string | null,"thumbnail_path"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "brand"?: string | null,"category_id"?: string | null,"colour"?: string | null,"converted_item_id"?: string | null,"created_at"?: string,"estimated_price"?: number | null,"id"?: string,"image_path"?: string | null,"name"?: string,"notes"?: string | null,"priority"?: Database["public"]['Enums']["wishlist_priority"],"product_url"?: string | null,"purchase_status"?: Database["public"]['Enums']["wishlist_status"],"purchased_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "brand"?: string | null,"category_id"?: string | null,"colour"?: string | null,"converted_item_id"?: string | null,"created_at"?: string,"estimated_price"?: number | null,"id"?: string,"image_path"?: string | null,"name"?: string,"notes"?: string | null,"priority"?: Database["public"]['Enums']["wishlist_priority"],"product_url"?: string | null,"purchase_status"?: Database["public"]['Enums']["wishlist_status"],"purchased_at"?: string | null,"thumbnail_path"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
