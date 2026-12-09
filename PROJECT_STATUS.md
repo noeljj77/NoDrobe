@@ -4,7 +4,7 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 6 (Calendar and usage): complete.** Next: **Phase 7 (Wishlist and analytics)**.
+**Phase 7 (Wishlist and analytics): complete.** Next: **Phase 8 (Offline and data management)**.
 
 ## Completed
 
@@ -71,18 +71,25 @@ _Last updated: 2026-12-09_
 - **Home**: *Coming up* shows plans for the next two weeks.
 - **Fixes**: dates now always use the phone's local day (four places used UTC, which was a day behind before 5:30 am in India); suggested outfit names are made unique.
 
+### Phase 7: Wishlist and analytics
+- **Wishlist** (Home → Wishlist): entries with an optional photo (a shop screenshot works), name, link, approximate price, priority, category and type, colour, brand and notes. Grid with price and brand or shop; Wanted and Bought tabs; total of wanted prices. Links without https:// are fixed automatically; only web links are accepted.
+- **Buying**: *Mark as bought* offers *Add to wardrobe*; the Add clothing form opens filled in (name, category, type, colour, brand, price, purchase date, notes) and can reuse the wishlist photo. The entry then shows *View in wardrobe*. *Not bought after all* moves it back.
+- **Statistics** now has two tabs. **Wardrobe**: pieces, wardrobe value from recorded prices (and how many have none), average price, outfits; pieces by category and by main colour; brands by pieces and amount spent; outfits created per month. **Wearing** (period filter): everything from Phase 6 plus most worn categories.
+- **Migration** `20261210100000_wishlist_thumbnails`: wishlist photo thumbnails, and purchase dates only on bought entries.
+
 ## Testing status
 
 | Check | Result |
 |---|---|
 | `npm run typecheck` / `npm run lint` | ✅ pass |
-| `npm test` | ✅ 151 tests in 22 files (adds plan rules: duplicates, busy days, day summaries, upcoming/past, validation, day labels; laundry grouping and reminder; usage statistics: ranges, most/least/never worn, combinations, favourites, monthly buckets; plus adds the recommendation engine: determinism, colour pairs and harmonies, impossible combinations, occasion, weather, laundry, colour anchoring, repetition, history, partial outfits, piece swaps, explanations; Discover URL state and daily seed) |
-| `npm run test:db` (local Supabase) | ✅ 26 tests: per-user settings (private, only the value can change, key format), recommendation history (record and link to saved outfit, private, only the link can change, clearing removes only your own), save_outfit (create with palette, update replaces pieces, rejects empty/repeated/foreign items without leaving anything behind, can't touch another user's outfit), profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
+| `npm test` | ✅ 162 tests in 24 files (adds wishlist form rules, links, sorting, totals and wardrobe prefill; wardrobe statistics: value, categories, colours, merged brands, outfit trend; plus adds plan rules: duplicates, busy days, day summaries, upcoming/past, validation, day labels; laundry grouping and reminder; usage statistics: ranges, most/least/never worn, combinations, favourites, monthly buckets; plus adds the recommendation engine: determinism, colour pairs and harmonies, impossible combinations, occasion, weather, laundry, colour anchoring, repetition, history, partial outfits, piece swaps, explanations; Discover URL state and daily seed) |
+| `npm run test:db` (local Supabase) | ✅ 29 tests: wishlist privacy, link and purchase-date rules, linking to (and surviving deletion of) the wardrobe piece, wishlist photo folders; per-user settings (private, only the value can change, key format), recommendation history (record and link to saved outfit, private, only the link can change, clearing removes only your own), save_outfit (create with palette, update replaces pieces, rejects empty/repeated/foreign items without leaving anything behind, can't touch another user's outfit), profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
 | `npm run build` | ✅ |
 | Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
-| Hosted Supabase | ✅ linked; 6 migrations applied (save_outfit added 2026-12-09: security invoker, callable by signed-in users only); verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
+| Hosted Supabase | ⏳ 20261210100000_wishlist_thumbnails (Phase 7) not applied yet; ✅ linked; 6 migrations applied (save_outfit added 2026-12-09: security invoker, callable by signed-in users only); verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
 | Real iPhone | ⏳ after first Vercel deploy |
-| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 4 journeys. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. Discover: Today's outfit from Home → occasion → explanation → swap shoes only → save → wear → all bottoms in laundry explained → partial outfit. Calendar: plan tomorrow with event and occasion → duplicate blocked → Coming up on Home → list view → edit → log worn today → statistics → all to laundry → all washed → remove wear → remove plan. 16 consecutive passes |
+| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 5 journeys. Wishlist: add with photo → invalid link rejected → list with price and priority → edit price → mark bought → add to wardrobe with the wishlist photo → linked → wardrobe statistics → remove entry, piece stays. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. Discover: Today's outfit from Home → occasion → explanation → swap shoes only → save → wear → all bottoms in laundry explained → partial outfit. Calendar: plan tomorrow with event and occasion → duplicate blocked → Coming up on Home → list view → edit → log worn today → statistics → all to laundry → all washed → remove wear → remove plan. 20 consecutive passes (all journeys) |
+| Manual wishlist and statistics check (iPhone-size viewport) | ✅ add with photo, list and Bought tab, detail, mark bought, move into the wardrobe with the wishlist photo, Wardrobe and Wearing statistics |
 | Manual calendar check (iPhone-size viewport) | ✅ month thumbnails, week and list views, plan with a saved or generated outfit, duplicate and busy-day notes, Coming up, laundry screen and bulk actions, reminder on and off, statistics with seeded history |
 | Manual Discover check (iPhone-size viewport) | ✅ generate, regenerate, swap, explanation, occasion and colour modes, save with suggested name, favourite, wear, history, Today's outfit on Home |
 | Manual outfit check (iPhone-size viewport) | ✅ builder with real photos, fast slot filling, swap, tags, save, list, detail, wear, rate, duplicate, edit, delete, Home and item links |
@@ -100,6 +107,6 @@ _Last updated: 2026-12-09_
 
 ## Pending (next up)
 
-1. Phase 7: Wishlist, and wardrobe analytics (value, categories, colours, brands, trends).
+1. Phase 8: Offline data, sync, export, import and backup.
 2. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
 3. Phase 9: Sign in with Google (planned).

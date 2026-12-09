@@ -18,7 +18,7 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 | Outfit Studio: visual builder with photo collage, swap any piece, ratings, favourites, tags, search, filters, duplicate, wear an outfit | ✅ Phase 4 |
 | Discover: outfit ideas from your own clothes by occasion, colour, style or weather, with a score and plain explanation; swap any piece, save, wear; Today's outfit on Home | ✅ Phase 5 |
 | Calendar (month, week, list) to plan outfits for events, wear history, laundry with an optional reminder, usage statistics | ✅ Phase 6 |
-| Wishlist and wardrobe analytics (value, categories, colours, brands, trends) | Phase 7 |
+| Wishlist (photo, link, price, priority) that moves bought pieces into the wardrobe; wardrobe statistics (value, categories, colours, brands, outfit trend) | ✅ Phase 7 |
 | Offline data, sync, export/import/backup | Phase 8 |
 
 ## Tech stack
@@ -87,7 +87,7 @@ To open the dev server on your iPhone, connect it to the same Wi-Fi and visit `h
 | `npm run icons` | Regenerate PWA icons from `public/favicon.svg` |
 | `npm run dev:localdb` | Dev server (port 5174) against the local Supabase stack |
 | `npm run test:db` | Database integration tests (needs `npx supabase start`) |
-| `npm run test:e2e` | End-to-end wardrobe, outfit, Discover and calendar journeys in iPhone WebKit (needs `npx supabase start`) |
+| `npm run test:e2e` | End-to-end wardrobe, outfit, Discover, calendar and wishlist journeys in iPhone WebKit (needs `npx supabase start`) |
 | `npm run db:reset` | Re-apply all migrations to the local database |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the local schema |
 

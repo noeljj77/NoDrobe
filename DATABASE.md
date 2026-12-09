@@ -42,7 +42,7 @@ auth.users ─1:1─ profiles
 | `outfit_calendar` | Planned outfits per date | Same outfit can't be planned twice on one day. Plans survive outfit deletion (`outfit_id` set null) |
 | `wear_history` | One row per item per day worn | `worn_on` is the user's **local** date (sent by the client). Unique `(clothing_item_id, worn_on)` prevents accidental duplicates |
 | `recommendation_history` | Every generated combination | `combination_key` = sorted item ids joined by `+`; used for repetition avoidance and the Recent suggestions list. `saved_outfit_id` is set when a suggestion is saved. Clients may only change `saved_outfit_id`. |
-| `wishlist_items` | Things to buy | `product_url` must be http(s). `converted_item_id` links to the wardrobe item created on purchase |
+| `wishlist_items` | Things to buy | `product_url` must be http(s). Optional photo + `thumbnail_path` under `{user_id}/wishlist/{id}/`. `purchased_at` only when `purchase_status = purchased`. `converted_item_id` links to the wardrobe item created on purchase |
 | `application_settings` | Per-user preferences | Primary key `(user_id, setting_key)`, value `jsonb`. Clients can only change `setting_value`, so the app updates and inserts on first use. Keys in use: `laundry.reminder` = `{enabled, threshold}` |
 
 ### Changes from the original brief's suggested schema

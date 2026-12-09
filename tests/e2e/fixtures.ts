@@ -25,10 +25,12 @@ export async function createE2EUser(label: string): Promise<E2EUser> {
 export async function deleteE2EUser(user: E2EUser | undefined) {
   if (!user) return
   const admin = adminClient()
-  const { data: folders } = await admin.storage.from('wardrobe').list(`${user.id}/items`)
-  for (const folder of folders ?? []) {
-    const { data: files } = await admin.storage.from('wardrobe').list(`${user.id}/items/${folder.name}`)
-    await admin.storage.from('wardrobe').remove((files ?? []).map((f) => `${user.id}/items/${folder.name}/${f.name}`))
+  for (const kind of ['items', 'wishlist']) {
+    const { data: folders } = await admin.storage.from('wardrobe').list(`${user.id}/${kind}`)
+    for (const folder of folders ?? []) {
+      const { data: files } = await admin.storage.from('wardrobe').list(`${user.id}/${kind}/${folder.name}`)
+      await admin.storage.from('wardrobe').remove((files ?? []).map((f) => `${user.id}/${kind}/${folder.name}/${f.name}`))
+    }
   }
   await admin.auth.admin.deleteUser(user.id)
 }
