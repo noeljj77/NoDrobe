@@ -54,6 +54,14 @@ export function itemPhotoFiles(item: Pick<ClothingItem, keyof PhotoPatch>, side?
   return sides.flatMap((s) => Object.values(PHOTO_COLUMNS[s]).map((column) => item[column]))
 }
 
+/**
+ * Leave out photo columns that would only write null over null, so saving a piece
+ * never names columns it doesn't use (and works before a migration reaches a database).
+ */
+function onlyChanges(patch: PhotoPatch, current?: Partial<Record<keyof PhotoPatch, string | null>>): PhotoPatch {
+  return Object.fromEntries(Object.entries(patch).filter(([key, value]) => value !== null || (current?.[key as keyof PhotoPatch] ?? null) !== null)) as PhotoPatch
+}
+
 const clearedSide = (side: PhotoSide): PhotoPatch =>
   Object.fromEntries(Object.values(PHOTO_COLUMNS[side]).map((column) => [column, null])) as PhotoPatch
 
@@ -92,7 +100,7 @@ export async function createClothingItem(input: {
   const photos = await uploadItemPhotos(input.userId, id, { front: input.photo, back: input.backPhoto ?? undefined }, input.onProgress)
   const { data, error } = await getSupabase()
     .from('clothing_items')
-    .insert({ id, ...input.values, ...photos })
+    .insert({ id, ...input.values, ...onlyChanges(photos) })
     .select()
     .single()
   if (error || !data) {
@@ -133,7 +141,7 @@ export async function saveClothingItemEdits(input: {
     else if (edit) uploads[side] = edit
   }
   const uploaded = await uploadItemPhotos(item.user_id, item.id, uploads, input.onProgress)
-  photoPatch = { ...photoPatch, ...uploaded }
+  photoPatch = onlyChanges({ ...photoPatch, ...uploaded }, item)
   let updated: ClothingItem
   try {
     updated = await updateClothingItem(item.id, { ...values, ...photoPatch })
