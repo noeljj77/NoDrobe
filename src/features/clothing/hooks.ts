@@ -110,6 +110,8 @@ export function useLogWear() {
         qc.setQueryData(clothingKeys.detail(id), fresh)
         qc.setQueryData<ClothingItem[]>(clothingKeys.list(), (list) => list?.map((i) => (i.id === id ? fresh : i)))
       }
+      // The calendar and statistics read wear history.
+      void qc.invalidateQueries({ queryKey: ['calendar'] })
     },
     onError: (error) => toast.error(error.message),
   })

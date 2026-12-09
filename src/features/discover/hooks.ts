@@ -77,6 +77,7 @@ export function useMarkItemsWorn() {
     onSuccess: (created) => {
       toast.success(created > 0 ? 'Logged as worn today' : 'Already logged for today')
       void qc.invalidateQueries({ queryKey: clothingKeys.all })
+      void qc.invalidateQueries({ queryKey: ['calendar'] })
     },
     onError: (e) => toast.error(e.message),
   })
