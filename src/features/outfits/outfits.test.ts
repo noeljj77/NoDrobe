@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { indexCategories, type Category, type ClothingItem } from '@/features/clothing/types'
-import { nextSuggestedRole, orderSelection, paletteOf, placeItem, removeItem, selectionFromOutfit, suggestOutfitName } from './builder'
+import { uniqueOutfitName, nextSuggestedRole, orderSelection, paletteOf, placeItem, removeItem, selectionFromOutfit, suggestOutfitName } from './builder'
 import { applyOutfitFilters, DEFAULT_OUTFIT_FILTERS, outfitFiltersFromParams, outfitFiltersToParams } from './filters'
 import { roleForItem } from './roles'
 import { outfitFormSchema, EMPTY_OUTFIT_FORM, parseTags } from './schema'
@@ -111,5 +111,12 @@ describe('outfit form', () => {
   })
   it('parses comma-separated tags without duplicates', () => {
     expect(parseTags(' rainy day, Rainy Day ,,  layered ', ['summer'])).toEqual(['summer', 'rainy day', 'layered'])
+  })
+})
+
+describe('uniqueOutfitName', () => {
+  it('numbers a name that is already taken', () => {
+    expect(uniqueOutfitName('Navy look', ['Weekend'])).toBe('Navy look')
+    expect(uniqueOutfitName('Navy look', ['navy look', 'Navy look 2'])).toBe('Navy look 3')
   })
 })

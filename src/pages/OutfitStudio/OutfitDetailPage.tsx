@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { format, formatDistanceToNowStrict, isToday, parseISO } from 'date-fns'
-import { Check, Copy, Heart, Pencil, Trash2 } from 'lucide-react'
+import { CalendarPlus, Check, Copy, Heart, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BottomSheet, Button, ButtonLink, EmptyState, IconButton, IconLink, PageHeader, Skeleton } from '@/components/common'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
@@ -190,6 +190,9 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
           <p className="mt-6 text-[13px] text-muted">Created {format(parseISO(outfit.created_at), 'd MMM yyyy')}</p>
 
           <div className="mt-8 flex flex-col gap-3">
+            <ButtonLink to={`/calendar/plan?outfit=${outfit.id}`} variant="secondary" fullWidth icon={<CalendarPlus className="size-4" />}>
+              Plan this outfit
+            </ButtonLink>
             <Button variant="secondary" fullWidth icon={<Copy className="size-4" />} loading={save.isPending} onClick={() => void duplicate()}>
               Duplicate outfit
             </Button>

@@ -12,6 +12,7 @@ import { outfitPieces } from '@/features/outfits/builder'
 import type { OutfitWithItems } from '@/features/outfits/types'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { TodayCard } from '@/components/discover/TodayCard'
+import { ComingUp } from '@/components/calendar/ComingUp'
 import { useProfile } from '@/features/profile/useProfile'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatLongDate, getGreeting } from '@/utils/greeting'
@@ -65,6 +66,7 @@ export function HomePage() {
       ) : (
         <>
           <TodayCard />
+          <ComingUp />
 
           <section className="mb-10" aria-label="Wardrobe overview">
             <Link to="/wardrobe" className="block rounded-[var(--radius-photo)] border border-line bg-surface p-5 active:bg-well">

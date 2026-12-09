@@ -6,13 +6,14 @@ import { ArrowLeftRight, Heart, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, ButtonLink, Chip, EmptyState, TextArea, TextField } from '@/components/common'
 import { FocusScreen } from '@/components/layout/FocusLayout'
+import { SingleChips } from '@/components/outfits/SingleChips'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { ItemPickerSheet } from '@/components/outfits/ItemPickerSheet'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { RatingInput } from '@/components/outfits/Rating'
 import { TagInput } from '@/components/outfits/TagInput'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
-import { labelFor, OCCASIONS, STYLES, type Option } from '@/features/clothing/options'
+import { OCCASIONS, STYLES } from '@/features/clothing/options'
 import { useCategories } from '@/features/clothing/hooks'
 import type { CategoryIndex, ClothingItem } from '@/features/clothing/types'
 import { nextSuggestedRole, paletteOf, placeItem, removeItem, selectionFromOutfit, suggestOutfitName } from '@/features/outfits/builder'
@@ -295,20 +296,3 @@ function EmptySlot({ label, optional, highlighted, onClick }: { label: string; o
 }
 
 /** Choose one option or none (tap the selected chip again to clear). */
-function SingleChips({ label, options, value, onChange }: { label: string; options: readonly Option[]; value: string; onChange: (v: string) => void }) {
-  return (
-    <div>
-      <p className="mb-2 text-sm font-medium">
-        {label}
-        {value && <span className="ml-2 font-normal text-muted">{labelFor(options, value)}</span>}
-      </p>
-      <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <Chip key={o.value} selected={value === o.value} onClick={() => onChange(value === o.value ? '' : o.value)}>
-            {o.label}
-          </Chip>
-        ))}
-      </div>
-    </div>
-  )
-}

@@ -1,61 +1,224 @@
-import { useState } from 'react'
-import { addMonths, format, isSameMonth, startOfMonth, subMonths } from 'date-fns'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button, IconButton, PageHeader } from '@/components/common'
-import { MonthGrid } from '@/components/calendar/MonthGrid'
-import { toDateKey } from '@/features/calendar/calendarGrid'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { addMonths, addWeeks, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { Button, IconButton, IconLink, PageHeader, SegmentedControl, Skeleton } from '@/components/common'
+import { DayPanel } from '@/components/calendar/DayPanel'
+import { MonthGrid, type DayMarker } from '@/components/calendar/MonthGrid'
+import { PlanRow } from '@/components/calendar/PlanRow'
+import { OutfitCollage } from '@/components/outfits/OutfitCollage'
+import { buildMonthGrid, buildWeek, toDateKey, WEEK_STARTS_ON } from '@/features/calendar/calendarGrid'
+import { usePastPlanList, usePlansBetween, useUpcomingPlanList, useWearBetween } from '@/features/calendar/hooks'
+import { dayOf, summariseDays, planTitle } from '@/features/calendar/plans'
+import { outfitPieces } from '@/features/outfits/builder'
+import { useItemMap, useOutfits } from '@/features/outfits/hooks'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { cn } from '@/utils/cn'
+import type { ClothingItem } from '@/features/clothing/types'
+import type { Plan } from '@/features/calendar/types'
+import type { OutfitWithItems } from '@/features/outfits/types'
+
+type View = 'month' | 'week' | 'list'
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'month', label: 'Month' },
+  { value: 'week', label: 'Week' },
+  { value: 'list', label: 'List' },
+]
 
 export function CalendarPage() {
   useDocumentTitle('Calendar')
-  const today = new Date()
-  const [month, setMonth] = useState(() => startOfMonth(today))
-  const [selected, setSelected] = useState(today)
+  const today = toDateKey(new Date())
+  const [params, setParams] = useSearchParams()
+  const dateParam = params.get('date')
+  const selectedKey = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today
+  const selected = parseISO(selectedKey)
+  const view: View = VIEWS.some((v) => v.value === params.get('view')) ? (params.get('view') as View) : 'month'
+  // The month on screen can differ from the selected day's month while browsing.
+  const [shownMonth, setShownMonth] = useState<string | null>(null)
+  const month = startOfMonth(shownMonth ? parseISO(shownMonth) : selected)
 
-  const goToToday = () => {
-    setMonth(startOfMonth(today))
-    setSelected(today)
+  const go = (patch: { date?: string; view?: View }) => {
+    const next = new URLSearchParams(params)
+    if (patch.date) next.set('date', patch.date)
+    if (patch.view) next.set('view', patch.view)
+    if (next.get('date') === today) next.delete('date')
+    if (next.get('view') === 'month') next.delete('view')
+    setParams(next, { replace: true })
   }
+  const selectDay = (d: Date) => {
+    go({ date: toDateKey(d) })
+    setShownMonth(null)
+  }
+
+  const days = useMemo(() => (view === 'week' ? buildWeek(selected) : buildMonthGrid(month)), [view, selected, month])
+  const from = days[0]!.key
+  const to = days[days.length - 1]!.key
+  const plans = usePlansBetween(from, to)
+  const wear = useWearBetween(from, to)
+  const outfits = useOutfits()
+  const { map: items } = useItemMap()
+  const outfitMap = useMemo(() => new Map((outfits.data ?? []).map((o) => [o.id, o])), [outfits.data])
+  const summary = useMemo(() => summariseDays(plans.data ?? [], wear.data ?? []), [plans.data, wear.data])
+
+  const markers = useMemo(() => {
+    const m = new Map<string, DayMarker>()
+    for (const [key, info] of summary) {
+      const outfitId = info.plans.find((p) => p.outfit_id && outfitMap.has(p.outfit_id))?.outfit_id ?? info.wornOutfitIds.find((id) => outfitMap.has(id))
+      const outfit = outfitId ? outfitMap.get(outfitId) : undefined
+      const thumb = outfit ? (outfitPieces(outfit, items)[0]?.thumbnail_path ?? null) : undefined
+      m.set(key, { planned: info.plans.length > 0, worn: info.wornItemIds.length > 0, thumb })
+    }
+    return m
+  }, [summary, outfitMap, items])
+
+  const step = (dir: 1 | -1) => {
+    if (view === 'week') selectDay(addWeeks(selected, dir))
+    else setShownMonth(toDateKey(addMonths(month, dir)))
+  }
+  const onToday = view === 'week' ? buildWeek(selected).some((d) => d.key === today) : isSameMonth(month, new Date())
 
   return (
     <>
-      <PageHeader title="Calendar" />
-      <div className="px-5 md:max-w-md lg:px-10 lg:max-w-[calc(28rem+5rem)]">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-2xl tracking-[-0.01em]" aria-live="polite">
-            {format(month, 'MMMM')} <span className="text-muted">{format(month, 'yyyy')}</span>
-          </h2>
-          <div className="-mr-2 flex items-center">
-            {!isSameMonth(month, today) && (
-              <Button variant="ghost" size="sm" onClick={goToToday}>
-                Today
-              </Button>
-            )}
-            <IconButton label="Previous month" onClick={() => setMonth((m) => subMonths(m, 1))}>
-              <ChevronLeft className="size-5" strokeWidth={1.5} />
-            </IconButton>
-            <IconButton label="Next month" onClick={() => setMonth((m) => addMonths(m, 1))}>
-              <ChevronRight className="size-5" strokeWidth={1.5} />
-            </IconButton>
-          </div>
+      <PageHeader
+        title="Calendar"
+        actions={
+          <IconLink to={`/calendar/plan?date=${selectedKey < today ? today : selectedKey}`} label="Plan an outfit">
+            <Plus className="size-[22px]" strokeWidth={1.5} />
+          </IconLink>
+        }
+      />
+      <div className="px-5 md:max-w-md lg:max-w-[calc(28rem+5rem)] lg:px-10">
+        <div className="mb-4">
+          <SegmentedControl label="Calendar view" value={view} options={VIEWS} onChange={(v) => go({ view: v })} />
         </div>
 
-        <MonthGrid
-          month={month}
-          selectedKey={toDateKey(selected)}
-          onSelect={(date) => {
-            setSelected(date)
-            if (!isSameMonth(date, month)) setMonth(startOfMonth(date))
-          }}
-        />
+        {view === 'list' ? (
+          <PlanLists today={today} outfits={outfitMap} items={items} />
+        ) : (
+          <>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="font-display text-2xl tracking-[-0.01em]" aria-live="polite">
+                {view === 'week' ? (
+                  <>Week of {format(startOfWeek(selected, { weekStartsOn: WEEK_STARTS_ON }), 'd MMM')}</>
+                ) : (
+                  <>
+                    {format(month, 'MMMM')} <span className="text-muted">{format(month, 'yyyy')}</span>
+                  </>
+                )}
+              </h2>
+              <div className="-mr-2 flex items-center">
+                {!onToday && (
+                  <Button variant="ghost" size="sm" onClick={() => selectDay(new Date())}>
+                    Today
+                  </Button>
+                )}
+                <IconButton label={view === 'week' ? 'Previous week' : 'Previous month'} onClick={() => step(-1)}>
+                  <ChevronLeft className="size-5" strokeWidth={1.5} />
+                </IconButton>
+                <IconButton label={view === 'week' ? 'Next week' : 'Next month'} onClick={() => step(1)}>
+                  <ChevronRight className="size-5" strokeWidth={1.5} />
+                </IconButton>
+              </div>
+            </div>
 
-        <section className="mt-6 border-t border-line pt-5" aria-live="polite">
-          <h3 className="text-[15px] font-medium">{format(selected, 'EEEE d MMMM')}</h3>
-          <p className="mt-1 text-[15px] text-muted">
-            Nothing planned. Once your wardrobe has outfits, you can plan one for this day.
-          </p>
-        </section>
+            {view === 'month' ? (
+              <MonthGrid month={month} selectedKey={selectedKey} markers={markers} onSelect={selectDay} />
+            ) : (
+              <ul className="divide-y divide-line border-y border-line" aria-label="Week">
+                {days.map((d) => {
+                  const info = dayOf(summary, d.key)
+                  const firstPlan = info.plans[0]
+                  const outfit = firstPlan?.outfit_id ? outfitMap.get(firstPlan.outfit_id) : undefined
+                  const wornOutfit = !firstPlan ? info.wornOutfitIds.map((id) => outfitMap.get(id)).find(Boolean) : undefined
+                  const shownOutfit = outfit ?? wornOutfit
+                  return (
+                    <li key={d.key}>
+                      <button
+                        type="button"
+                        onClick={() => selectDay(d.date)}
+                        aria-pressed={d.key === selectedKey}
+                        className={cn('flex w-full items-center gap-3 px-2 py-2 text-left active:bg-well', d.key === selectedKey && 'bg-well')}
+                      >
+                        <span className="w-10 shrink-0 text-center">
+                          <span className="block text-[11px] tracking-[0.06em] text-muted uppercase">{format(d.date, 'EEE')}</span>
+                          <span className={cn('block text-lg tabular-nums', d.isToday && 'font-semibold underline underline-offset-4')}>{format(d.date, 'd')}</span>
+                        </span>
+                        {shownOutfit ? (
+                          <OutfitCollage pieces={outfitPieces(shownOutfit, items)} label="" className="size-12 shrink-0 rounded-lg" />
+                        ) : (
+                          <span className="size-12 shrink-0 rounded-lg border border-dashed border-line" aria-hidden />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px]">{firstPlan ? planTitle(firstPlan, outfit) : wornOutfit ? wornOutfit.name : <span className="text-muted">Nothing planned</span>}</span>
+                          <span className="block truncate text-[12px] text-muted">
+                            {[firstPlan && outfit && firstPlan.event_name, info.plans.length > 1 && `+${info.plans.length - 1} more`, info.wornItemIds.length > 0 && 'Worn']
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+
+            {plans.isPending && !plans.data ? (
+              <Skeleton className="mt-6 h-28 rounded-2xl" />
+            ) : plans.error ? (
+              <p role="alert" className="mt-6 text-[15px] text-muted">{plans.error.message}</p>
+            ) : (
+              <DayPanel key={selectedKey} dateKey={selectedKey} today={today} info={dayOf(summary, selectedKey)} outfits={outfitMap} items={items} />
+            )}
+          </>
+        )}
       </div>
     </>
   )
 }
+
+function PlanLists({ today, outfits, items }: { today: string; outfits: ReadonlyMap<string, OutfitWithItems>; items: ReadonlyMap<string, ClothingItem> }) {
+  const upcoming = useUpcomingPlanList(today)
+  const [showPast, setShowPast] = useState(false)
+  const past = usePastPlanList(today, showPast)
+
+  const list = (plans: Plan[]) => (
+    <ul className="divide-y divide-line border-y border-line">
+      {plans.map((p) => (
+        <li key={p.id}>
+          <PlanRow plan={p} outfit={p.outfit_id ? outfits.get(p.outfit_id) : undefined} items={items} today={today} />
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <div className="space-y-8 pb-8">
+      <section aria-labelledby="upcoming-plans">
+        <h2 id="upcoming-plans" className="mb-2 text-sm font-medium">Upcoming</h2>
+        {upcoming.isPending ? (
+          <Skeleton className="h-40 rounded-2xl" />
+        ) : upcoming.data?.length ? (
+          list(upcoming.data)
+        ) : (
+          <p className="text-[15px] text-muted">Nothing planned. Pick a day in Month view to plan an outfit.</p>
+        )}
+      </section>
+      <section aria-labelledby="past-plans">
+        <h2 id="past-plans" className="mb-2 text-sm font-medium">Past plans</h2>
+        {!showPast ? (
+          <Button variant="secondary" size="sm" onClick={() => setShowPast(true)}>
+            Show past plans
+          </Button>
+        ) : past.isPending ? (
+          <Skeleton className="h-40 rounded-2xl" />
+        ) : past.data?.length ? (
+          list(past.data)
+        ) : (
+          <p className="text-[15px] text-muted">No past plans.</p>
+        )}
+      </section>
+    </div>
+  )
+}
+

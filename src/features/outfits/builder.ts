@@ -74,3 +74,10 @@ export function outfitPieces(outfit: OutfitWithItems, items: ReadonlyMap<string,
     .map((s) => items.get(s.itemId))
     .filter((i): i is ClothingItem => !!i)
 }
+
+/** "Navy & white casual", or "Navy & white casual 2" if that name is taken. */
+export function uniqueOutfitName(name: string, existing: Iterable<string>): string {
+  const taken = new Set([...existing].map((n) => n.trim().toLowerCase()))
+  if (!taken.has(name.trim().toLowerCase())) return name
+  for (let i = 2; ; i++) if (!taken.has(`${name} ${i}`.toLowerCase())) return `${name} ${i}`
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canWearPlan, dayOf, findConflict, planToValues, splitPlans, summariseDays, validatePlan, EMPTY_PLAN } from './plans'
+import { canWearPlan, dayOf, findConflict, formatDayLabel, planMeta, planToValues, splitPlans, summariseDays, validatePlan, EMPTY_PLAN } from './plans'
 import type { Plan } from './types'
 
 const plan = (id: string, date: string, outfit: string | null, over: Partial<Plan> = {}): Plan => ({
@@ -46,5 +46,24 @@ describe('plans', () => {
     expect(validatePlan(EMPTY_PLAN)).toEqual({ date: 'Choose a date', plan: 'Choose an outfit or name the event' })
     expect(validatePlan({ ...EMPTY_PLAN, date: '2026-12-10', eventName: 'Dinner' })).toEqual({})
     expect(planToValues(plans[0]!)).toEqual({ date: '2026-12-10', outfitId: 'o1', eventName: 'College', occasion: '', notes: '' })
+  })
+})
+
+describe('formatDayLabel', () => {
+  it('names nearby days and formats the rest', () => {
+    expect(formatDayLabel('2026-12-09', '2026-12-09')).toBe('Today')
+    expect(formatDayLabel('2026-12-10', '2026-12-09')).toBe('Tomorrow')
+    expect(formatDayLabel('2026-12-08', '2026-12-09')).toBe('Yesterday')
+    expect(formatDayLabel('2026-12-11', '2026-12-09')).toBe('Fri 11 Dec')
+    expect(formatDayLabel('2027-01-01', '2026-12-09')).toBe('Fri 1 Jan 2027')
+  })
+})
+
+describe('planMeta', () => {
+  it("doesn't repeat an event named like its occasion", () => {
+    expect(planMeta({ event_name: 'College', occasion: 'college' }, true, 'College')).toBe('College')
+    expect(planMeta({ event_name: 'Dinner', occasion: 'date' }, true, 'Date', 'Fri 11 Dec')).toBe('Fri 11 Dec · Dinner · Date')
+    // Without an outfit the event is the title, so it isn't repeated below it
+    expect(planMeta({ event_name: 'Dinner', occasion: null }, false, null)).toBe('')
   })
 })
