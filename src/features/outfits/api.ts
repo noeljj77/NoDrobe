@@ -82,3 +82,16 @@ export async function getOutfitWearDates(outfitId: string): Promise<string[]> {
   fail(error, "Couldn't load wear history")
   return [...new Set((data ?? []).map((r) => r.worn_on))]
 }
+
+/** Ids of the most recently worn outfits, newest first. */
+export async function listRecentlyWornOutfitIds(limit = 8): Promise<string[]> {
+  const { data, error } = await getSupabase()
+    .from('wear_history')
+    .select('outfit_id, worn_on')
+    .not('outfit_id', 'is', null)
+    .order('worn_on', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(200)
+  fail(error, "Couldn't load recently worn outfits")
+  return [...new Set((data ?? []).map((r) => r.outfit_id!))].slice(0, limit)
+}

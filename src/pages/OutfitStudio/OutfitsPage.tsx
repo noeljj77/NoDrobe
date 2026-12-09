@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Layers, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconLink, PageHeader, Skeleton } from '@/components/common'
@@ -9,6 +9,7 @@ import { applyOutfitFilters, countOutfitRefinements, DEFAULT_OUTFIT_FILTERS, OUT
 import { useItemMap, useOutfits } from '@/features/outfits/hooks'
 import { useOutfitFilters } from '@/features/outfits/useOutfitFilters'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useDraftQuery } from '@/hooks/useDraftQuery'
 import { cn } from '@/utils/cn'
 
 export function OutfitsPage() {
@@ -17,10 +18,12 @@ export function OutfitsPage() {
   const { data: outfits, isPending, isError, refetch } = useOutfits()
   const { map: items, data: wardrobe, isPending: itemsPending } = useItemMap()
   const [filters, setFilters] = useOutfitFilters()
+  const commitQuery = useCallback((q: string) => setFilters({ q }), [setFilters])
+  const [q, setQ] = useDraftQuery(filters.q, commitQuery)
   const [sheetOpen, setSheetOpen] = useState(false)
 
   const all = useMemo(() => outfits ?? [], [outfits])
-  const visible = useMemo(() => applyOutfitFilters(all, filters, items), [all, filters, items])
+  const visible = useMemo(() => applyOutfitFilters(all, { ...filters, q }, items), [all, filters, q, items])
   const refinements = countOutfitRefinements(filters)
   // Quick occasion chips: only occasions that some outfit actually uses.
   const usedOccasions = useMemo(() => OCCASIONS.filter((o) => all.some((x) => x.occasion === o.value)), [all])
@@ -46,15 +49,15 @@ export function OutfitsPage() {
                 <input
                   type="search"
                   aria-label="Search outfits"
-                  value={filters.q}
-                  onChange={(e) => setFilters({ q: e.target.value })}
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
                   placeholder="Search outfits or pieces…"
                   enterKeyHint="search"
                   autoComplete="off"
                   className="h-11 w-full rounded-full border border-line bg-surface pr-10 pl-10 text-[15px] outline-none placeholder:text-muted focus:border-ink [&::-webkit-search-cancel-button]:hidden"
                 />
-                {filters.q && (
-                  <button type="button" aria-label="Clear search" onClick={() => setFilters({ q: '' })} className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center text-muted">
+                {q && (
+                  <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center text-muted">
                     <X className="size-4" />
                   </button>
                 )}
@@ -122,9 +125,12 @@ export function OutfitsPage() {
         ) : visible.length === 0 ? (
           <EmptyState
             className="mt-6"
-            title={filters.q ? `No outfits match “${filters.q}”` : 'No outfits match these filters'}
+            title={q ? `No outfits match “${q}”` : 'No outfits match these filters'}
             description="Try fewer filters or a different search."
-            action={<Button variant="secondary" onClick={() => setFilters({ ...DEFAULT_OUTFIT_FILTERS, sort: filters.sort })}>Clear search and filters</Button>}
+            action={<Button variant="secondary" onClick={() => {
+                setQ('')
+                setFilters({ ...DEFAULT_OUTFIT_FILTERS, sort: filters.sort })
+              }}>Clear search and filters</Button>}
           />
         ) : (
           <>

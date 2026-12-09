@@ -7,6 +7,10 @@ import { useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
 import { computeOverview, recentlyAdded, recentlyWorn } from '@/features/home/overview'
 import { useOutfitCount } from '@/features/home/useOutfitCount'
+import { useItemMap, useRecentlyWornOutfits } from '@/features/outfits/hooks'
+import { outfitPieces } from '@/features/outfits/builder'
+import type { OutfitWithItems } from '@/features/outfits/types'
+import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { useProfile } from '@/features/profile/useProfile'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatLongDate, getGreeting } from '@/utils/greeting'
@@ -25,6 +29,8 @@ export function HomePage() {
   const overview = useMemo(() => computeOverview(all), [all])
   const added = useMemo(() => recentlyAdded(all), [all])
   const worn = useMemo(() => recentlyWorn(all), [all])
+  const { data: wornOutfits } = useRecentlyWornOutfits()
+  const { map: itemMap } = useItemMap()
 
   return (
     <div className="px-5 pb-6 lg:px-10">
@@ -73,7 +79,9 @@ export function HomePage() {
           </section>
 
           <ItemStrip title="Recently added" items={added} action={{ label: 'See all', to: '/wardrobe' }} />
-          {worn.length > 0 && (
+          {wornOutfits.length > 0 ? (
+            <OutfitStrip title="Recently worn" outfits={wornOutfits} items={itemMap} />
+          ) : worn.length > 0 && (
             <ItemStrip
               title="Recently worn"
               items={worn}
@@ -87,7 +95,7 @@ export function HomePage() {
         <SectionHeader title="Quick actions" />
         <div className="grid grid-cols-2 gap-3">
           <QuickAction to="/wardrobe/new" icon={<Camera />} label="Add clothing" />
-          <QuickAction to="/outfits" icon={<Layers />} label="Create outfit" />
+          <QuickAction to="/outfits/new" icon={<Layers />} label="Create outfit" />
           <QuickAction to="/discover" icon={<Sparkles />} label="Generate outfit" />
           <QuickAction to="/wishlist" icon={<Heart />} label="Wishlist" />
         </div>
@@ -125,6 +133,24 @@ function ItemStrip({ title, items, action }: { title: string; items: ClothingIte
             <Link to={`/wardrobe/${item.id}`} className="block active:opacity-80">
               <ItemPhoto path={item.thumbnail_path} alt={item.name} className="aspect-[4/5] rounded-xl" />
               <p className="mt-1.5 truncate text-[13px]">{item.name}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function OutfitStrip({ title, outfits, items }: { title: string; outfits: OutfitWithItems[]; items: ReadonlyMap<string, ClothingItem> }) {
+  return (
+    <section className="mb-10">
+      <SectionHeader title={title} action={{ label: 'All outfits', to: '/outfits' }} />
+      <ul className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 lg:-mx-10 lg:px-10">
+        {outfits.map((o) => (
+          <li key={o.id} className="w-36 shrink-0">
+            <Link to={`/outfits/${o.id}`} className="block active:opacity-80">
+              <OutfitCollage pieces={outfitPieces(o, items)} label={o.name} className="aspect-square rounded-xl" />
+              <p className="mt-1.5 truncate text-[13px]">{o.name}</p>
             </Link>
           </li>
         ))}

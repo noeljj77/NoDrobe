@@ -1,0 +1,65 @@
+import { expect, type Page } from '@playwright/test'
+import { adminClient } from '../db/helpers'
+
+export interface E2EUser {
+  id: string
+  email: string
+  password: string
+}
+
+/** A confirmed throwaway user on the local stack. */
+export async function createE2EUser(label: string): Promise<E2EUser> {
+  const email = `e2e-${label}-${Date.now()}@example.com`
+  const password = `e2e-${Math.random().toString(36).slice(2)}-Aa1`
+  const { data, error } = await adminClient().auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { display_name: 'Test Owner' },
+  })
+  if (error) throw error
+  return { id: data.user.id, email, password }
+}
+
+/** Remove the user's photos, then the user (rows cascade). */
+export async function deleteE2EUser(user: E2EUser | undefined) {
+  if (!user) return
+  const admin = adminClient()
+  const { data: folders } = await admin.storage.from('wardrobe').list(`${user.id}/items`)
+  for (const folder of folders ?? []) {
+    const { data: files } = await admin.storage.from('wardrobe').list(`${user.id}/items/${folder.name}`)
+    await admin.storage.from('wardrobe').remove((files ?? []).map((f) => `${user.id}/items/${folder.name}/${f.name}`))
+  }
+  await admin.auth.admin.deleteUser(user.id)
+}
+
+export async function signIn(page: Page, user: E2EUser) {
+  await page.goto('/sign-in')
+  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Password', { exact: true }).fill(user.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Test')
+}
+
+/** Insert clothing rows directly (no photos) for tests that don't exercise uploading. */
+export async function seedItems(user: E2EUser, items: { name: string; section: string; type: string; colour?: string }[]) {
+  const admin = adminClient()
+  const { data: cats, error } = await admin.from('clothing_categories').select('id, slug, parent_id').is('user_id', null)
+  if (error) throw error
+  const top = (slug: string) => cats.find((c) => c.slug === slug && c.parent_id === null)!.id
+  const sub = (slug: string, parent: string) => cats.find((c) => c.slug === slug && c.parent_id === top(parent))!.id
+  const { data, error: insertError } = await admin
+    .from('clothing_items')
+    .insert(
+      items.map((i) => ({
+        user_id: user.id,
+        name: i.name,
+        category_id: top(i.section),
+        subcategory_id: sub(i.type, i.section),
+        primary_colour: i.colour ?? null,
+      })),
+    )
+    .select('id, name')
+  if (insertError) throw insertError
+  return new Map(data.map((r) => [r.name, r.id]))
+}

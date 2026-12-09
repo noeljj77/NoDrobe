@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { format, formatDistanceToNowStrict, isToday, parseISO } from 'date-fns'
-import { Check, Heart, Pencil, Trash2 } from 'lucide-react'
+import { Check, Heart, Layers, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BottomSheet, Button, ButtonLink, EmptyState, IconButton, IconLink, PageHeader, SegmentedControl, Skeleton } from '@/components/common'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
@@ -123,7 +123,11 @@ function ItemDetail({ item, backTo }: { item: ClothingItem; backTo: string }) {
           <Details item={item} />
           <Usage itemId={item.id} />
 
-          <Button variant="danger" fullWidth className="mt-10" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
+          <ButtonLink to={`/outfits/new?item=${item.id}`} variant="secondary" fullWidth className="mt-8" icon={<Layers className="size-4" />}>
+            Create an outfit with this
+          </ButtonLink>
+
+          <Button variant="danger" fullWidth className="mt-3" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
             Delete item
           </Button>
         </div>

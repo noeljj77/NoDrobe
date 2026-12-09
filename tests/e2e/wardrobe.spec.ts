@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { adminClient } from '../db/helpers'
+import { createE2EUser, deleteE2EUser, signIn, type E2EUser } from './fixtures'
 import { garmentPng } from './png'
 
 /**
@@ -8,40 +9,18 @@ import { garmentPng } from './png'
  */
 test.describe.configure({ mode: 'serial' })
 
-const email = `e2e-${Date.now()}@example.com`
-const password = `e2e-${Math.random().toString(36).slice(2)}-Aa1`
-let userId = ''
+let user: E2EUser
 
 test.beforeAll(async () => {
-  const { data, error } = await adminClient().auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { display_name: 'Test Owner' },
-  })
-  if (error) throw error
-  userId = data.user.id
+  user = await createE2EUser('wardrobe')
 })
 
 test.afterAll(async () => {
-  if (!userId) return
-  const admin = adminClient()
-  // Remove anything a failed run may have left behind, then the user (cascades to their rows).
-  const { data: folders } = await admin.storage.from('wardrobe').list(`${userId}/items`)
-  for (const folder of folders ?? []) {
-    const { data: files } = await admin.storage.from('wardrobe').list(`${userId}/items/${folder.name}`)
-    await admin.storage.from('wardrobe').remove((files ?? []).map((f) => `${userId}/items/${folder.name}/${f.name}`))
-  }
-  await admin.auth.admin.deleteUser(userId)
+  await deleteE2EUser(user)
 })
 
 test('add, find, wear, edit and delete a piece of clothing', async ({ page }) => {
-  // Sign in
-  await page.goto('/sign-in')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Test')
+  await signIn(page, user)
 
   // Empty wardrobe invites the first photo
   await page.goto('/wardrobe')
@@ -95,7 +74,7 @@ test('add, find, wear, edit and delete a piece of clothing', async ({ page }) =>
 
   // Photos exist in private storage before deleting...
   const admin = adminClient()
-  const before = await admin.storage.from('wardrobe').list(`${userId}/items/${itemId}`)
+  const before = await admin.storage.from('wardrobe').list(`${user.id}/items/${itemId}`)
   expect(before.data).toHaveLength(2)
 
   // Delete
@@ -106,6 +85,6 @@ test('add, find, wear, edit and delete a piece of clothing', async ({ page }) =>
   await expect(page.getByText('Your wardrobe is empty')).toBeVisible()
 
   // ...and are removed with the item.
-  const after = await admin.storage.from('wardrobe').list(`${userId}/items/${itemId}`)
+  const after = await admin.storage.from('wardrobe').list(`${user.id}/items/${itemId}`)
   expect(after.data).toHaveLength(0)
 })
