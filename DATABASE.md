@@ -43,7 +43,7 @@ auth.users ─1:1─ profiles
 | `wear_history` | One row per item per day worn | `worn_on` is the user's **local** date (sent by the client). Unique `(clothing_item_id, worn_on)` prevents accidental duplicates |
 | `recommendation_history` | Every generated combination | `combination_key` = sorted item ids joined by `+`; used for repetition avoidance and the Recent suggestions list. `saved_outfit_id` is set when a suggestion is saved. Clients may only change `saved_outfit_id`. |
 | `wishlist_items` | Things to buy | `product_url` must be http(s). `converted_item_id` links to the wardrobe item created on purchase |
-| `application_settings` | Per-user preferences | Primary key `(user_id, setting_key)`, value `jsonb` |
+| `application_settings` | Per-user preferences | Primary key `(user_id, setting_key)`, value `jsonb`. Clients can only change `setting_value`, so the app updates and inserts on first use. Keys in use: `laundry.reminder` = `{enabled, threshold}` |
 
 ### Changes from the original brief's suggested schema
 
@@ -67,6 +67,7 @@ Photos in Storage are not removed by database cascades. The app deletes an item'
 
 ## Consistency rules enforced in the database
 
+- Logging a wear for an earlier day doesn't change laundry status (the app only passes `set_status = worn` for today), so a wash since then is kept. Removing a day from wear history deletes its rows and the trigger recomputes counts.
 - `wear_count` and `last_worn_on` are recomputed by a trigger whenever `wear_history` changes, so they can't drift. Clients have **no** `UPDATE` privilege on these columns.
 - `mark_items_worn(item_ids, worn_on, outfit_id?, set_status?)` records a wear in one transaction. It skips duplicates for that day, rejects future dates and other users' items, and changes laundry status only when asked. It returns the number of new history rows.
 - `mark_outfit_worn(outfit_id, worn_on, set_status?)` does the same for a saved outfit.

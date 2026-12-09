@@ -17,8 +17,8 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 | Digital wardrobe: camera/library photos, crop, compression, colour suggestion, search, filters, sorting, favourites, laundry status, custom clothing types, real Home dashboard | ✅ Phase 3 |
 | Outfit Studio: visual builder with photo collage, swap any piece, ratings, favourites, tags, search, filters, duplicate, wear an outfit | ✅ Phase 4 |
 | Discover: outfit ideas from your own clothes by occasion, colour, style or weather, with a score and plain explanation; swap any piece, save, wear; Today's outfit on Home | ✅ Phase 5 |
-| Outfit planning, wear history, laundry tracking | Phase 6 |
-| Wishlist and statistics | Phase 7 |
+| Calendar (month, week, list) to plan outfits for events, wear history, laundry with an optional reminder, usage statistics | ✅ Phase 6 |
+| Wishlist and wardrobe analytics (value, categories, colours, brands, trends) | Phase 7 |
 | Offline data, sync, export/import/backup | Phase 8 |
 
 ## Tech stack
@@ -87,7 +87,7 @@ To open the dev server on your iPhone, connect it to the same Wi-Fi and visit `h
 | `npm run icons` | Regenerate PWA icons from `public/favicon.svg` |
 | `npm run dev:localdb` | Dev server (port 5174) against the local Supabase stack |
 | `npm run test:db` | Database integration tests (needs `npx supabase start`) |
-| `npm run test:e2e` | End-to-end wardrobe, outfit and Discover journeys in iPhone WebKit (needs `npx supabase start`) |
+| `npm run test:e2e` | End-to-end wardrobe, outfit, Discover and calendar journeys in iPhone WebKit (needs `npx supabase start`) |
 | `npm run db:reset` | Re-apply all migrations to the local database |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the local schema |
 
@@ -114,7 +114,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md#2-supabase-backend) for creating the hosted pr
 npm test             # unit + component tests (no backend needed)
 npx supabase start   # once, needs Docker Desktop
 npm run test:db      # RLS, storage, wear-tracking and constraint tests against the local stack
-npm run test:e2e     # Playwright, iPhone 15 profile on WebKit: wardrobe, outfit and Discover journeys
+npm run test:e2e     # Playwright, iPhone 15 profile on WebKit: wardrobe, outfit, Discover and calendar journeys
 ```
 
 ## Deployment

@@ -329,3 +329,19 @@ describe('recommendation_history', () => {
     expect(bobLeft).toBe(1)
   })
 })
+
+describe('application_settings', () => {
+  it('stores private per-user settings; only the value can change', async () => {
+    const { error } = await alice.client.from('application_settings').insert({ setting_key: 'laundry.reminder', setting_value: { enabled: true, threshold: 5 } })
+    expect(error).toBeNull()
+    const { data: updated } = await alice.client.from('application_settings').update({ setting_value: { enabled: true, threshold: 8 } }).eq('setting_key', 'laundry.reminder').select('setting_value')
+    expect(updated).toEqual([{ setting_value: { enabled: true, threshold: 8 } }])
+
+    const { error: renameError } = await alice.client.from('application_settings').update({ setting_key: 'other.key' }).eq('setting_key', 'laundry.reminder')
+    expect(renameError).not.toBeNull()
+    const { data: bobSees } = await bob.client.from('application_settings').select('*')
+    expect(bobSees).toEqual([])
+    const { error: badKey } = await alice.client.from('application_settings').insert({ setting_key: 'Bad Key!', setting_value: true })
+    expect(badKey).not.toBeNull()
+  })
+})
