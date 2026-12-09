@@ -14,7 +14,7 @@ import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useDiscoverData, useLinkRecommendation, useLogRecommendation, useMarkItemsWorn } from '@/features/discover/hooks'
 import { EMPTY_SESSION, SESSION_KEY, type DiscoverSession } from '@/features/discover/session'
 import { choiceFromParams, choiceToParams, DEFAULT_OPTIONS, MODES, toPreferences, type DiscoverChoice, type DiscoverOptions } from '@/features/discover/params'
-import { suggestOutfitName } from '@/features/outfits/builder'
+import { suggestOutfitName, uniqueOutfitName } from '@/features/outfits/builder'
 import { useMarkOutfitWorn, useOutfitQuickUpdate, useOutfits, useSaveOutfit } from '@/features/outfits/hooks'
 import { EMPTY_OUTFIT_FORM } from '@/features/outfits/schema'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -266,7 +266,7 @@ export function DiscoverPage() {
                     key={saveSheet.key}
                     open={saveSheet.open}
                     onClose={() => setSaveSheet((s) => ({ ...s, open: false }))}
-                    defaultName={suggestOutfitName(palette, choice.mode === 'occasion' ? choice.occasion : '')}
+                    defaultName={uniqueOutfitName(suggestOutfitName(palette, choice.mode === 'occasion' ? choice.occasion : ''), (outfits.data ?? []).map((o) => o.name))}
                     defaultFavourite={saveSheet.favourite}
                     saving={save.isPending}
                     onSave={onSave}

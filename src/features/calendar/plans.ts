@@ -1,3 +1,4 @@
+import type { OutfitWithItems } from '@/features/outfits/types'
 import type { Plan, PlanValues, WearRow } from './types'
 
 export type PlanConflict = { kind: 'duplicate'; plan: Plan } | { kind: 'busy'; plans: Plan[] } | null
@@ -83,4 +84,38 @@ export function validatePlan(v: PlanValues): PlanErrors {
   if (v.eventName.trim().length > 80) errors.eventName = 'Keep it under 80 characters'
   if (v.notes.length > 1000) errors.notes = 'Keep notes under 1000 characters'
   return errors
+}
+
+/** "Today", "Tomorrow", "Yesterday", otherwise "Fri 12 Dec" (with the year if it isn't this year). */
+export function formatDayLabel(key: string, today: string): string {
+  const day = Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10))
+  const now = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))
+  const diff = Math.round((day - now) / 86_400_000)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Tomorrow'
+  if (diff === -1) return 'Yesterday'
+  const d = new Date(day)
+  const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }
+  if (key.slice(0, 4) !== today.slice(0, 4)) opts.year = 'numeric'
+  return new Intl.DateTimeFormat('en-GB', opts).format(d).replace(',', '')
+}
+
+/** What a plan is called: its outfit, or the event when no outfit is chosen. */
+export function planTitle(plan: Plan, outfit: OutfitWithItems | undefined): string {
+  if (outfit) return outfit.name
+  if (plan.outfit_id) return 'Outfit deleted'
+  return plan.event_name ?? 'Plan'
+}
+
+/** For sentences: "today", "tomorrow", "yesterday" or "on Fri 12 Dec". */
+export function dayPhrase(key: string, today: string): string {
+  const label = formatDayLabel(key, today)
+  return ['Today', 'Tomorrow', 'Yesterday'].includes(label) ? label.toLowerCase() : `on ${label}`
+}
+
+/** "College · Party" style detail line, without repeating an event named like its occasion. */
+export function planMeta(plan: Pick<Plan, 'event_name' | 'occasion'>, hasOutfit: boolean, occasionLabel: string | null, prefix?: string): string {
+  const event = hasOutfit ? plan.event_name : null
+  const occasion = occasionLabel && occasionLabel.toLowerCase() !== event?.trim().toLowerCase() ? occasionLabel : null
+  return [prefix, event, occasion].filter(Boolean).join(' · ')
 }
