@@ -3,7 +3,8 @@ import type { ClothingItem } from '@/features/clothing/types'
 import type { OutfitWithItems } from '@/features/outfits/types'
 import { computeUsage, monthSpan, rangeStart } from './usage'
 
-const item = (id: string, created = '2026-01-01T00:00:00Z') => ({ id, name: id, created_at: created, last_worn_on: null }) as unknown as ClothingItem
+const item = (id: string, created = '2026-01-01T00:00:00Z') =>
+  ({ id, name: id, created_at: created, last_worn_on: null, category_id: id === 'jeans' ? 'bottoms' : id === 'shoes' ? 'footwear' : 'tops' }) as unknown as ClothingItem
 const outfit = (id: string, ids: string[], fav = false) =>
   ({ id, name: id, is_favourite: fav, outfit_items: ids.map((i, p) => ({ clothing_item_id: i, item_role: 'top', position: p })) }) as unknown as OutfitWithItems
 
@@ -25,6 +26,11 @@ describe('usage statistics', () => {
     expect(stats.daysLogged).toBe(3)
     expect(stats.piecesWorn).toBe(4)
     expect(stats.wardrobeShare).toBeCloseTo(4 / 5)
+    expect(stats.sectionWears).toEqual([
+      { categoryId: 'bottoms', wears: 3 },
+      { categoryId: 'footwear', wears: 3 },
+      { categoryId: 'tops', wears: 3 },
+    ])
   })
 
   it('ranks most worn and lists never-worn pieces owned for the whole range', () => {

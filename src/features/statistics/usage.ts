@@ -52,6 +52,8 @@ export interface UsageStats {
   combinations: Combination[]
   favourites: { outfit: OutfitWithItems; days: number }[]
   months: MonthBucket[]
+  /** Wears per wardrobe section (category id), most first. */
+  sectionWears: { categoryId: string; wears: number }[]
 }
 
 const keyOf = (ids: Iterable<string>) => [...ids].sort().join('+')
@@ -82,6 +84,12 @@ export function computeUsage(input: {
       if (!o) outfitDays.set(w.outfit_id, (o = new Set()))
       o.add(w.worn_on)
     }
+  }
+
+  const sectionWears = new Map<string, number>()
+  for (const w of wear) {
+    const section = byId.get(w.clothing_item_id)?.category_id
+    if (section) sectionWears.set(section, (sectionWears.get(section) ?? 0) + 1)
   }
 
   const worn: ItemCount[] = [...counts].flatMap(([id, count]) => (byId.has(id) ? [{ item: byId.get(id)!, count }] : []))
@@ -137,6 +145,7 @@ export function computeUsage(input: {
     combinations,
     favourites,
     months: months.slice(-12),
+    sectionWears: [...sectionWears].map(([categoryId, n]) => ({ categoryId, wears: n })).sort((a, b) => b.wears - a.wears || a.categoryId.localeCompare(b.categoryId)),
   }
 }
 
