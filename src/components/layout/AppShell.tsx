@@ -4,8 +4,12 @@ import { BottomNav } from './BottomNav'
 import { OfflineIndicator } from './OfflineIndicator'
 import { UpdatePrompt } from './UpdatePrompt'
 import { PageSkeleton } from './PageSkeleton'
+import { useCategories } from '@/features/clothing/hooks'
 
 export function AppShell() {
+  // Clothing types are needed on most screens: load them up front, so they're
+  // always in the copy kept for offline use.
+  useCategories()
   return (
     <div className="pl-safe pr-safe min-h-dvh">
       <OfflineIndicator />

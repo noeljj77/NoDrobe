@@ -4,7 +4,10 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 8 (Offline and data management): complete.** Next: **Phase 9 (Google sign-in, deployment, real-iPhone testing)**.
+**Phase 9 (Polish and deployment): in progress.** Phase 8 is complete.
+
+Phase 9 so far:
+- **Offline launch of the production build** tested (service worker + saved data, full reload with no connection). It found and fixed a real bug: a reload within a second of opening a screen could drop that screen's saved data (e.g. clothing types), leaving the Wardrobe on placeholders offline. Saves now also happen when the page is left, clothing types load at start, and an app opened offline pauses its requests instead of trying them.
 
 ## Completed
 
@@ -98,6 +101,7 @@ _Last updated: 2026-12-09_
 | Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
 | Hosted Supabase | ✅ linked; 7 migrations applied (wishlist_thumbnails added 2026-12-09: thumbnail column, update grant, purchase-date check; save_outfit added 2026-12-09: security invoker, callable by signed-in users only); verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
 | Real iPhone | ⏳ after first Vercel deploy |
+| `npm run test:pwa` (production build + service worker, iPhone 15 on WebKit) | ✅ opens with no connection after a full reload, shows the saved wardrobe, opens screens never visited (precached), queues a change and syncs it on reconnect |
 | `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 7 journeys. Offline: connection cut → favourite, wear and laundry queued → editing waits for a connection → unopened screen explained → changed on another device → reconnect syncs, conflict kept → keep this phone's. Backup: backup with photos → non-backup file refused → another account → preview → restore (photos re-uploaded, wear counts rebuilt) → same file again: nothing to add. Wishlist: add with photo → invalid link rejected → list with price and priority → edit price → mark bought → add to wardrobe with the wishlist photo → linked → wardrobe statistics → remove entry, piece stays. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. Discover: Today's outfit from Home → occasion → explanation → swap shoes only → save → wear → all bottoms in laundry explained → partial outfit. Calendar: plan tomorrow with event and occasion → duplicate blocked → Coming up on Home → list view → edit → log worn today → statistics → all to laundry → all washed → remove wear → remove plan. Phase 8: 6 consecutive full passes, including on a cold dev server. |
 | Manual offline and backup check (iPhone-size viewport, light and dark) | ✅ offline banner, queued favourite/laundry/wear synced on reconnect, conflict review and keep the other, wishlist draft restored after reload and Start over, backup .zip (16 photos) round trip, restore preview with a missing plan and a changed piece |
 | Manual wishlist and statistics check (iPhone-size viewport) | ✅ add with photo, list and Bought tab, detail, mark bought, move into the wardrobe with the wishlist photo, Wardrobe and Wearing statistics |
