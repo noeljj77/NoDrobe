@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
+import { clearOfflineData } from '@/services/offline/clear'
 import { getSupabase } from '@/services/supabase/client'
 
 export type AuthStatus = 'loading' | 'signed_in' | 'signed_out'
@@ -55,8 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isRecovery,
       clearRecovery: () => setIsRecovery(false),
       signOut: async () => {
+        const userId = session?.user.id
         const { error } = await getSupabase().auth.signOut()
         if (error) throw error
+        // This device shouldn't keep a signed-out user's wardrobe.
+        if (userId) await clearOfflineData(userId)
       },
     }),
     [status, session, isRecovery],

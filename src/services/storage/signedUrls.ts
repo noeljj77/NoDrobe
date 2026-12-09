@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { getSupabase } from '@/services/supabase/client'
+import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { cacheThumbnail, getCachedPhotoUrl, isThumbnailPath } from '@/services/offline/photoCache'
+import { useKeepPhotosOffline } from '@/services/offline/prefs'
 import { PHOTO_BUCKET } from './paths'
 
 /** Signed photo links last an hour; the app refreshes them after 50 minutes. */
@@ -47,14 +50,37 @@ export function getSignedUrl(path: string): Promise<string> {
   })
 }
 
-/** A short-lived URL for a private photo, or undefined while loading / when there is no photo. */
-export function useSignedUrl(path: string | null | undefined) {
+
+/**
+ * A displayable URL for a private photo, offline-aware:
+ * - a thumbnail kept on the device is used first (works offline);
+ * - online, thumbnails are downloaded once and kept (if the user allows it),
+ *   full-size photos are shown through a signed link and never stored;
+ * - offline with nothing stored, the result is null (show a placeholder or a fallback).
+ */
+export function usePhotoUrl(path: string | null | undefined) {
+  const online = useOnlineStatus()
+  const keep = useKeepPhotosOffline()
   return useQuery({
-    queryKey: ['signed-url', path],
-    queryFn: () => getSignedUrl(path!),
+    queryKey: ['photo', path, online, keep],
+    queryFn: async () => {
+      const local = await getCachedPhotoUrl(path!)
+      if (local) return local
+      if (!navigator.onLine) return null
+      const signed = await getSignedUrl(path!)
+      if (keep && isThumbnailPath(path!)) {
+        try {
+          return await cacheThumbnail(path!, signed)
+        } catch {
+          return signed
+        }
+      }
+      return signed
+    },
     enabled: !!path,
     staleTime: STALE_MS,
     gcTime: STALE_MS,
-    retry: 1,
+    retry: online ? 1 : 0,
+    networkMode: 'always',
   })
 }
