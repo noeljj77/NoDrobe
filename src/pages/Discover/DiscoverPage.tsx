@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Check, Compass, Heart, Plus, RefreshCw, Shirt, Sparkles } from 'lucide-react'
-import { Button, ButtonLink, Chip, ChipRow, EmptyState, PageHeader } from '@/components/common'
+import { Check, Compass, Heart, History, Plus, RefreshCw, Shirt, Sparkles } from 'lucide-react'
+import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconButton, PageHeader } from '@/components/common'
+import { HistorySheet } from '@/components/discover/HistorySheet'
 import { ColourPicker } from '@/components/wardrobe/ColourPicker'
 import { ExplanationSheet } from '@/components/discover/ExplanationSheet'
 import { SaveSuggestionSheet } from '@/components/discover/SaveSuggestionSheet'
@@ -11,27 +12,17 @@ import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { OCCASIONS, STYLES } from '@/features/clothing/options'
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useDiscoverData, useLinkRecommendation, useLogRecommendation, useMarkItemsWorn } from '@/features/discover/hooks'
+import { EMPTY_SESSION, SESSION_KEY, type DiscoverSession } from '@/features/discover/session'
 import { choiceFromParams, choiceToParams, DEFAULT_OPTIONS, MODES, toPreferences, type DiscoverChoice, type DiscoverOptions } from '@/features/discover/params'
 import { suggestOutfitName } from '@/features/outfits/builder'
 import { useMarkOutfitWorn, useOutfitQuickUpdate, useOutfits, useSaveOutfit } from '@/features/outfits/hooks'
 import { EMPTY_OUTFIT_FORM } from '@/features/outfits/schema'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useStoredState } from '@/hooks/useStoredState'
-import { comboKey, newSeed, recommend, replacePiece, type EngineInput, type Recommendation, type RecommendResult, type ReplaceTarget } from '@/services/recommendation'
+import { comboKey, newSeed, recommend, replacePiece, evaluate, type EngineInput, type RecommendResult, type ReplaceTarget } from '@/services/recommendation'
 import { HARMONIES } from '@/services/recommendation/colour'
 import { WEATHER_OPTIONS } from '@/services/recommendation/weather'
 
-interface Session {
-  rec: Recommendation | null
-  failure: { message: string; missing: string[] } | null
-  /** Keys shown since the page was opened; regenerate avoids them. */
-  shown: string[]
-  /** Item ids already offered per slot, so repeated swaps keep finding new pieces. */
-  skip: Partial<Record<ReplaceTarget, string[]>>
-  historyId: string | null
-  wornToday: boolean
-}
-const EMPTY_SESSION: Session = { rec: null, failure: null, shown: [], skip: {}, historyId: null, wornToday: false }
 
 const SWAPS: { target: ReplaceTarget; label: string }[] = [
   { target: 'top', label: 'Top' },
@@ -49,8 +40,9 @@ export function DiscoverPage() {
   const choice = useMemo(() => choiceFromParams(params), [params])
   const setChoice = (patch: Partial<DiscoverChoice>) => setParams(choiceToParams({ ...choice, ...patch }), { replace: true })
   const [options, setOptions] = useStoredState<DiscoverOptions>('local', 'nodrobe.discover.options', DEFAULT_OPTIONS)
-  const [session, setSession] = useStoredState<Session>('session', 'nodrobe.discover.session', EMPTY_SESSION)
+  const [session, setSession] = useStoredState<DiscoverSession>('session', SESSION_KEY, EMPTY_SESSION)
   const [explainOpen, setExplainOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [saveSheet, setSaveSheet] = useState<{ open: boolean; favourite: boolean; key: number }>({ open: false, favourite: false, key: 0 })
 
   const data = useDiscoverData()
@@ -77,7 +69,7 @@ export function DiscoverPage() {
     exclude,
   })
 
-  function show(result: RecommendResult, skip: Session['skip'] = {}) {
+  function show(result: RecommendResult, skip: DiscoverSession['skip'] = {}) {
     if (!result.ok) {
       setSession((s) => ({ ...s, failure: { message: result.message, missing: result.missing } }))
       return
@@ -153,7 +145,29 @@ export function DiscoverPage() {
 
   return (
     <>
-      <PageHeader title="Discover" subtitle="Outfit ideas made only from clothes you own." />
+      <PageHeader
+        title="Discover"
+        subtitle="Outfit ideas made only from clothes you own."
+        actions={
+          hasCore && (
+            <IconButton label="Recent suggestions" onClick={() => setHistoryOpen(true)}>
+              <History className="size-[22px]" strokeWidth={1.5} />
+            </IconButton>
+          )
+        }
+      />
+      <HistorySheet
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        candidates={data.candidates}
+        onPick={(row, pieces) => {
+          const picked = evaluate(pieces, input(newSeed()))
+          setHistoryOpen(false)
+          if (!picked) return void toast("These pieces don't go together any more.")
+          setSession((s) => ({ ...EMPTY_SESSION, rec: picked, shown: [...s.shown, picked.key].slice(-60), historyId: row.id }))
+          window.scrollTo({ top: 0 })
+        }}
+      />
       <div className="px-5 pb-10 lg:px-10">
         {!hasCore ? (
           <EmptyState

@@ -408,6 +408,15 @@ export function replacePiece(rec: Recommendation, target: ReplaceTarget, input: 
   return { ok: true, recommendation: explain(pick, input, rec.missing.filter((m) => m !== target)) }
 }
 
+/**
+ * Score and explain a fixed set of pieces (a remembered suggestion, today's
+ * outfit). Null if the combination is impossible.
+ */
+export function evaluate(pieces: readonly Candidate[], input: EngineInput): Recommendation | null {
+  const s = scoreOutfit(sortPieces([...pieces]), input)
+  return s ? explain(s, input, []) : null
+}
+
 /* ------------------------------------------------------------------ */
 /* Explanations                                                        */
 /* ------------------------------------------------------------------ */
