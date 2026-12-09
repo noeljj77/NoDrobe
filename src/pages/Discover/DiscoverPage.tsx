@@ -71,7 +71,7 @@ export function DiscoverPage() {
 
   function show(result: RecommendResult, skip: DiscoverSession['skip'] = {}) {
     if (!result.ok) {
-      setSession((s) => ({ ...s, failure: { message: result.message, missing: result.missing } }))
+      setSession((s) => ({ ...s, rec: null, failure: { message: result.message, missing: result.missing } }))
       return
     }
     const next = result.recommendation

@@ -21,7 +21,7 @@ services/       side-effect boundaries: Supabase client, image processing,
 ```
 
 - **features/** holds pure logic (for example `calendar/calendarGrid.ts`), with query and mutation hooks added in Phase 2+. Pages never call Supabase directly.
-- **services/recommendation** (Phase 5) is a framework-free module: inputs are wardrobe items, history and options (including a seed); output is scored, explained outfits. That makes it fully unit testable.
+- **services/recommendation** is a framework-free module: inputs are wardrobe items, history and options (including a seed); output is scored, explained outfits. That makes it fully unit testable.
 
 ## Key decisions
 
@@ -44,6 +44,11 @@ services/       side-effect boundaries: Supabase client, image processing,
 | **Outfits saved through one database function** | An outfit and its pieces are written by `save_outfit` in a single transaction, so a dropped connection can never leave an outfit with half its pieces. |
 | **Flexible outfit roles** | Pieces have roles (top, bottom, footwear, outerwear, accessory, full outfit, extra), but the builder never forces a structure: any piece can go in any slot, accessories and extras are unlimited, and a full-outfit piece (e.g. traditional wear) replaces top and bottom. |
 | **Search boxes keep their own text** | The list filters on what is typed immediately; the URL is updated after a short pause, only so Back restores the search. Writing every keystroke to the URL could drop characters when typing fast. |
+| **Rule-based recommendations, no AI service** | Discover uses `services/recommendation`: pure functions, no network, no paid API. Each clothing type has a dressiness level (1 athletic to 5 formal) and a warmth level; colours have harmony rules (neutrals, one accent, monochrome, analogous, complementary) and known clashes. Outfits are sampled slot by slot (weighted by fit with what is already chosen), impossible ones are rejected (formal shoes with shorts, a belt without belt loops, dressiness more than 2.5 apart), and the rest are scored. |
+| **Configurable scoring** | Score = weighted mean of occasion 25%, colour 25%, style 20%, category (pieces equally dressy) 15%, variety 15%, plus weather when chosen. Weights live in `DEFAULT_WEIGHTS` and can be overridden per call. The score breakdown is shown under "Why this outfit?". |
+| **Seeded randomness** | A small seeded generator (mulberry32) drives every random choice, so the same inputs and seed always give the same outfit. Tests rely on this; Today's outfit uses a seed derived from the date. |
+| **Avoiding repetition** | Every suggestion is logged in `recommendation_history`. Recently suggested and recently worn combinations, and pieces worn in the last few days or not washed since, score lower; regenerate never repeats a combination already shown in the session while others exist. "Ignore wear history" switches this off. |
+| **Weather without an API key** | Weather is chosen by hand. The engine only needs a condition, so a forecast can be plugged in later through the `WeatherSource` interface. |
 | **Background removal (planned)** | Optional and on-device: a segmentation model runs in the browser, so photos never go to a third-party API. The original photo is always kept. |
 
 ## Design system

@@ -294,3 +294,38 @@ describe('photo storage', () => {
     expect(res.error).not.toBeNull()
   })
 })
+
+describe('recommendation_history', () => {
+  const log = (user: TestUser, key: string, itemIds: string[]) =>
+    user.client.from('recommendation_history').insert({ combination_key: key, item_ids: itemIds, recommendation_mode: 'random', score: 81.5 }).select('id').single()
+
+  it('records a suggestion and links it to the outfit it was saved as', async () => {
+    const tee = await addItem(alice, 'Suggested tee', tops, tshirts)
+    const { data: row, error } = await log(alice, tee.id, [tee.id])
+    expect(error).toBeNull()
+    const { data: outfitId } = await alice.client.rpc('save_outfit', { p_outfit_id: null as unknown as string, p_name: 'From Discover', p_items: [{ item_id: tee.id, role: 'top' }] })
+    const { error: linkError } = await alice.client.from('recommendation_history').update({ saved_outfit_id: outfitId! }).eq('id', row!.id)
+    expect(linkError).toBeNull()
+    const { data } = await alice.client.from('recommendation_history').select('saved_outfit_id, score').eq('id', row!.id).single()
+    expect(data).toEqual({ saved_outfit_id: outfitId, score: 81.5 })
+  })
+
+  it("is private, can't be rewritten, and clearing only removes your own", async () => {
+    const tee = await addItem(alice, 'Private tee', tops, tshirts)
+    const { data: row } = await log(alice, `${tee.id}-private`, [tee.id])
+    const { data: seen } = await bob.client.from('recommendation_history').select('id').eq('id', row!.id)
+    expect(seen).toEqual([])
+
+    const { error: rewrite } = await alice.client.from('recommendation_history').update({ combination_key: 'tampered' }).eq('id', row!.id)
+    expect(rewrite).not.toBeNull()
+
+    const bobTee = await addItem(bob, 'Bob tee', tops, tshirts)
+    await log(bob, bobTee.id, [bobTee.id])
+    const { error: clearError } = await alice.client.from('recommendation_history').delete().not('id', 'is', null)
+    expect(clearError).toBeNull()
+    const { count: aliceLeft } = await alice.client.from('recommendation_history').select('*', { count: 'exact', head: true })
+    const { count: bobLeft } = await bob.client.from('recommendation_history').select('*', { count: 'exact', head: true })
+    expect(aliceLeft).toBe(0)
+    expect(bobLeft).toBe(1)
+  })
+})
