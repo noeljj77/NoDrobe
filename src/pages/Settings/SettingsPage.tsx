@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CloudCog, Info, LogOut, Smartphone, Tags, UserRound, WashingMachine } from 'lucide-react'
+import { Archive, CloudCog, Info, LogOut, Smartphone, Tags, UserRound, WashingMachine } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useProfile } from '@/features/profile/useProfile'
@@ -58,6 +58,7 @@ export function SettingsPage() {
         <LaundrySettings />
 
         <ListGroup title="Data">
+          <ListRowLink to="/settings/data" icon={<Archive />} label="Export & backup" description="Keep a copy of your wardrobe, or restore one" />
           <ListRowLink
             to="/settings/offline"
             icon={<CloudCog />}
