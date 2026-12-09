@@ -22,6 +22,7 @@ export function useOutfit(id: string) {
   return useQuery({
     queryKey: outfitKeys.detail(id),
     queryFn: () => getOutfit(id),
+    enabled: !!id,
     initialData: () => qc.getQueryData<OutfitWithItems[]>(outfitKeys.list())?.find((o) => o.id === id),
     initialDataUpdatedAt: () => qc.getQueryState(outfitKeys.list())?.dataUpdatedAt,
   })

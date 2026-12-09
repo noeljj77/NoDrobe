@@ -44,7 +44,10 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      onClose={(e) => {
+        // The close event fires asynchronously; ignore it if the sheet was reopened in the meantime.
+        if (!e.currentTarget.open) onClose()
+      }}
       onCancel={(e) => {
         e.preventDefault()
         onClose()
