@@ -2,7 +2,7 @@ import { getColour } from '@/services/colour/palette'
 import type { ClothingItem } from '@/features/clothing/types'
 import { labelFor, OCCASIONS } from '@/features/clothing/options'
 import { ROLE_BY_ID, roleOrder } from './roles'
-import type { OutfitItemRef, OutfitRole, Selection } from './types'
+import type { OutfitItemRef, OutfitRole, OutfitWithItems, Selection } from './types'
 
 export const MAX_OUTFIT_ITEMS = 20
 
@@ -66,4 +66,11 @@ export function suggestOutfitName(palette: readonly string[], occasion: string):
   if (colours.length === 0) return occasionLabel ? `${labelFor(OCCASIONS, occasion)} outfit` : ''
   const lead = colours.map((c, i) => (i === 0 ? c : c.toLowerCase())).join(' & ')
   return `${lead} ${occasionLabel || 'outfit'}`
+}
+
+/** Pieces of a saved outfit in top-to-toe order, skipping any no longer in the wardrobe. */
+export function outfitPieces(outfit: OutfitWithItems, items: ReadonlyMap<string, ClothingItem>): ClothingItem[] {
+  return orderSelection(selectionFromOutfit(outfit.outfit_items))
+    .map((s) => items.get(s.itemId))
+    .filter((i): i is ClothingItem => !!i)
 }

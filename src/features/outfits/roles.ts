@@ -5,6 +5,8 @@ import type { OutfitRole } from './types'
 export interface RoleInfo {
   role: OutfitRole
   label: string
+  /** Singular label for one piece, e.g. "Accessory". */
+  short: string
   /** "Choose a top" */
   prompt: string
   /** Only one piece in this role (picking another replaces it). */
@@ -15,13 +17,13 @@ export interface RoleInfo {
 
 /** Display and save order: how you'd lay an outfit out, top to toe, then extras. */
 export const ROLES: readonly RoleInfo[] = [
-  { role: 'outerwear', label: 'Outerwear', prompt: 'Add outerwear', single: true, section: 'outerwear' },
-  { role: 'top', label: 'Top', prompt: 'Choose a top', single: true, section: 'tops' },
-  { role: 'full_body', label: 'Full outfit', prompt: 'Choose a full outfit piece', single: true, section: 'traditional' },
-  { role: 'bottom', label: 'Bottom', prompt: 'Choose a bottom', single: true, section: 'bottoms' },
-  { role: 'footwear', label: 'Footwear', prompt: 'Choose footwear', single: true, section: 'footwear' },
-  { role: 'accessory', label: 'Accessories', prompt: 'Add an accessory', single: false, section: 'accessories' },
-  { role: 'other', label: 'Extra pieces', prompt: 'Add another piece', single: false, section: 'all' },
+  { role: 'outerwear', label: 'Outerwear', short: 'Outerwear', prompt: 'Add outerwear', single: true, section: 'outerwear' },
+  { role: 'top', label: 'Top', short: 'Top', prompt: 'Choose a top', single: true, section: 'tops' },
+  { role: 'full_body', label: 'Full outfit', short: 'Full outfit', prompt: 'Choose a full outfit piece', single: true, section: 'traditional' },
+  { role: 'bottom', label: 'Bottom', short: 'Bottom', prompt: 'Choose a bottom', single: true, section: 'bottoms' },
+  { role: 'footwear', label: 'Footwear', short: 'Footwear', prompt: 'Choose footwear', single: true, section: 'footwear' },
+  { role: 'accessory', label: 'Accessories', short: 'Accessory', prompt: 'Add an accessory', single: false, section: 'accessories' },
+  { role: 'other', label: 'Extra pieces', short: 'Extra', prompt: 'Add another piece', single: false, section: 'all' },
 ]
 
 export const ROLE_BY_ID = new Map(ROLES.map((r) => [r.role, r]))
