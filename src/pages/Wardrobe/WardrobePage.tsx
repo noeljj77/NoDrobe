@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Plus, Search, Shirt, SlidersHorizontal, X } from 'lucide-react'
 import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconLink, PageHeader, Skeleton } from '@/components/common'
@@ -9,6 +9,7 @@ import { applyWardrobeFilters, countActiveFilters, DEFAULT_FILTERS, facetValues,
 import { useCategories, useClothingItems } from '@/features/clothing/hooks'
 import { useWardrobeFilters } from '@/features/clothing/useWardrobeFilters'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useDraftQuery } from '@/hooks/useDraftQuery'
 import { cn } from '@/utils/cn'
 
 export function WardrobePage() {
@@ -17,11 +18,13 @@ export function WardrobePage() {
   const { data: items, isPending, isError, refetch } = useClothingItems()
   const { index: categories, isPending: categoriesPending } = useCategories()
   const [filters, setFilters] = useWardrobeFilters()
+  const commitQuery = useCallback((q: string) => setFilters({ q }), [setFilters])
+  const [q, setQ] = useDraftQuery(filters.q, commitQuery)
   const [sheetOpen, setSheetOpen] = useState(false)
 
   const all = useMemo(() => items ?? [], [items])
   const facets = useMemo(() => facetValues(all), [all])
-  const visible = useMemo(() => applyWardrobeFilters(all, filters, categories), [all, filters, categories])
+  const visible = useMemo(() => applyWardrobeFilters(all, { ...filters, q }, categories), [all, filters, q, categories])
   const refinements = countActiveFilters(filters)
   const sortLabel = SORT_OPTIONS.find((o) => o.value === filters.sort)?.label
   const loading = isPending || categoriesPending
@@ -50,18 +53,18 @@ export function WardrobePage() {
               <input
                 type="search"
                 aria-label="Search your wardrobe"
-                value={filters.q}
-                onChange={(e) => setFilters({ q: e.target.value })}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
                 placeholder="Search name, brand, colour…"
                 enterKeyHint="search"
                 autoComplete="off"
                 className="h-11 w-full rounded-full border border-line bg-surface pr-10 pl-10 text-[15px] outline-none placeholder:text-muted focus:border-ink [&::-webkit-search-cancel-button]:hidden"
               />
-              {filters.q && (
+              {q && (
                 <button
                   type="button"
                   aria-label="Clear search"
-                  onClick={() => setFilters({ q: '' })}
+                  onClick={() => setQ('')}
                   className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center text-muted"
                 >
                   <X className="size-4" />
@@ -126,10 +129,13 @@ export function WardrobePage() {
         ) : visible.length === 0 ? (
           <EmptyState
             className="mt-6"
-            title={filters.q ? `Nothing matches “${filters.q}”` : 'Nothing matches these filters'}
+            title={q ? `Nothing matches “${q}”` : 'Nothing matches these filters'}
             description="Try fewer filters or a different search."
             action={
-              <Button variant="secondary" onClick={() => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort })}>
+              <Button variant="secondary" onClick={() => {
+                setQ('')
+                setFilters({ ...DEFAULT_FILTERS, sort: filters.sort })
+              }}>
                 Clear search and filters
               </Button>
             }

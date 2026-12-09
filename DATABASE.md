@@ -8,6 +8,7 @@ Supabase Postgres 17. Schema, security and reference data are defined entirely b
 | `…100100_seed_categories.sql` | Built-in category tree (6 categories, 38 subcategories) |
 | `…100200_security.sql` | Privileges, Row Level Security policies, ownership helpers |
 | `…100300_wear_tracking.sql` | Derived wear statistics, `mark_items_worn` / `mark_outfit_worn` |
+| `20261209100000_save_outfit.sql` | `save_outfit`: create/update an outfit and its pieces in one transaction |
 | `…100400_storage.sql` | Private `wardrobe` photo bucket and its policies |
 
 Never edit an applied migration. Add a new one: `npx supabase migration new <name>`.
@@ -69,6 +70,7 @@ Photos in Storage are not removed by database cascades. The app deletes an item'
 - `wear_count` and `last_worn_on` are recomputed by a trigger whenever `wear_history` changes, so they can't drift. Clients have **no** `UPDATE` privilege on these columns.
 - `mark_items_worn(item_ids, worn_on, outfit_id?, set_status?)` records a wear in one transaction. It skips duplicates for that day, rejects future dates and other users' items, and changes laundry status only when asked. It returns the number of new history rows.
 - `mark_outfit_worn(outfit_id, worn_on, set_status?)` does the same for a saved outfit.
+- `save_outfit(outfit_id | null, name, items, …)` creates an outfit (id null) or updates one, and replaces its pieces, in **one transaction**, so an outfit is never left half-saved. `items` is a JSON list of `{item_id, role}`; order becomes `position`. It rejects empty outfits, more than 20 pieces, repeated pieces and anything not yours, and derives `colour_palette` from the pieces' main colours. It runs as the caller (`security invoker`), so all row-level security still applies.
 - A clothing item's `category_id` must be top-level and its `subcategory_id` must belong to it (trigger).
 - Text length, price ≥ 0, rating 1–5, URL scheme and array size limits are `CHECK` constraints.
 

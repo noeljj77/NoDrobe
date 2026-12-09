@@ -4,7 +4,7 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 3 (Digital wardrobe): complete.** Next: **Phase 4 (Outfit Studio)**.
+**Phase 4 (Outfit Studio): complete.** Next: **Phase 5 (Discover: outfit recommendations)**.
 
 ## Completed
 
@@ -39,30 +39,45 @@ _Last updated: 2026-12-09_
 - Prices are shown in rupees (₹, Indian digit grouping); a currency setting is planned for Phase 9.
 - Startup bundle trimmed by about 23 KB (gzipped) by removing Zod from the config check.
 
+### Phase 4: Outfit Studio
+- **Builder** (`/outfits/new`): fill the top, bottom and footwear slots in order (the next one is highlighted), add optional outerwear, any number of accessories, and any other piece for unusual combinations. A full-outfit piece (e.g. traditional wear) stands in for top and bottom. Nothing is mandatory except one piece.
+- **Preview**: a live collage of the real photos (up to 6) and the outfit's colour palette.
+- **Swap any piece** in place without rebuilding. The picker opens on the matching section but can show the whole wardrobe; pieces already in the outfit are ticked, items in the laundry are marked.
+- **Details**: name (suggested from colours and occasion, e.g. *Navy & white casual*), occasion, style, 1–5 star rating, favourite, free-form tags, notes.
+- **Outfits screen**: collage cards, search across outfits *and their pieces*, quick favourite and occasion chips, filter & sort sheet (newest, oldest, rating, A–Z; occasion, style, favourites). Filters live in the URL.
+- **Outfit detail**: *Wear this today* (logs every piece, sets them to Worn, warns if a piece is in the laundry), times worn and last worn, tap-to-rate, favourite, pieces linking to their items, tags, notes, created date.
+- **Duplicate** (with an *Edit copy* shortcut), **edit**, and **delete** (explains that planned calendar days keep their entry).
+- **Elsewhere**: *Create an outfit with this* on every item; Home's *Recently worn* shows outfits; *Create outfit* quick action opens the builder.
+- **Database**: `save_outfit` saves an outfit and its pieces in one transaction (see DATABASE.md).
+- **Fixes**: search boxes no longer drop characters when typing fast; bottom sheets no longer close themselves when reopened quickly.
+
 ## Testing status
 
 | Check | Result |
 |---|---|
 | `npm run typecheck` / `npm run lint` | ✅ pass |
-| `npm test` | ✅ 98 tests in 16 files (adds palette and colour matching, dominant colour, filters, search, sorting, URL state, item form schema, photo sizing, name suggestion, price formatting, type slugs, Home overview) |
-| `npm run test:db` (local Supabase) | ✅ 19 tests: profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
+| `npm test` | ✅ 111 tests in 17 files (adds outfit roles, builder rules, palette and name suggestion, outfit filters, sorting, URL state, outfit form and tags) |
+| `npm run test:db` (local Supabase) | ✅ 23 tests: save_outfit (create with palette, update replaces pieces, rejects empty/repeated/foreign items without leaving anything behind, can't touch another user's outfit), profile creation, built-in categories, custom categories private, cross-user read/update/delete blocked, inserts for others blocked, anon blocked, derived columns read-only, subcategory/category match, check constraints, foreign items in outfits blocked, wear history (counts, dedupe, undo recompute, laundry status optional, future dates, foreign items), calendar duplicate plans, storage folder isolation, private bucket, signed URLs, MIME restriction |
 | `npm run build` | ✅ |
 | Manual auth flow (local stack, iPhone-size viewport) | ✅ validation errors, create owner account → Home greets by name, sign out, wrong password message, sign in returns to previous screen, session survives reload, reset email (Mailpit) → new password → signed in |
 | Hosted Supabase | ✅ linked; 5 migrations applied; verified: 10 tables all with RLS, 37 table policies, 6 + 38 categories, private wardrobe bucket + 4 policies, RPCs, sign-up trigger; security advisor: no issues; anon REST access refused (401) |
 | Real iPhone | ⏳ after first Vercel deploy |
-| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ sign in → empty state → add with photo → crop → colour and name suggested → save → grid → search → no-results → detail → wore it today → edit → delete → photos removed from storage; stable over repeated runs |
+| `npm run test:e2e` (Playwright, iPhone 15 on WebKit, local stack) | ✅ 2 journeys. Wardrobe: sign in → add with photo → crop → colour and name suggested → search → wear → edit → delete → photos removed. Outfits: build slot by slot → name suggested → rate → save → wear (all pieces Worn) → duplicate → delete copy → swap the top → search by piece → delete. 12 consecutive passes |
+| Manual outfit check (iPhone-size viewport) | ✅ builder with real photos, fast slot filling, swap, tags, save, list, detail, wear, rate, duplicate, edit, delete, Home and item links |
 | Manual wardrobe check (iPhone-size viewport) | ✅ add, crop, grid, search, filter sheet, detail, wear logging, edit, delete, clothing types, Home stats |
 
 ## Known issues and limitations
 
 - HEIC photos open only where the browser can decode them (Safari on iPhone can; some desktop browsers can't, and show a friendly error).
-- "Today's outfit" on Home arrives with recommendations (Phase 5); "Recently worn" shows items until outfits exist (Phase 4/6).
+- "Today's outfit" on Home arrives with recommendations (Phase 5). "Recently worn" shows single pieces until an outfit has been worn.
+- Typing a search and opening a result within about 0.3 s may not keep that last search when you go Back.
 - The main bundle (React, router, Supabase) is about 184 KB gzipped; Vite's 500 KB warning refers to the uncompressed size.
 - Only the app shell works offline; data is online-only until Phase 8.
 - Supabase's built-in email sender is heavily rate-limited (see DEPLOYMENT.md → Email delivery).
 
 ## Pending (next up)
 
-1. Phase 4: Outfit Studio (build, save, edit, duplicate outfits from wardrobe items).
-2. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
-3. Phase 9: Sign in with Google (planned).
+1. **Apply the new `save_outfit` migration to the hosted Supabase project** (`npx supabase db push --remote`); until then, saving outfits fails on the hosted backend.
+2. Phase 5: Discover, the deterministic outfit recommendation engine, and "Today's outfit" on Home.
+3. After the first Vercel deploy: test on a real iPhone and set the Supabase Site URL and Redirect URLs to the Vercel address.
+4. Phase 9: Sign in with Google (planned).

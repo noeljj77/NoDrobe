@@ -41,6 +41,9 @@ services/       side-effect boundaries: Supabase client, image processing,
 | **Upload with real progress** | supabase-js has no progress callback, so uploads go to the Storage REST endpoint with XMLHttpRequest and the user's own access token. File names are unique per upload, so photos can be cached for a year without ever showing a stale image. |
 | **Batched signed URLs** | Every photo requested in the same tick is signed in one `createSignedUrls` call (a grid of 40 photos costs one request). Links last an hour and are refreshed after 50 minutes. |
 | **Wardrobe filtering on the client** | One personal wardrobe is at most a few hundred rows, so the list is fetched once and searched, filtered and sorted in memory: instant results, and it works the same once offline data arrives in Phase 8. Filter state lives in the URL, so Back from an item keeps your place. |
+| **Outfits saved through one database function** | An outfit and its pieces are written by `save_outfit` in a single transaction, so a dropped connection can never leave an outfit with half its pieces. |
+| **Flexible outfit roles** | Pieces have roles (top, bottom, footwear, outerwear, accessory, full outfit, extra), but the builder never forces a structure: any piece can go in any slot, accessories and extras are unlimited, and a full-outfit piece (e.g. traditional wear) replaces top and bottom. |
+| **Search boxes keep their own text** | The list filters on what is typed immediately; the URL is updated after a short pause, only so Back restores the search. Writing every keystroke to the URL could drop characters when typing fast. |
 | **Background removal (planned)** | Optional and on-device: a segmentation model runs in the browser, so photos never go to a third-party API. The original photo is always kept. |
 
 ## Design system

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { clothingKeys, useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
-import { countUpcomingPlans, deleteOutfit, getOutfit, getOutfitWearDates, listOutfits, markOutfitWorn, saveOutfit, updateOutfit } from './api'
+import { countUpcomingPlans, deleteOutfit, getOutfit, getOutfitWearDates, listOutfits, listRecentlyWornOutfitIds, markOutfitWorn, saveOutfit, updateOutfit } from './api'
 import type { OutfitWithItems } from './types'
 
 export const outfitKeys = {
@@ -12,6 +12,17 @@ export const outfitKeys = {
   detail: (id: string) => ['outfits', 'detail', id] as const,
   plans: (id: string) => ['outfits', 'plans', id] as const,
   wear: (id: string) => ['outfits', 'wear', id] as const,
+  recentlyWorn: () => ['outfits', 'recently-worn'] as const,
+}
+
+export function useRecentlyWornOutfits() {
+  const outfits = useOutfits()
+  const ids = useQuery({ queryKey: outfitKeys.recentlyWorn(), queryFn: () => listRecentlyWornOutfitIds() })
+  const list = useMemo(() => {
+    const byId = new Map((outfits.data ?? []).map((o) => [o.id, o]))
+    return (ids.data ?? []).map((id) => byId.get(id)).filter((o): o is OutfitWithItems => !!o)
+  }, [outfits.data, ids.data])
+  return { data: list, isPending: outfits.isPending || ids.isPending }
 }
 
 export function useOutfitWear(id: string) {
@@ -114,6 +125,7 @@ export function useMarkOutfitWorn() {
       // Wear counts, last-worn dates and laundry status changed on the pieces.
       void qc.invalidateQueries({ queryKey: clothingKeys.all })
       void qc.invalidateQueries({ queryKey: outfitKeys.wear(id) })
+      void qc.invalidateQueries({ queryKey: outfitKeys.recentlyWorn() })
     },
     onError: (error) => toast.error(error.message),
   })
