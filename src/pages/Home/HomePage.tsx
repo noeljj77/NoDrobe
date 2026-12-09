@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { BarChart3, Camera, Heart, Layers, Settings, Smartphone, Sparkles, SwatchBook } from 'lucide-react'
+import { BarChart3, Camera, Heart, Layers, Settings, Smartphone, Sparkles, SwatchBook, WashingMachine } from 'lucide-react'
 import { ButtonLink, EmptyState, IconLink, ListGroup, ListRowLink, SectionHeader, Skeleton } from '@/components/common'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { useClothingItems } from '@/features/clothing/hooks'
@@ -13,6 +13,7 @@ import type { OutfitWithItems } from '@/features/outfits/types'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { TodayCard } from '@/components/discover/TodayCard'
 import { ComingUp } from '@/components/calendar/ComingUp'
+import { LaundryReminderBanner } from '@/components/laundry/LaundryReminderBanner'
 import { useProfile } from '@/features/profile/useProfile'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatLongDate, getGreeting } from '@/utils/greeting'
@@ -65,6 +66,7 @@ export function HomePage() {
         </section>
       ) : (
         <>
+          <LaundryReminderBanner />
           <TodayCard />
           <ComingUp />
 
@@ -108,6 +110,7 @@ export function HomePage() {
 
       <ListGroup title="More">
         <ListRowLink to="/statistics" icon={<BarChart3 />} label="Statistics" description="What you wear and what you don't" />
+          <ListRowLink to="/laundry" icon={<WashingMachine />} label="Laundry" description={overview.inLaundry ? `${overview.inLaundry} in the laundry` : 'Worn pieces and washing'} />
         {!installed && (
           <ListRowLink to="/install" icon={<Smartphone />} label="Install on iPhone" description="Add NoDrobe to your Home Screen" />
         )}

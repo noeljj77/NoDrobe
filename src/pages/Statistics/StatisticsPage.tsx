@@ -1,19 +1,206 @@
+import { useMemo, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { BarChart3 } from 'lucide-react'
-import { EmptyState, PageHeader } from '@/components/common'
+import { EmptyState, PageHeader, SegmentedControl, Skeleton } from '@/components/common'
+import { OutfitCollage } from '@/components/outfits/OutfitCollage'
+import { MonthlyBars } from '@/components/statistics/MonthlyBars'
+import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
+import { toDateKey } from '@/features/calendar/calendarGrid'
+import { useWearBetween } from '@/features/calendar/hooks'
+import type { ClothingItem } from '@/features/clothing/types'
+import { outfitPieces } from '@/features/outfits/builder'
+import { useItemMap, useOutfits } from '@/features/outfits/hooks'
+import { computeUsage, USAGE_RANGES, type UsageRange } from '@/features/statistics/usage'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 export function StatisticsPage() {
   useDocumentTitle('Statistics')
+  const today = toDateKey(new Date())
+  const [params, setParams] = useSearchParams()
+  const range: UsageRange = USAGE_RANGES.some((r) => r.value === params.get('range')) ? (params.get('range') as UsageRange) : '90d'
+  const { data: itemsList, map: items, isPending: itemsPending } = useItemMap()
+  const outfits = useOutfits()
+  // All wear history: one row per piece per day, small enough to compute on the phone.
+  const wear = useWearBetween('1900-01-01', today)
+
+  const stats = useMemo(
+    () => (itemsList && wear.data ? computeUsage({ items: itemsList, outfits: outfits.data ?? [], wear: wear.data, range, today }) : null),
+    [itemsList, outfits.data, wear.data, range, today],
+  )
+
+  const header = <PageHeader title="Statistics" back="/" subtitle="What you wear, and what you don't. Counted from your wear history." />
+
+  if (itemsPending || wear.isPending) {
+    return (
+      <>
+        {header}
+        <div className="space-y-4 px-5 lg:px-10">
+          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-48 rounded-2xl" />
+        </div>
+      </>
+    )
+  }
+  if (wear.error) {
+    return (
+      <>
+        {header}
+        <p role="alert" className="px-5 text-[15px] text-muted lg:px-10">{wear.error.message}</p>
+      </>
+    )
+  }
+  if (!stats || (wear.data ?? []).length === 0) {
+    return (
+      <>
+        {header}
+        <div className="px-5 lg:px-10">
+          <EmptyState
+            icon={<BarChart3 />}
+            title="No statistics yet"
+            description="Log what you wear (Wore it today on a piece or an outfit, or from the calendar). Your most and least worn pieces and habits appear here."
+          />
+        </div>
+      </>
+    )
+  }
+
+  const total = itemsList?.length ?? 0
   return (
     <>
-      <PageHeader title="Statistics" back="/" />
-      <div className="px-5 lg:px-10">
-        <EmptyState
-          icon={<BarChart3 />}
-          title="No statistics yet"
-          description="As you add clothes and log what you wear, this shows your most and least worn pieces, wardrobe value and habits over time."
-        />
+      {header}
+      <div className="px-5 pb-12 md:max-w-2xl lg:px-10">
+        <div className="mb-6">
+          <SegmentedControl
+            label="Period"
+            value={range}
+            options={USAGE_RANGES.map((r) => ({ value: r.value, label: r.label }))}
+            onChange={(v) => setParams(v === '90d' ? {} : { range: v }, { replace: true })}
+          />
+        </div>
+
+        <dl className="mb-10 grid grid-cols-2 gap-3">
+          <Tile label="Days logged" value={stats.daysLogged} note={`${stats.wearsPerWeek} per week`} />
+          <Tile label="Pieces worn" value={`${stats.piecesWorn}`} note={`${Math.round(stats.wardrobeShare * 100)}% of ${total} pieces`} />
+          <Tile label="Times pieces were worn" value={stats.wears} />
+          <Tile label="Never worn" value={stats.neverWorn.length} note={range === 'all' ? 'since added' : 'in this period'} />
+        </dl>
+
+        {stats.months.length > 1 && (
+          <Section title="Days logged per month">
+            <MonthlyBars months={stats.months} />
+          </Section>
+        )}
+
+        <Section title="Most worn">
+          <ItemList rows={stats.mostWorn.map((x) => ({ item: x.item, trailing: `${x.count}×` }))} empty="Nothing worn in this period." />
+        </Section>
+
+        {stats.leastWorn.length > 0 && (
+          <Section title="Least worn" hint="Worn, but rarely">
+            <ItemList rows={stats.leastWorn.map((x) => ({ item: x.item, trailing: `${x.count}×` }))} />
+          </Section>
+        )}
+
+        <Section title="Never worn" hint={range === 'all' ? undefined : 'Owned for the whole period'}>
+          <ItemList
+            rows={stats.neverWorn.slice(0, 8).map((item) => ({ item, trailing: `added ${formatDistanceToNowStrict(parseISO(item.created_at))} ago` }))}
+            empty="Everything you own was worn in this period."
+          />
+          {stats.neverWorn.length > 8 && <p className="mt-2 text-[13px] text-muted">and {stats.neverWorn.length - 8} more</p>}
+          {stats.neverWorn.length > 0 && (
+            <Link to="/discover" className="mt-3 inline-block text-sm underline underline-offset-4">
+              Get outfit ideas
+            </Link>
+          )}
+        </Section>
+
+        <Section title="Most worn combinations" hint="Pieces worn together on more than one day">
+          {stats.combinations.length === 0 ? (
+            <p className="text-[15px] text-muted">Wear the same combination twice to see it here.</p>
+          ) : (
+            <ul className="divide-y divide-line border-y border-line">
+              {stats.combinations.map((c) => {
+                const pieces = c.itemIds.map((id) => items.get(id)).filter((i): i is ClothingItem => !!i)
+                const body = (
+                  <>
+                    <OutfitCollage pieces={pieces} label="" className="size-12 shrink-0 rounded-lg" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px]">{c.outfit?.name ?? pieces.map((p) => p.name).join(' + ')}</span>
+                      {c.outfit && <span className="block truncate text-[12px] text-muted">{pieces.map((p) => p.name).join(' + ')}</span>}
+                    </span>
+                    <span className="shrink-0 text-[15px] tabular-nums">{c.count}×</span>
+                  </>
+                )
+                return (
+                  <li key={c.itemIds.join('+')}>
+                    {c.outfit ? (
+                      <Link to={`/outfits/${c.outfit.id}`} className="flex items-center gap-3 py-2 active:bg-well">{body}</Link>
+                    ) : (
+                      <div className="flex items-center gap-3 py-2">{body}</div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Section>
+
+        <Section title="Favourite outfits">
+          {stats.favourites.length === 0 ? (
+            <p className="text-[15px] text-muted">Tap the heart on an outfit to see how often you wear your favourites.</p>
+          ) : (
+            <ul className="divide-y divide-line border-y border-line">
+              {stats.favourites.map(({ outfit, days }) => (
+                <li key={outfit.id}>
+                  <Link to={`/outfits/${outfit.id}`} className="flex items-center gap-3 py-2 active:bg-well">
+                    <OutfitCollage pieces={outfitPieces(outfit, items)} label="" className="size-12 shrink-0 rounded-lg" />
+                    <span className="min-w-0 flex-1 truncate text-[15px]">{outfit.name}</span>
+                    <span className="shrink-0 text-[13px] text-muted">{days ? `worn ${days} ${days === 1 ? 'day' : 'days'}` : 'not worn'}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
       </div>
     </>
+  )
+}
+
+function Tile({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-4">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="mt-1 font-display text-[2rem] leading-none tracking-[-0.02em] tabular-nums">{value}</dd>
+      {note && <dd className="mt-1.5 text-[12px] text-muted">{note}</dd>}
+    </div>
+  )
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="mb-10">
+      <h2 className="font-display text-[1.375rem] leading-tight tracking-[-0.01em]">{title}</h2>
+      {hint && <p className="mt-0.5 text-[13px] text-muted">{hint}</p>}
+      <div className="mt-3">{children}</div>
+    </section>
+  )
+}
+
+function ItemList({ rows, empty }: { rows: { item: ClothingItem; trailing: string }[]; empty?: string }) {
+  if (rows.length === 0) return <p className="text-[15px] text-muted">{empty}</p>
+  return (
+    <ul className="divide-y divide-line border-y border-line">
+      {rows.map(({ item, trailing }) => (
+        <li key={item.id}>
+          <Link to={`/wardrobe/${item.id}`} className="flex items-center gap-3 py-2 active:bg-well">
+            <ItemPhoto path={item.thumbnail_path} alt="" className="aspect-[4/5] w-10 shrink-0 rounded-md" />
+            <span className="min-w-0 flex-1 truncate text-[15px]">{item.name}</span>
+            <span className="shrink-0 text-[13px] text-muted tabular-nums">{trailing}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
