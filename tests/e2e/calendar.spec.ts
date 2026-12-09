@@ -81,7 +81,7 @@ test('plan, block duplicates, wear, statistics, laundry and history', async ({ p
   // Statistics count it
   await page.goto('/statistics?tab=wearing')
   await expect(page.locator('dl').first()).toContainText('Days logged1')
-  await expect(page.locator('section', { hasText: 'Most worn' }).first()).toContainText('Linen shirt')
+  await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Most worn', exact: true }) })).toContainText('Linen shirt')
 
   // Laundry: worn → laundry → washed
   await page.goto('/laundry')
