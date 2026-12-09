@@ -9,6 +9,8 @@ _Last updated: 2026-12-09_
 Phase 9 so far:
 - **Offline launch of the production build** tested (service worker + saved data, full reload with no connection). It found and fixed a real bug: a reload within a second of opening a screen could drop that screen's saved data (e.g. clothing types), leaving the Wardrobe on placeholders offline. Saves now also happen when the page is left, clothing types load at start, and an app opened offline pauses its requests instead of trying them.
 - **Sign in with Google: ready, waiting on your Google Cloud keys.** "Continue with Google" (Supabase OAuth) appears once `VITE_GOOGLE_SIGN_IN=true`; it signs in the existing owner account by email, and any other Google account gets a clear message. Setup steps: DEPLOYMENT.md → Sign in with Google.
+- **Vercel config fixed**: `vercel.json` wasn't valid JSON (an unescaped `.` in the rewrite), so Vercel would have refused it on the first deploy. Fixed and checked (app paths go to `index.html`, files are served as files); built assets now get a one-year immutable cache.
+- **Performance**: first load is about 201 KB gzipped of JavaScript (React, router, Supabase, TanStack Query), then everything comes from the service worker. Screens, backup (zip) and charts load on demand. Possible later saving of about 25–30 KB: Supabase's realtime client is bundled but unused; dropping it means assembling the client from its parts, so it's left for now.
 
 ## Completed
 
@@ -117,7 +119,7 @@ Phase 9 so far:
 - "Recently worn" on Home shows single pieces until an outfit has been worn.
 - Discover's options (accessories, partial outfits, ignore history) are remembered on the device only; scoring weights are set in code, not in Settings.
 - Typing a search and opening a result within about 0.3 s may not keep that last search when you go Back.
-- The main bundle (React, router, Supabase) is about 184 KB gzipped; Vite's 500 KB warning refers to the uncompressed size.
+- The main bundle (React, router, Supabase) is about 201 KB gzipped; Vite's 500 KB warning refers to the uncompressed size. Supabase's unused realtime client is part of it.
 - Offline, only quick changes are queued; adding or editing needs a connection (drafts are kept). Discover suggestions need fresh data.
 - In the dev server (no service worker) a screen never opened before can't load offline; the production build precaches every screen.
 - A backup without photos restored into another account has no pictures.
