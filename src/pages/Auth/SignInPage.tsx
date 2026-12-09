@@ -77,9 +77,6 @@ export function SignInPage() {
       </form>
 
       <footer className="mt-auto flex flex-col items-center gap-1 pt-10 pb-6 text-sm text-muted">
-        <Link to="/create-account" className="py-1.5 underline-offset-4 active:text-text">
-          Setting up NoDrobe? Create the owner account
-        </Link>
         <Link to="/install" className="py-1.5 underline-offset-4 active:text-text">
           Install on iPhone
         </Link>

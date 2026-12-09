@@ -38,7 +38,7 @@ This creates all tables, RLS policies, the built-in categories and the private `
 - **Password**: minimum length 8 (the app enforces 8 too).
 
 ### Restrict account creation (do this after creating your owner account)
-1. Open the deployed app → **Setting up NoDrobe? Create the owner account** → create your account (and confirm the email if confirmation is on).
+1. Open the deployed app at **/create-account** (e.g. `https://no-drobe.vercel.app/create-account`; it isn't linked from the sign-in screen) → create your account (and confirm the email if confirmation is on).
 2. Dashboard → **Authentication → Sign In / Providers** → turn off **Allow new users to sign up**.
 3. From then on, sign-up attempts fail with "New accounts are turned off". Sign-in and password reset keep working. To add someone later, use Dashboard → Authentication → Users → **Invite user**.
 
