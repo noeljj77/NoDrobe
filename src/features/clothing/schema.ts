@@ -1,3 +1,4 @@
+import { toDateKey } from '@/features/calendar/calendarGrid'
 import { z } from 'zod'
 import { PALETTE } from '@/services/colour/palette'
 import type { LaundryStatus } from './options'
@@ -29,7 +30,7 @@ export const itemFormSchema = z.object({
   purchase_date: z
     .string()
     .refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Enter a valid date')
-    .refine((v) => v === '' || v <= new Date().toISOString().slice(0, 10), "Purchase date can't be in the future"),
+    .refine((v) => v === '' || v <= toDateKey(new Date()), "Purchase date can't be in the future"),
   seasons: z.array(z.string()).max(8),
   occasions: z.array(z.string()).max(12),
   style_tags: z.array(z.string()).max(12),

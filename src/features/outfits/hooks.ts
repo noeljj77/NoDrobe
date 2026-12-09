@@ -121,11 +121,12 @@ export function useMarkOutfitWorn() {
   return useMutation({
     mutationFn: ({ id, wornOn }: { id: string; wornOn: string }) => markOutfitWorn(id, wornOn),
     onSuccess: (created, { id }) => {
-      toast.success(created > 0 ? 'Logged as worn today' : 'Already logged for today')
+      toast.success(created > 0 ? 'Logged as worn' : 'Already logged for that day')
       // Wear counts, last-worn dates and laundry status changed on the pieces.
       void qc.invalidateQueries({ queryKey: clothingKeys.all })
       void qc.invalidateQueries({ queryKey: outfitKeys.wear(id) })
       void qc.invalidateQueries({ queryKey: outfitKeys.recentlyWorn() })
+      void qc.invalidateQueries({ queryKey: ['calendar'] })
     },
     onError: (error) => toast.error(error.message),
   })

@@ -1,3 +1,4 @@
+import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -216,7 +217,7 @@ export function ItemForm({
                   {...register('purchase_price')}
                 />
               </div>
-              <TextField label="Bought on" type="date" max={new Date().toISOString().slice(0, 10)} error={errors.purchase_date?.message} {...register('purchase_date')} />
+              <TextField label="Bought on" type="date" max={toDateKey(new Date())} error={errors.purchase_date?.message} {...register('purchase_date')} />
             </div>
 
             <Controller
