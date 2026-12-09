@@ -53,6 +53,7 @@ export const router = createBrowserRouter([
               { path: 'wardrobe', lazy: () => import('@/pages/Wardrobe/WardrobePage').then((m) => ({ Component: m.WardrobePage })) },
               { path: 'wardrobe/:id', lazy: () => import('@/pages/Wardrobe/ItemDetailPage').then((m) => ({ Component: m.ItemDetailPage })) },
               { path: 'outfits', lazy: () => import('@/pages/OutfitStudio/OutfitsPage').then((m) => ({ Component: m.OutfitsPage })) },
+              { path: 'outfits/:id', lazy: () => import('@/pages/OutfitStudio/OutfitDetailPage').then((m) => ({ Component: m.OutfitDetailPage })) },
               { path: 'discover', lazy: () => import('@/pages/Discover/DiscoverPage').then((m) => ({ Component: m.DiscoverPage })) },
               { path: 'calendar', lazy: () => import('@/pages/Calendar/CalendarPage').then((m) => ({ Component: m.CalendarPage })) },
               { path: 'wishlist', lazy: () => import('@/pages/Wishlist/WishlistPage').then((m) => ({ Component: m.WishlistPage })) },

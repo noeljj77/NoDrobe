@@ -183,7 +183,7 @@ function Builder({ outfitId, initialSelection, initialValues, items, itemMap, ca
                 // A full-body piece (e.g. a saree or jumpsuit) stands in for top and bottom.
                 if (!current && fullBody.length && (info.role === 'top' || info.role === 'bottom')) return null
                 return current ? (
-                  <PieceRow key={info.role} label={info.label} item={itemMap.get(current.itemId)!} onChange={() => openSlot(info, current.itemId)} onRemove={() => update(removeItem(selection, current.itemId))} />
+                  <PieceRow key={info.role} label={info.short} item={itemMap.get(current.itemId)!} onChange={() => openSlot(info, current.itemId)} onRemove={() => update(removeItem(selection, current.itemId))} />
                 ) : (
                   <EmptySlot key={info.role} label={info.prompt} optional={info.role === 'outerwear'} highlighted={suggested === info.role} onClick={() => openSlot(info)} />
                 )
@@ -195,7 +195,7 @@ function Builder({ outfitId, initialSelection, initialValues, items, itemMap, ca
                 multi(role).map((s) => (
                   <PieceRow
                     key={s.itemId}
-                    label={role === 'accessory' ? 'Accessory' : 'Extra'}
+                    label={ROLE_BY_ID.get(role)!.short}
                     item={itemMap.get(s.itemId)!}
                     onChange={() => openSlot(ROLE_BY_ID.get(role)!, s.itemId)}
                     onRemove={() => update(removeItem(selection, s.itemId))}

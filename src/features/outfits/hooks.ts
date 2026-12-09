@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { clothingKeys, useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
-import { countUpcomingPlans, deleteOutfit, getOutfit, listOutfits, markOutfitWorn, saveOutfit, updateOutfit } from './api'
+import { countUpcomingPlans, deleteOutfit, getOutfit, getOutfitWearDates, listOutfits, markOutfitWorn, saveOutfit, updateOutfit } from './api'
 import type { OutfitWithItems } from './types'
 
 export const outfitKeys = {
@@ -11,6 +11,11 @@ export const outfitKeys = {
   list: () => ['outfits', 'list'] as const,
   detail: (id: string) => ['outfits', 'detail', id] as const,
   plans: (id: string) => ['outfits', 'plans', id] as const,
+  wear: (id: string) => ['outfits', 'wear', id] as const,
+}
+
+export function useOutfitWear(id: string) {
+  return useQuery({ queryKey: outfitKeys.wear(id), queryFn: () => getOutfitWearDates(id) })
 }
 
 export function useOutfits() {
@@ -104,10 +109,11 @@ export function useMarkOutfitWorn() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, wornOn }: { id: string; wornOn: string }) => markOutfitWorn(id, wornOn),
-    onSuccess: (created) => {
+    onSuccess: (created, { id }) => {
       toast.success(created > 0 ? 'Logged as worn today' : 'Already logged for today')
       // Wear counts, last-worn dates and laundry status changed on the pieces.
       void qc.invalidateQueries({ queryKey: clothingKeys.all })
+      void qc.invalidateQueries({ queryKey: outfitKeys.wear(id) })
     },
     onError: (error) => toast.error(error.message),
   })

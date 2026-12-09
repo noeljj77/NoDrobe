@@ -70,3 +70,15 @@ export async function markOutfitWorn(id: string, wornOn: string): Promise<number
   fail(error, "Couldn't log this outfit")
   return data ?? 0
 }
+
+/** Distinct dates an outfit was worn, newest first. */
+export async function getOutfitWearDates(outfitId: string): Promise<string[]> {
+  const { data, error } = await getSupabase()
+    .from('wear_history')
+    .select('worn_on')
+    .eq('outfit_id', outfitId)
+    .order('worn_on', { ascending: false })
+    .limit(1000)
+  fail(error, "Couldn't load wear history")
+  return [...new Set((data ?? []).map((r) => r.worn_on))]
+}
