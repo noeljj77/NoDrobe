@@ -15,5 +15,21 @@ export function photoPaths(userId: string, folder: 'items' | 'wishlist', id: str
   }
 }
 
-export const itemPhotoPaths = (userId: string, itemId: string, fullType: string, thumbType: string) =>
-  photoPaths(userId, 'items', itemId, fullType, thumbType)
+/**
+ * A clothing photo's files under `{userId}/items/{itemId}/`: the detail image, its
+ * thumbnail and, for a cut-out, the uncut original. The back photo's names say "back".
+ */
+export function itemPhotoPaths(
+  userId: string,
+  itemId: string,
+  types: { full: string; thumb: string; original?: string },
+  side: 'front' | 'back' = 'front',
+) {
+  const version = crypto.randomUUID().slice(0, 8)
+  const base = `${userId}/items/${itemId}/${version}${side === 'back' ? '-back' : ''}`
+  return {
+    full: `${base}.${extensionFor(types.full)}`,
+    thumb: `${base}-thumb.${extensionFor(types.thumb)}`,
+    original: types.original ? `${base}-original.${extensionFor(types.original)}` : null,
+  }
+}

@@ -29,7 +29,8 @@ function item(over: Partial<ClothingItem>): ClothingItem {
   n += 1
   return {
     id: `item-${n}`, user_id: 'u', name: `Item ${n}`, category_id: 'tops', subcategory_id: null,
-    image_path: null, thumbnail_path: null, primary_colour: null, secondary_colour: null, brand: null,
+    image_path: null, thumbnail_path: null, back_image_path: null, back_thumbnail_path: null,
+    original_image_path: null, back_original_image_path: null, primary_colour: null, secondary_colour: null, brand: null,
     size: null, material: null, pattern: null, purchase_price: null, purchase_date: null,
     seasons: [], occasions: [], style_tags: [], description: null, notes: null,
     laundry_status: 'clean', is_favourite: false, wear_count: 0, last_worn_on: null,
