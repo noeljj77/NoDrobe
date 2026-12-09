@@ -49,3 +49,19 @@ describe('describeAuthError', () => {
     expect(describeAuthError(new Error('Something specific'))).toBe('Something specific')
   })
 })
+
+describe('Google sign-in errors', async () => {
+  const { readOAuthError } = await import('./google')
+  it('is quiet when there is no error', () => {
+    expect(readOAuthError('#access_token=abc', '')).toBeNull()
+    expect(readOAuthError('', '')).toBeNull()
+  })
+  it('explains a Google account that is not the owner', () => {
+    expect(readOAuthError('#error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed+for+this+instance', '')).toMatch(/isn't linked to NoDrobe/)
+    expect(readOAuthError('', '?error=server_error&error_description=Signups%20not%20allowed%20for%20this%20instance')).toMatch(/isn't linked/)
+  })
+  it('handles a cancelled sign-in and other errors', () => {
+    expect(readOAuthError('#error=access_denied', '')).toBe('Google sign-in was cancelled.')
+    expect(readOAuthError('#error=server_error&error_description=Too+many+requests', '')).toMatch(/Too many attempts/)
+  })
+})

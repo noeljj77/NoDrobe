@@ -39,6 +39,21 @@ This creates all tables, RLS policies, the built-in categories and the private `
 2. Dashboard → **Authentication → Sign In / Providers** → turn off **Allow new users to sign up**.
 3. From then on, sign-up attempts fail with "New accounts are turned off". Sign-in and password reset keep working. To add someone later, use Dashboard → Authentication → Users → **Invite user**.
 
+### Sign in with Google (optional)
+Google signs in your **existing** owner account (Supabase links it by the same email). With sign-ups turned off, any other Google account is refused with a clear message.
+
+1. **Google Cloud Console** (console.cloud.google.com) → create or pick a project → **APIs & Services → OAuth consent screen**: External, app name NoDrobe, your email as support and developer contact. Add yourself as a test user (or publish it; only basic profile and email scopes are used).
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID** → type **Web application**.
+   - Authorised JavaScript origins: your Vercel URL (e.g. `https://nodrobe.vercel.app`).
+   - Authorised redirect URIs: `https://<project-ref>.supabase.co/auth/v1/callback` (shown in Supabase on the Google provider page).
+   - Copy the **Client ID** and **Client secret**.
+3. **Supabase Dashboard → Authentication → Sign In / Providers → Google**: enable, paste the Client ID and secret, save.
+4. Make sure **URL Configuration** has the Vercel URL as Site URL and `https://<your-app>/**` in Redirect URLs (the app returns to its start page after Google).
+5. **Vercel → Project → Settings → Environment Variables**: add `VITE_GOOGLE_SIGN_IN` = `true`, then redeploy. "Continue with Google" appears on the sign-in screen.
+6. Test: sign out, Continue with Google, choose the Google account with the owner's email. You should land on Home, signed in. In Supabase → Users, your user now lists two providers (email and google).
+
+The button stays hidden until step 5, so a half-finished setup never shows a button that doesn't work. The client secret lives only in Supabase, never in the app.
+
 ### Email delivery
 Supabase's built-in email sender is rate-limited (a few emails per hour) and meant for testing. That's enough for one owner. For reliability, add custom SMTP (Authentication → Emails → SMTP), for example a free Resend or Brevo account.
 
