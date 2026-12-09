@@ -4,6 +4,8 @@ NoDrobe is a static single-page app on **Vercel**, with **Supabase** as the host
 
 ## 1. Vercel (frontend)
 
+Live at **https://no-drobe.vercel.app**. Use that address everywhere (Supabase URLs, Google origin, iPhone); the per-deployment `*-no-l.vercel.app` links are behind Vercel's login.
+
 1. Push the repository to GitHub (`noeljj77/NoDrobe`).
 2. In Vercel: **Add New → Project → Import** the repository.
 3. Framework preset: **Vite**. Build command `npm run build`, output directory `dist` (both auto-detected).
