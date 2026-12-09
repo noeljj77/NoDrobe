@@ -36,7 +36,7 @@ auth.users ─1:1─ profiles
 |---|---|---|
 | `profiles` | Display name per user | Created by trigger when a user signs up (`display_name` from sign-up metadata) |
 | `clothing_categories` | Category → subcategory tree | `user_id IS NULL` = built-in, readable by all; users can add their own. Max two levels (trigger). Unique slug per (user, parent) |
-| `clothing_items` | The wardrobe | `seasons`, `occasions`, `style_tags` are `text[]` (GIN indexed). `laundry_status` enum: `clean`, `worn`, `in_laundry`. `wear_count`, `last_worn_on` are **derived** (see below) |
+| `clothing_items` | The wardrobe | `seasons`, `occasions`, `style_tags` are `text[]` (GIN indexed). `laundry_status` enum: `clean`, `worn`, `in_laundry`. `wear_count`, `last_worn_on` are **derived** (see below). Photos (all optional text paths, at most 300 characters, under `{user_id}/items/{id}/`): front `image_path` + `thumbnail_path`, optional back `back_image_path` + `back_thumbnail_path`, and, when the background was removed on the phone, the uncut `original_image_path` / `back_original_image_path` |
 | `outfits` | Saved outfits | `rating` 1–5, `tags` and `colour_palette` arrays, `source`: `manual` or `generated` |
 | `outfit_items` | Items in an outfit + role | Roles: `top`, `bottom`, `footwear`, `outerwear`, `accessory`, `full_body`, `other`. Multiple items may share a role (layering, several accessories). An item appears once per outfit |
 | `outfit_calendar` | Planned outfits per date | Same outfit can't be planned twice on one day. Plans survive outfit deletion (`outfit_id` set null) |
@@ -50,7 +50,7 @@ auth.users ─1:1─ profiles
 - `season` → `seasons text[]` (a piece can suit several seasons).
 - `last_worn_at timestamptz` → `last_worn_on date`, and `wear_history.worn_at` → `worn_on date`. Wearing is a calendar-day event; dates avoid timezone bugs around midnight.
 - `wishlist` → `wishlist_items`, with `category_id` (FK) instead of free text, plus `colour`, `purchased_at`, `converted_item_id`.
-- Added `thumbnail_path` (fast grids), `outfits.tags`, `outfits.colour_palette`, `outfits.source`, `outfit_items.position`, `recommendation_history.item_ids` and `score`.
+- Added `thumbnail_path` (fast grids), an optional back photo and the uncut originals of cut-out photos (migration `20261211100000_item_back_photo`), `outfits.tags`, `outfits.colour_palette`, `outfits.source`, `outfit_items.position`, `recommendation_history.item_ids` and `score`.
 - Jackets and Coats live under **Outerwear** only, so filters are unambiguous.
 
 ## Deletion behaviour
@@ -63,7 +63,7 @@ auth.users ─1:1─ profiles
 | A category | Blocked while any item uses it (`on delete restrict`). Custom subcategories are removed with their custom parent. |
 | A wardrobe item created from a wishlist entry | The wishlist entry stays; `converted_item_id` becomes null. |
 
-Photos in Storage are not removed by database cascades. The app deletes an item's photos after the row is deleted.
+Photos in Storage are not removed by database cascades. The app deletes an item's photos (front, back and originals) after the row is deleted, and a replaced side's old files after the row points at the new ones.
 
 ## Consistency rules enforced in the database
 

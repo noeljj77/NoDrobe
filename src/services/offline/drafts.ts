@@ -5,10 +5,24 @@ import { idbDelete, idbGet, idbGetAllKeys, idbPut, isOfflineStorageAvailable } f
  * so closing the app (or losing the connection) never loses what was typed.
  * Keys are "{userId}:{form}", e.g. "u1:item:new" or "u1:plan:abc".
  */
+export interface DraftPhoto {
+  full: Blob
+  thumb: Blob
+  width: number
+  height: number
+  colours: string[]
+  original?: Blob
+}
+
+/** A photo chosen in a form: a bare photo (older drafts), or the plain photo with its cut-out. */
+export type DraftPhotoChoice = DraftPhoto | { plain: DraftPhoto; cutout: DraftPhoto | null; useCutout: boolean }
+
 export interface Draft<T> {
   values: T
   /** A processed photo chosen in the form, if any. */
-  photo?: { full: Blob; thumb: Blob; width: number; height: number; colours: string[] } | null
+  photo?: DraftPhotoChoice | null
+  /** The optional back photo of a piece of clothing. */
+  backPhoto?: DraftPhotoChoice | null
   savedAt: number
 }
 

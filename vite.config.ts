@@ -44,7 +44,25 @@ export default defineConfig({
         // by the service worker; offline data is handled explicitly in IndexedDB (Phase 8).
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Only precache Latin font subsets; others load on demand via unicode-range.
-        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,math,symbols}-*.woff2'],
+        globIgnores: [
+          '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,math,symbols}-*.woff2',
+          // Background removal is fetched the first time it's used, never at install.
+          '**/backgroundRemoval.worker-*.js',
+        ],
+        runtimeCaching: [
+          {
+            // Background-removal code and ONNX Runtime (~15 MB): kept after first use so it
+            // works offline later. Hashed file names, so a cached copy is never stale.
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/assets\/(backgroundRemoval\.worker|ort-wasm)[^/]*$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'nodrobe-cutout',
+              expiration: { maxEntries: 8, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/auth\/v1\//],
         cleanupOutdatedCaches: true,
@@ -52,6 +70,8 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  // The background-removal worker imports transformers.js, which needs ES module workers.
+  worker: { format: 'es' },
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
   },

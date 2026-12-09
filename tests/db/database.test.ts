@@ -124,6 +124,45 @@ describe('clothing items and row level security', () => {
       .insert({ name: 'Negative', category_id: tops, purchase_price: -5 })
     expect(priceError?.code).toBe('23514')
   })
+
+  it('stores an optional back photo and the uncut originals, for the owner only', async () => {
+    const dir = `${alice.id}/items/${crypto.randomUUID()}`
+    const photos = {
+      image_path: `${dir}/a1.webp`,
+      thumbnail_path: `${dir}/a1-thumb.webp`,
+      original_image_path: `${dir}/a1-original.webp`,
+      back_image_path: `${dir}/b1-back.webp`,
+      back_thumbnail_path: `${dir}/b1-back-thumb.webp`,
+      back_original_image_path: `${dir}/b1-back-original.webp`,
+    }
+    const { data: item, error } = await alice.client
+      .from('clothing_items')
+      .insert({ name: 'Printed tee', category_id: tops, ...photos })
+      .select()
+      .single()
+    expect(error).toBeNull()
+    expect(item).toMatchObject(photos)
+
+    const { data: cleared, error: clearError } = await alice.client
+      .from('clothing_items')
+      .update({ back_image_path: null, back_thumbnail_path: null, back_original_image_path: null, original_image_path: null })
+      .eq('id', item!.id)
+      .select()
+      .single()
+    expect(clearError).toBeNull()
+    expect(cleared).toMatchObject({ back_image_path: null, back_thumbnail_path: null, original_image_path: null, image_path: photos.image_path })
+
+    const { data: stolen } = await bob.client.from('clothing_items').update({ back_image_path: 'x' }).eq('id', item!.id).select()
+    expect(stolen).toEqual([])
+
+    for (const column of ['back_image_path', 'back_thumbnail_path', 'original_image_path', 'back_original_image_path'] as const) {
+      const { error: tooLong } = await alice.client
+        .from('clothing_items')
+        .update({ [column]: 'x'.repeat(301) } as Record<typeof column, string>)
+        .eq('id', item!.id)
+      expect(tooLong?.code, column).toBe('23514')
+    }
+  })
 })
 
 describe('outfits', () => {

@@ -14,6 +14,8 @@ export interface ProcessedPhoto {
   height: number
   /** Suggested palette colours, most prominent first. */
   colours: string[]
+  /** For a cut-out: the uncut photo it was made from (detail size), kept so the owner can switch back. */
+  original?: Blob
 }
 
 /** Long edge of the stored detail photo, and of the grid thumbnail. */
@@ -56,7 +58,7 @@ export async function loadImage(file: Blob): Promise<Source> {
 const sizeOf = (s: Source) =>
   s instanceof HTMLImageElement ? { width: s.naturalWidth, height: s.naturalHeight } : { width: s.width, height: s.height }
 
-function canvas2d(width: number, height: number) {
+export function canvas2d(width: number, height: number) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -88,7 +90,7 @@ function rotatedWorkingCanvas(source: Source, rotation: number) {
   return { canvas, scale }
 }
 
-function resizeTo(src: HTMLCanvasElement, maxLong: number) {
+export function resizeTo(src: HTMLCanvasElement, maxLong: number) {
   const size = fitWithin(src.width, src.height, maxLong)
   const { canvas, ctx } = canvas2d(size.width, size.height)
   ctx.drawImage(src, 0, 0, size.width, size.height)

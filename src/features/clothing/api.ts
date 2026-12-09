@@ -1,7 +1,7 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { getSupabase } from '@/services/supabase/client'
 import { itemPhotoPaths } from '@/services/storage/paths'
-import { removePhotos, uploadPhotoSet } from '@/services/storage/upload'
+import { removePhotos, uploadFiles } from '@/services/storage/upload'
 import type { ProcessedPhoto } from '@/services/image/processPhoto'
 import type { LaundryStatus } from './options'
 import type { Category, ClothingItem, ClothingItemUpdate } from './types'
@@ -35,29 +35,69 @@ export async function listCategories(): Promise<Category[]> {
   return data ?? []
 }
 
-/** Upload both photo sizes with combined progress (0–1). Returns their paths. */
-async function uploadItemPhotos(userId: string, itemId: string, photo: ProcessedPhoto, onProgress?: (fraction: number) => void) {
-  const paths = itemPhotoPaths(userId, itemId, photo.full.type, photo.thumb.type)
-  await uploadPhotoSet(paths, photo, onProgress)
-  return paths
+export type PhotoSide = 'front' | 'back'
+
+/** The columns holding each side's photo, thumbnail and (for a cut-out) uncut original. */
+export const PHOTO_COLUMNS = {
+  front: { full: 'image_path', thumb: 'thumbnail_path', original: 'original_image_path' },
+  back: { full: 'back_image_path', thumb: 'back_thumbnail_path', original: 'back_original_image_path' },
+} as const
+
+type PhotoPatch = Pick<
+  ClothingItemUpdate,
+  'image_path' | 'thumbnail_path' | 'original_image_path' | 'back_image_path' | 'back_thumbnail_path' | 'back_original_image_path'
+>
+
+/** Every stored file of one side of an item (or of both sides). */
+export function itemPhotoFiles(item: Pick<ClothingItem, keyof PhotoPatch>, side?: PhotoSide): (string | null)[] {
+  const sides: PhotoSide[] = side ? [side] : ['front', 'back']
+  return sides.flatMap((s) => Object.values(PHOTO_COLUMNS[s]).map((column) => item[column]))
+}
+
+const clearedSide = (side: PhotoSide): PhotoPatch =>
+  Object.fromEntries(Object.values(PHOTO_COLUMNS[side]).map((column) => [column, null])) as PhotoPatch
+
+/** Upload the photos of the given sides at once with combined progress (0–1). Returns the column values. */
+async function uploadItemPhotos(
+  userId: string,
+  itemId: string,
+  photos: Partial<Record<PhotoSide, ProcessedPhoto>>,
+  onProgress?: (fraction: number) => void,
+): Promise<PhotoPatch> {
+  const files: { path: string; blob: Blob }[] = []
+  const patch: Record<string, string | null> = {}
+  for (const side of ['front', 'back'] as const) {
+    const photo = photos[side]
+    if (!photo) continue
+    const paths = itemPhotoPaths(userId, itemId, { full: photo.full.type, thumb: photo.thumb.type, original: photo.original?.type }, side)
+    files.push({ path: paths.thumb, blob: photo.thumb }, { path: paths.full, blob: photo.full })
+    if (paths.original && photo.original) files.push({ path: paths.original, blob: photo.original })
+    const columns = PHOTO_COLUMNS[side]
+    patch[columns.full] = paths.full
+    patch[columns.thumb] = paths.thumb
+    patch[columns.original] = paths.original
+  }
+  if (files.length) await uploadFiles(files, onProgress)
+  return patch as PhotoPatch
 }
 
 export async function createClothingItem(input: {
   userId: string
   values: Payload
   photo: ProcessedPhoto
+  backPhoto?: ProcessedPhoto | null
   onProgress?: (fraction: number) => void
 }): Promise<ClothingItem> {
   const id = crypto.randomUUID()
-  const paths = await uploadItemPhotos(input.userId, id, input.photo, input.onProgress)
+  const photos = await uploadItemPhotos(input.userId, id, { front: input.photo, back: input.backPhoto ?? undefined }, input.onProgress)
   const { data, error } = await getSupabase()
     .from('clothing_items')
-    .insert({ id, ...input.values, image_path: paths.full, thumbnail_path: paths.thumb })
+    .insert({ id, ...input.values, ...photos })
     .select()
     .single()
   if (error || !data) {
     // Don't leave orphaned photos behind if the row couldn't be saved.
-    await removePhotos([paths.full, paths.thumb])
+    await removePhotos(Object.values(photos))
     throw new Error(`Couldn't save this item: ${error?.message ?? 'unknown error'}`)
   }
   return data
@@ -69,31 +109,40 @@ export async function updateClothingItem(id: string, patch: ClothingItemUpdate):
   return data!
 }
 
+/** A new photo for one side, 'remove' to take it away, or null to leave it as it is. */
+export type PhotoEdit = ProcessedPhoto | 'remove' | null
+
 /**
- * Save edits, optionally replacing or removing the photo. New photos are
- * uploaded first; old files are removed only after the row points elsewhere.
+ * Save edits, optionally replacing or removing the front and back photos. New photos
+ * are uploaded first; old files are removed only after the row points elsewhere.
  */
 export async function saveClothingItemEdits(input: {
   item: ClothingItem
   values: Payload
-  photo: ProcessedPhoto | 'remove' | null
+  photo: PhotoEdit
+  backPhoto?: PhotoEdit
   onProgress?: (fraction: number) => void
 }): Promise<ClothingItem> {
-  const { item, values, photo } = input
-  let photoPatch: Pick<ClothingItemUpdate, 'image_path' | 'thumbnail_path'> = {}
-  if (photo === 'remove') photoPatch = { image_path: null, thumbnail_path: null }
-  else if (photo) {
-    const paths = await uploadItemPhotos(item.user_id, item.id, photo, input.onProgress)
-    photoPatch = { image_path: paths.full, thumbnail_path: paths.thumb }
+  const { item, values } = input
+  const edits: Record<PhotoSide, PhotoEdit> = { front: input.photo, back: input.backPhoto ?? null }
+  const uploads: Partial<Record<PhotoSide, ProcessedPhoto>> = {}
+  let photoPatch: PhotoPatch = {}
+  for (const side of ['front', 'back'] as const) {
+    const edit = edits[side]
+    if (edit === 'remove') photoPatch = { ...photoPatch, ...clearedSide(side) }
+    else if (edit) uploads[side] = edit
   }
+  const uploaded = await uploadItemPhotos(item.user_id, item.id, uploads, input.onProgress)
+  photoPatch = { ...photoPatch, ...uploaded }
   let updated: ClothingItem
   try {
     updated = await updateClothingItem(item.id, { ...values, ...photoPatch })
   } catch (e) {
-    if (photo && photo !== 'remove') await removePhotos([photoPatch.image_path, photoPatch.thumbnail_path])
+    await removePhotos(Object.values(uploaded))
     throw e
   }
-  if (photo) await removePhotos([item.image_path, item.thumbnail_path])
+  const replaced = (['front', 'back'] as const).filter((side) => edits[side])
+  await removePhotos(replaced.flatMap((side) => itemPhotoFiles(item, side)))
   return updated
 }
 
@@ -131,7 +180,7 @@ export async function getItemUsage(itemId: string): Promise<ItemUsage> {
 export async function deleteClothingItem(item: ClothingItem): Promise<void> {
   const { error } = await getSupabase().from('clothing_items').delete().eq('id', item.id)
   fail(error, "Couldn't delete this item")
-  await removePhotos([item.image_path, item.thumbnail_path])
+  await removePhotos(itemPhotoFiles(item))
 }
 
 /** Log that an item was worn on a (local) date. Returns false if it was already logged that day. */

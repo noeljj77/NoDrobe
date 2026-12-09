@@ -52,13 +52,18 @@ export function useFormDraft<T>(form: string | null) {
  * A draft that's offered back when the form opens: `ready` once checked,
  * `restored` with its `values` if there was one. `startOver` forgets it.
  */
-export function useRestorableDraft<T>(form: string | null, onRestorePhoto?: (photo: NonNullable<Draft<T>['photo']>) => void) {
+export function useRestorableDraft<T>(
+  form: string | null,
+  onRestorePhoto?: (photo: NonNullable<Draft<T>['photo']>) => void,
+  onRestoreBackPhoto?: (photo: NonNullable<Draft<T>['backPhoto']>) => void,
+) {
   const draft = useFormDraft<T>(form)
   const [state, setState] = useState<{ status: 'pending' | 'yes' | 'no'; values: T | null }>({ status: 'pending', values: null })
   // Checked once, when the draft has loaded (state set during render, guarded).
   if (draft.loaded && state.status === 'pending') {
     if (draft.draft) {
       if (draft.draft.photo) onRestorePhoto?.(draft.draft.photo)
+      if (draft.draft.backPhoto) onRestoreBackPhoto?.(draft.draft.backPhoto)
       setState({ status: 'yes', values: draft.draft.values })
     } else setState({ status: 'no', values: null })
   }
