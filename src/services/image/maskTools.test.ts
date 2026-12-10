@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bridgeGaps, convexHull, findPlacement, fitScale, refineMask } from './maskTools'
+import { bridgeGaps, convexHull, findPlacement, fitScale, guidePoints, maskShape, paintStroke, pickCleanest, refineMask } from './maskTools'
 
 /** A mask drawn by a predicate over (x, y). */
 function draw(width: number, height: number, inside: (x: number, y: number) => boolean) {
@@ -90,5 +90,91 @@ describe('placing the garment', () => {
   it('fits the garment inside an even margin without enlarging too much', () => {
     expect(fitScale({ width: 500, height: 800 }, { width: 1280, height: 1600 })).toBeCloseTo((1600 * 0.86) / 800)
     expect(fitScale({ width: 100, height: 100 }, { width: 1280, height: 1600 })).toBe(1.8)
+  })
+})
+
+describe('picking the cleanest outline', () => {
+  const W = 200
+  const H = 200
+  // A T-shirt-ish shape: body plus sleeves.
+  const shirt = (x: number, y: number) => (x >= 60 && x < 140 && y >= 50 && y < 170) || (y >= 50 && y < 90 && x >= 30 && x < 170)
+  // The same shirt with round bits of a patterned bedsheet stuck to it.
+  const withPattern = (x: number, y: number) =>
+    shirt(x, y) || (x - 30) ** 2 + (y - 140) ** 2 < 22 ** 2 || (x - 165) ** 2 + (y - 125) ** 2 < 18 ** 2 || (x - 100) ** 2 + (y - 185) ** 2 < 12 ** 2 || (x % 23 < 3 && y > 170)
+
+  it('measures a clean garment as one solid piece', () => {
+    const shape = maskShape(draw(W, H, shirt), W, H)
+    expect(shape.largest).toBe(1)
+    expect(shape.solidity).toBeGreaterThan(0.75)
+  })
+
+  it('prefers the clean outline over one with the bedsheet caught in it, even if less confident', () => {
+    const clean = draw(W, H, shirt)
+    const messy = draw(W, H, withPattern)
+    expect(maskShape(messy, W, H).solidity).toBeLessThan(maskShape(clean, W, H).solidity)
+    expect(pickCleanest([{ mask: messy, score: 1 }, { mask: clean, score: 0.95 }], W, H)).toBe(clean)
+  })
+
+  it('rejects an outline that runs along the edges of the photo (the background)', () => {
+    const background = draw(W, H, (x, y) => !shirt(x, y))
+    const clean = draw(W, H, shirt)
+    expect(maskShape(background, W, H).border).toBe(1)
+    expect(pickCleanest([{ mask: background, score: 1 }, { mask: clean, score: 0.8 }], W, H)).toBe(clean)
+  })
+
+  it('keeps the finer outline when both models see the same garment', () => {
+    const coarse = draw(W, H, shirt)
+    const fine = draw(W, H, (x, y) => shirt(x, y) && !(x === 60 && y === 100))
+    expect(pickCleanest([{ mask: coarse, score: 1 }, { mask: fine, score: 0.5, fine: true }], W, H)).toBe(fine)
+  })
+
+  it('keeps the gap between trouser legs open when one outline fills it', () => {
+    const legs = (x: number, y: number) => (y >= 20 && y < 50 && x >= 50 && x < 150) || (y >= 50 && y < 190 && ((x >= 50 && x < 90) || (x >= 110 && x < 150)))
+    const filled = draw(W, H, (x, y) => x >= 50 && x < 150 && y >= 20 && y < 190)
+    const fine = draw(W, H, legs)
+    expect(pickCleanest([{ mask: filled, score: 1 }, { mask: fine, score: 1, fine: true }], W, H)).toBe(fine)
+  })
+
+  it('ignores empty and whole-photo masks', () => {
+    expect(pickCleanest([{ mask: new Uint8Array(W * H), score: 1 }, { mask: new Uint8Array(W * H).fill(255), score: 1 }], W, H)).toBeNull()
+  })
+})
+
+describe('touch-up brush', () => {
+  it('erases along a stroke and leaves the rest', () => {
+    const mask = new Uint8Array(100 * 100).fill(255)
+    paintStroke(mask, 100, 100, { x: 10, y: 50 }, { x: 90, y: 50 }, 6, false)
+    expect(at(mask, 100, 50, 50)).toBe(0)
+    expect(at(mask, 100, 20, 52)).toBe(0)
+    expect(at(mask, 100, 50, 70)).toBe(255)
+  })
+
+  it('restores the garment, softly at the edge', () => {
+    const mask = new Uint8Array(100 * 100)
+    paintStroke(mask, 100, 100, { x: 50, y: 50 }, { x: 50, y: 50 }, 10, true)
+    expect(at(mask, 100, 50, 50)).toBe(255)
+    const edge = at(mask, 100, 59, 50)!
+    expect(edge).toBeGreaterThan(0)
+    expect(edge).toBeLessThan(255)
+    expect(at(mask, 100, 70, 50)).toBe(0)
+  })
+
+  it('stays inside the image', () => {
+    const mask = new Uint8Array(20 * 20)
+    const box = paintStroke(mask, 20, 20, { x: -5, y: -5 }, { x: 2, y: 2 }, 4, true)
+    expect(box.x).toBe(0)
+    expect(at(mask, 20, 1, 1)).toBe(255)
+  })
+})
+
+describe('pointing at the garment', () => {
+  it('uses the middle of the crop without a rough outline', () => {
+    expect(guidePoints(100, 200)[0]).toEqual([50, 100])
+  })
+
+  it('moves points that land between trouser legs onto a leg', () => {
+    // Two legs, x 20–40 and 60–80, with a gap in the middle.
+    const legs = draw(100, 200, (x, y) => y >= 20 && y < 190 && ((x >= 20 && x < 40) || (x >= 60 && x < 80)))
+    for (const [x, y] of guidePoints(100, 200, legs)) expect(legs[y * 100 + x]).toBe(255)
   })
 })

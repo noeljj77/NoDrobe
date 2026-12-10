@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
-import { Plus, Sparkles, X } from 'lucide-react'
+import { Brush, Plus, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PhotoStep } from '@/features/clothing/usePhotoStep'
 import { getSignedUrl } from '@/services/storage/signedUrls'
 import { cn } from '@/utils/cn'
+import { CutoutTouchUp } from './CutoutTouchUp'
 import { ItemPhoto } from './ItemPhoto'
 import { PhotoPicker } from './PhotoPicker'
 
@@ -43,6 +44,8 @@ async function fetchPhoto(path: string): Promise<Blob> {
 export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, onUndoRemove, onPick }: PhotoSlotProps) {
   const switchName = useId()
   const [loadingStored, setLoadingStored] = useState(false)
+  const [touchingUp, setTouchingUp] = useState(false)
+  const [savingTouchUp, setSavingTouchUp] = useState(false)
   const status = step.cutoutStatus
   const hasNew = !!step.choice
   const hasStored = !hasNew && !removed && !!stored?.full
@@ -52,6 +55,8 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
   // Which way the switch points: the new photo's choice, or whether the saved one is a cut-out.
   const cutOut = hasNew ? step.choice!.useCutout : hasStored ? !!stored?.original : false
   const working = status.state === 'working' || loadingStored || step.processing
+  const choice = step.choice
+  const canTouchUp = !!choice?.useCutout && !!choice.cutout && !!choice.outline && !working
 
   const choose = async (wantCutout: boolean) => {
     if (hasNew) return step.setUseCutout(wantCutout)
@@ -119,7 +124,7 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
       </div>
 
       {(hasNew || hasStored) && (
-        <fieldset className="mt-2 flex rounded-full bg-well p-0.5" disabled={working && !hasNew}>
+        <fieldset className="mt-2 flex rounded-[10px] bg-well p-[3px]" disabled={working && !hasNew}>
           <legend className="sr-only">{label} photo background</legend>
           {[
             { value: true, text: 'Cut out' },
@@ -130,9 +135,9 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
               <label
                 key={opt.text}
                 className={cn(
-                  'relative flex h-8 flex-1 cursor-pointer items-center justify-center rounded-full text-[13px] transition-colors',
+                  'relative flex h-8 flex-1 cursor-pointer items-center justify-center rounded-[8px] text-[13px] transition-[background-color,color,box-shadow] duration-200',
                   'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
-                  checked ? 'bg-surface font-medium text-text shadow-[0_1px_3px_rgb(0_0_0/0.08)]' : 'text-muted',
+                  checked ? 'bg-surface font-semibold text-text shadow-[0_3px_8px_rgb(0_0_0/0.12)] dark:bg-[#636366]' : 'text-text/80',
                 )}
               >
                 <input
@@ -147,6 +152,31 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
             )
           })}
         </fieldset>
+      )}
+      {canTouchUp && (
+        <button
+          type="button"
+          onClick={() => setTouchingUp(true)}
+          className="mt-1.5 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] text-text transition-opacity active:opacity-50"
+        >
+          <Brush className="size-4" strokeWidth={1.75} aria-hidden />
+          Touch up {label.toLowerCase()}
+        </button>
+      )}
+      {touchingUp && choice?.outline && (
+        <CutoutTouchUp
+          plain={choice.plain}
+          outline={choice.outline}
+          title={`Touch up the ${label.toLowerCase()}`}
+          busy={savingTouchUp}
+          onCancel={() => setTouchingUp(false)}
+          onDone={async (outline) => {
+            setSavingTouchUp(true)
+            const saved = await step.retouch(outline)
+            setSavingTouchUp(false)
+            if (saved) setTouchingUp(false)
+          }}
+        />
       )}
       {status.state === 'failed' && hasNew && !step.choice!.useCutout && (
         <p className="mt-1.5 text-[12px] leading-snug text-muted">{status.message}</p>

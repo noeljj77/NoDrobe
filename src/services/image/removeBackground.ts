@@ -91,34 +91,59 @@ const segmentStub: Segment = async (rgba, width, height) => {
   return stubSegment(rgba, width, height)
 }
 
+/** A garment outline at the size the model saw (≤ 1024 px), one byte per pixel. */
+export interface CutoutMask {
+  data: Uint8Array
+  width: number
+  height: number
+}
+
+/** The photo, at most 1024 px on its long edge, as RGBA pixels. */
+export async function photoPixels(blob: Blob): Promise<ImageData> {
+  const source = await loadImage(blob)
+  try {
+    const width = 'naturalWidth' in source ? source.naturalWidth : source.width
+    const height = 'naturalHeight' in source ? source.naturalHeight : source.height
+    const small = fitWithin(width, height, MODEL_LONG_EDGE)
+    const { ctx } = canvas2d(small.width, small.height)
+    ctx.drawImage(source, 0, 0, small.width, small.height)
+    return ctx.getImageData(0, 0, small.width, small.height)
+  } finally {
+    if ('close' in source) source.close()
+  }
+}
+
+/** Find the garment's outline (cleaned up: stripes joined, specks dropped, small holes filled). */
+export async function findGarment(plain: ProcessedPhoto, options: CutoutOptions = {}): Promise<CutoutMask> {
+  try {
+    const pixels = await photoPixels(plain.full)
+    const segment = testMode() ? segmentStub : segmentWithModel
+    const raw = await segment(pixels.data, pixels.width, pixels.height, options)
+    if (!isUsableMask(raw)) throw new CutoutError('no-garment')
+    return { data: refineMask(raw, pixels.width, pixels.height), width: pixels.width, height: pixels.height }
+  } catch (e) {
+    if (e instanceof CutoutError) throw e
+    throw new CutoutError(navigator.onLine ? 'unavailable' : 'offline')
+  }
+}
+
 /**
- * Remove the background from a processed photo: the garment is cut out with the
- * model's mask (cleaned up, soft edges kept), straightened if it leaned, centred on
- * the oat backing with an even margin, then encoded at the
- * same sizes as any other photo. Throws a CutoutError when the original should be kept.
+ * The cut-out photo from an outline: the garment alone (soft edges kept), straightened if it
+ * leaned, centred on the photo backing with an even margin, encoded at the same sizes as any
+ * other photo. Also used after the owner touches the outline up by hand.
  */
-export async function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions = {}): Promise<ProcessedPhoto> {
+export async function composeCutout(plain: ProcessedPhoto, outline: CutoutMask): Promise<ProcessedPhoto> {
   const source = await loadImage(plain.full)
   try {
     const width = 'naturalWidth' in source ? source.naturalWidth : source.width
     const height = 'naturalHeight' in source ? source.naturalHeight : source.height
-
-    // The model sees at most 1024 px; the mask is scaled back up (smoothly) afterwards.
-    const small = fitWithin(width, height, MODEL_LONG_EDGE)
-    const { ctx: smallCtx } = canvas2d(small.width, small.height)
-    smallCtx.drawImage(source, 0, 0, small.width, small.height)
-    const pixels = smallCtx.getImageData(0, 0, small.width, small.height)
-
-    const segment = testMode() ? segmentStub : segmentWithModel
-    const raw = await segment(pixels.data, small.width, small.height, options)
-    if (!isUsableMask(raw)) throw new CutoutError('no-garment')
-    // Join stripes the model missed, drop specks, fill small holes.
-    const mask = refineMask(raw, small.width, small.height)
-    const placement = findPlacement(mask, small.width, small.height)
+    const { data: mask, width: mw, height: mh } = outline
+    if (!isUsableMask(mask)) throw new CutoutError('no-garment')
+    const placement = findPlacement(mask, mw, mh)
 
     // Mask as an alpha-only image.
-    const { canvas: maskCanvas, ctx: maskCtx } = canvas2d(small.width, small.height)
-    const maskImage = maskCtx.createImageData(small.width, small.height)
+    const { canvas: maskCanvas, ctx: maskCtx } = canvas2d(mw, mh)
+    const maskImage = maskCtx.createImageData(mw, mh)
     for (let i = 0; i < mask.length; i++) maskImage.data[i * 4 + 3] = mask[i]!
     maskCtx.putImageData(maskImage, 0, 0)
 
@@ -133,12 +158,12 @@ export async function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions 
     const thumbPixels = garmentThumb.ctx.getImageData(0, 0, garmentThumb.canvas.width, garmentThumb.canvas.height)
     const colours = dominantPaletteColours(thumbPixels.data, thumbPixels.width, thumbPixels.height)
 
-    // On the oat backing: straightened (if it leaned) and centred with an even margin.
+    // On the backing: straightened (if it leaned) and centred with an even margin.
     const { canvas: full, ctx: fullCtx } = canvas2d(width, height)
     fullCtx.fillStyle = CUTOUT_BACKING
     fullCtx.fillRect(0, 0, width, height)
     if (placement) {
-      const k = width / small.width
+      const k = width / mw
       const scale = fitScale({ width: placement.width * k, height: placement.height * k }, { width, height })
       fullCtx.translate(width / 2, height / 2)
       fullCtx.scale(scale, scale)
@@ -157,4 +182,10 @@ export async function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions 
   } finally {
     if ('close' in source) source.close()
   }
+}
+
+/** Remove the background: find the garment, then compose the cut-out. Throws a CutoutError when the original should be kept. */
+export async function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions = {}): Promise<{ cutout: ProcessedPhoto; outline: CutoutMask }> {
+  const outline = await findGarment(plain, options)
+  return { cutout: await composeCutout(plain, outline), outline }
 }

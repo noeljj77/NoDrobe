@@ -3,6 +3,7 @@ import { useObjectUrl } from '@/hooks/useObjectUrl'
 import { toast } from 'sonner'
 import { processPhoto, type PixelCrop, type ProcessedPhoto } from '@/services/image/processPhoto'
 import { cutoutFailureMessage, type CutoutFailure } from '@/services/image/cutout'
+import type { CutoutMask } from '@/services/image/removeBackground'
 
 /**
  * The photo chosen for one side of a piece: the plain (cropped) photo, the cut-out
@@ -12,6 +13,8 @@ export interface PhotoChoice {
   plain: ProcessedPhoto
   cutout: ProcessedPhoto | null
   useCutout: boolean
+  /** The garment's outline the cut-out was made from, for touching it up by hand. */
+  outline?: CutoutMask | null
 }
 
 /** What gets uploaded: the cut-out (carrying the uncut original along) or the plain photo. */
@@ -54,12 +57,12 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     setCutoutStatus({ state: 'working', download: null })
     try {
       const { cutOutPhoto } = await loadCutout()
-      const cutout = await cutOutPhoto(plain, {
+      const { cutout, outline } = await cutOutPhoto(plain, {
         onDownload: (loaded, total) =>
           token === run.current && setCutoutStatus({ state: 'working', download: total ? loaded / total : null }),
       })
       if (token !== run.current) return
-      setChoice((c) => (c && c.plain === plain ? { ...c, cutout } : c))
+      setChoice((c) => (c && c.plain === plain ? { ...c, cutout, outline } : c))
       setCutoutStatus({ state: 'ready' })
     } catch (e) {
       if (token !== run.current) return
@@ -126,6 +129,24 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     [choice, cutoutStatus.state, startCutout],
   )
 
+  /** Save a hand-touched outline: the cut-out is composed again from it. */
+  const retouch = useCallback(
+    async (outline: CutoutMask) => {
+      if (!choice) return false
+      const plain = choice.plain
+      try {
+        const { composeCutout } = await loadCutout()
+        const cutout = await composeCutout(plain, outline)
+        setChoice((c) => (c && c.plain === plain ? { ...c, cutout, outline, useCutout: true } : c))
+        return true
+      } catch {
+        toast("Nothing would be left of the photo. Keep a little more of the garment.")
+        return false
+      }
+    },
+    [choice],
+  )
+
   const clear = useCallback(() => {
     run.current++
     setChoice(null)
@@ -170,6 +191,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     previewUrl,
     cutoutStatus,
     setUseCutout,
+    retouch,
     clear,
     restore,
   }
