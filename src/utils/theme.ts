@@ -5,8 +5,8 @@ export const THEME_STORAGE_KEY = 'nodrobe.theme'
 
 /** Browser chrome colour per theme — must match --c-bg in styles/index.css. */
 export const THEME_COLOR: Record<ResolvedTheme, string> = {
-  light: '#F6F4F0',
-  dark: '#171615',
+  light: '#F2F2F7',
+  dark: '#000000',
 }
 
 export function isThemePreference(value: unknown): value is ThemePreference {

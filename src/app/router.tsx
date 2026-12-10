@@ -4,6 +4,7 @@ import { AuthLayout } from '@/components/layout/AuthLayout'
 import { FocusLayout } from '@/components/layout/FocusLayout'
 import { RedirectIfSignedIn, RequireAuth } from '@/components/layout/AuthGuards'
 import { RouteError } from '@/components/layout/RouteError'
+import { installNavTransitions } from './navTransitions'
 
 /**
  * Routes are code-split: each page module loads on first visit and is
@@ -76,3 +77,5 @@ export const router = createBrowserRouter([
     ],
   },
 ])
+
+installNavTransitions(router)

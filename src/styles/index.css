@@ -7,42 +7,47 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /* ------------------------------------------------------------------
-   NoDrobe design tokens
-   Palette (light):  chalk #F6F4F0 · paper #FFFDF9 · oat #E9E3D8
-                     stone #8A857D · charcoal #2B2A28 · ink #000000
+   NoDrobe design tokens — iOS system colours
+   Light: grouped background #F2F2F7 · cards #FFFFFF · photo tile #ECEBE8
+   Dark:  true black #000 · cards #1C1C1E · photo tile #2C2C2E
+   The photo tile matches the backing cut-out photos are composited on.
    ------------------------------------------------------------------ */
 :root {
-  --c-bg: #f6f4f0; /* chalk — app background */
-  --c-surface: #fffdf9; /* paper — sheets, inputs, raised surfaces */
-  --c-well: #e9e3d8; /* oat — photo backing, skeletons */
-  --c-line: #e2ddd3; /* hairlines */
-  --c-muted: #8a857d; /* stone — secondary text */
-  --c-text: #2b2a28; /* charcoal — body text */
-  --c-ink: #000000; /* ink — primary actions, selected states */
-  --c-on-ink: #f6f4f0;
-  --c-clean: #5f7258; /* muted sage */
-  --c-worn: #9a7b4f; /* muted ochre */
-  --c-laundry: #5d6b7d; /* muted slate */
-  --c-danger: #a2493d;
-  --shadow-sheet: 0 -8px 40px rgb(43 42 40 / 0.12);
-  --shadow-float: 0 6px 24px rgb(43 42 40 / 0.1);
+  --c-bg: #f2f2f7; /* systemGroupedBackground */
+  --c-surface: #ffffff; /* secondarySystemGroupedBackground: cards, sheets, inputs */
+  --c-well: #ecebe8; /* photo tile, skeletons, segmented track */
+  --c-line: #dcdce1; /* separators */
+  --c-muted: #8a8a8e; /* secondaryLabel */
+  --c-text: #1c1c1e; /* label */
+  --c-ink: #000000; /* primary actions, selected states */
+  --c-on-ink: #ffffff;
+  --c-clean: #34c759; /* systemGreen */
+  --c-worn: #ff9500; /* systemOrange */
+  --c-laundry: #007aff; /* systemBlue */
+  --c-danger: #ff3b30; /* systemRed */
+  --c-bar: rgb(249 249 251 / 0.78); /* translucent navigation and tab bars */
+  --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.12);
+  --shadow-float: 0 8px 28px rgb(0 0 0 / 0.1);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
 [data-theme='dark'] {
-  --c-bg: #171615;
-  --c-surface: #211f1d;
-  --c-well: #2c2a27;
-  --c-line: #34312d;
-  --c-muted: #9a958c;
-  --c-text: #ece8e1;
+  --c-bg: #000000;
+  --c-surface: #1c1c1e;
+  --c-well: #2c2c2e;
+  --c-line: #38383a;
+  --c-muted: #8d8d93;
+  --c-text: #f2f2f7;
   --c-ink: #ffffff;
-  --c-on-ink: #171615;
-  --c-clean: #93a68b;
-  --c-worn: #c7a676;
-  --c-laundry: #93a2b5;
-  --c-danger: #d9897d;
-  --shadow-sheet: 0 -8px 40px rgb(0 0 0 / 0.5);
-  --shadow-float: 0 6px 24px rgb(0 0 0 / 0.45);
+  --c-on-ink: #000000;
+  --c-clean: #30d158;
+  --c-worn: #ff9f0a;
+  --c-laundry: #0a84ff;
+  --c-danger: #ff453a;
+  --c-bar: rgb(22 22 24 / 0.78);
+  --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 8px 28px rgb(0 0 0 / 0.5);
+  --shadow-card: none;
   color-scheme: dark;
 }
 
@@ -59,25 +64,44 @@
   --color-worn: var(--c-worn);
   --color-laundry: var(--c-laundry);
   --color-danger: var(--c-danger);
+  --color-bar: var(--c-bar);
   --shadow-sheet: var(--shadow-sheet);
   --shadow-float: var(--shadow-float);
+  --shadow-card: var(--shadow-card);
 }
 
 @theme {
-  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: 'Bodoni Moda Variable', 'Didot', 'Bodoni 72', Georgia, serif;
+  /* SF Pro on iPhone, iPad and Mac; Hanken Grotesk (self-hosted) elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Hanken Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Hanken Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  /* The NoDrobe wordmark only. */
+  --font-brand: 'Bodoni Moda Variable', 'Didot', 'Bodoni 72', Georgia, serif;
 
   /* Type scale (modular, ~1.25) */
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
 
   --radius-photo: 14px;
-  --radius-sheet: 28px;
+  --radius-card: 14px;
+  --radius-sheet: 22px;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-sheet-up: sheet-up 380ms var(--ease-out-soft);
+  /* iOS's own sheet / navigation curve. */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-sheet-up: sheet-up 480ms var(--ease-ios);
   --animate-fade-in: fade-in 240ms ease-out;
+  --animate-rise: rise 420ms var(--ease-ios) both;
+  --animate-pop: pop 360ms var(--ease-ios) both;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
 
   @keyframes sheet-up {
     from { transform: translateY(100%); }
@@ -103,14 +127,18 @@
     @apply bg-bg font-sans text-text antialiased;
     min-height: 100dvh;
     overscroll-behavior-y: none;
-    font-feature-settings: 'ss01', 'tnum' 0;
+    letter-spacing: -0.003em;
   }
   #root {
     min-height: 100dvh;
   }
-  /* Large display titles use Bodoni's optical-size axis */
+  /* Titles: bold, iOS large-title style (utilities such as font-semibold still win). */
   .font-display {
+    font-weight: 700;
+  }
+  .font-brand {
     font-optical-sizing: auto;
+    font-weight: 400;
   }
   :focus-visible {
     outline: 2px solid var(--c-ink);
@@ -132,6 +160,43 @@
   .pr-safe { padding-right: env(safe-area-inset-right); }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ------------------------------------------------------------------
+   Screen transitions (View Transitions API; Safari 18+, Chrome).
+   data-nav on <html> is set by the router: push → slide in from the
+   right, back → from the left, tab switch → cross-fade. The tab bar
+   has its own name, so it stays still while screens move.
+   ------------------------------------------------------------------ */
+::view-transition-group(root) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-ios);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-ios);
+  animation-fill-mode: both;
+}
+html[data-nav='push']::view-transition-old(root) { animation-name: vt-out-left; }
+html[data-nav='push']::view-transition-new(root) { animation-name: vt-in-right; }
+html[data-nav='pop']::view-transition-old(root) { animation-name: vt-out-right; z-index: 1; }
+html[data-nav='pop']::view-transition-new(root) { animation-name: vt-in-left; }
+html[data-nav='tab']::view-transition-old(root),
+html[data-nav='tab']::view-transition-new(root) { animation-duration: 220ms; }
+::view-transition-group(tabbar),
+::view-transition-old(tabbar),
+::view-transition-new(tabbar) { animation: none; }
+
+@keyframes vt-in-right { from { transform: translateX(100%); } }
+@keyframes vt-out-left { to { transform: translateX(-28%); opacity: 0.6; } }
+@keyframes vt-in-left { from { transform: translateX(-28%); opacity: 0.6; } }
+@keyframes vt-out-right { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

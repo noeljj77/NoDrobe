@@ -13,18 +13,18 @@ interface ListRowBaseProps {
 }
 
 const rowClass =
-  'flex min-h-14 w-full items-center gap-4 px-4 py-3 text-left transition-colors active:bg-well [&_svg]:shrink-0'
+  'flex min-h-12 w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors duration-150 active:bg-well [&_svg]:shrink-0'
 
 function RowContent({ icon, label, description, trailing, chevron }: ListRowBaseProps & { chevron?: boolean }) {
   return (
     <>
       {icon && <span className="text-muted [&_svg]:size-5 [&_svg]:stroke-[1.5]">{icon}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px]">{label}</span>
+        <span className="block text-[17px] leading-snug tracking-[-0.01em]">{label}</span>
         {description && <span className="mt-0.5 block text-sm text-muted">{description}</span>}
       </span>
       {trailing && <span className="text-sm text-muted">{trailing}</span>}
-      {chevron && <ChevronRight className="size-4 text-muted" strokeWidth={1.5} aria-hidden />}
+      {chevron && <ChevronRight className="size-[18px] text-muted/70" strokeWidth={2} aria-hidden />}
     </>
   )
 }
@@ -57,8 +57,8 @@ export function ListRowStatic({ className, ...props }: ListRowBaseProps) {
 export function ListGroup({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="mb-7">
-      {title && <h2 className="mb-2 px-1 text-sm text-muted">{title}</h2>}
-      <div className="divide-y divide-line overflow-hidden rounded-[var(--radius-photo)] border border-line bg-surface">
+      {title && <h2 className="mb-1.5 px-4 text-[13px] tracking-[0.02em] text-muted uppercase">{title}</h2>}
+      <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-card [&>*+*]:shadow-[inset_0_0.5px_0_var(--c-line)]">
         {children}
       </div>
     </section>

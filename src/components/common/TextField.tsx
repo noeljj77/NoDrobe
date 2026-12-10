@@ -35,8 +35,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           aria-invalid={error ? true : undefined}
           aria-describedby={cn(hint && hintId, error && errorId) || undefined}
           className={cn(
-            'h-12 w-full rounded-xl border bg-surface px-4 text-text transition-colors outline-none',
-            'placeholder:text-muted/70 focus:border-ink',
+            'h-12 w-full rounded-[12px] border bg-surface px-4 text-text transition-[border-color,box-shadow] duration-200 outline-none',
+            'placeholder:text-muted/70 focus:border-ink focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--c-ink)_10%,transparent)]',
             error ? 'border-danger' : 'border-line',
             revealable && 'pr-12',
           )}

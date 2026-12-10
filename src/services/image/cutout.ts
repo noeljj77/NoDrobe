@@ -2,8 +2,8 @@
  * Pure helpers for background removal (no canvas, no model), so the rules are unit tested.
  */
 
-/** The oat photo backing every cut-out is placed on (design token `--c-well`, light theme). */
-export const CUTOUT_BACKING = '#E9E3D8'
+/** The photo backing every cut-out is placed on (design token `--c-well`, light theme). */
+export const CUTOUT_BACKING = '#ECEBE8'
 
 /** Longest edge sent to the model. RMBG-1.4 works at 1024 px; anything larger only costs memory. */
 export const MODEL_LONG_EDGE = 1024

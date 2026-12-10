@@ -2,7 +2,7 @@
 export function SplashScreen() {
   return (
     <div className="flex min-h-dvh items-center justify-center" role="status" aria-label="Loading NoDrobe">
-      <span className="animate-shimmer font-display text-3xl tracking-[-0.01em]">NoDrobe</span>
+      <span className="animate-shimmer font-brand text-3xl tracking-[-0.01em]">NoDrobe</span>
     </div>
   )
 }
