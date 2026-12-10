@@ -224,3 +224,198 @@ export function fitScale(box: { width: number; height: number }, frame: { width:
   const scale = Math.min((frame.width * (1 - 2 * margin)) / box.width, (frame.height * (1 - 2 * margin)) / box.height)
   return Math.min(scale, 1.8)
 }
+
+export interface MaskShape {
+  /** Share of the image that is garment. */
+  coverage: number
+  /** Share of the garment in its largest connected piece (1 = one piece). */
+  largest: number
+  /** Garment area over the area of its convex hull: low when bits of background stick out. */
+  solidity: number
+  /** Outline length relative to the garment's size: high when the edge is ragged. */
+  roughness: number
+  /** Share of the photo's edge the mask runs along: high when it has caught the background. */
+  border: number
+}
+
+/** Shape measures used to tell a clean garment outline from one with background caught in it. */
+export function maskShape(mask: Uint8Array, width: number, height: number): MaskShape {
+  const on = (i: number) => mask[i]! >= INSIDE
+  let area = 0
+  let edge = 0
+  const edgePoints: number[] = []
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x
+      if (!on(i)) continue
+      area++
+      const isEdge = x === 0 || y === 0 || x === width - 1 || y === height - 1 || !on(i - 1) || !on(i + 1) || !on(i - width) || !on(i + width)
+      if (isEdge) {
+        edge++
+        edgePoints.push(x, y)
+      }
+    }
+  }
+  if (!area) return { coverage: 0, largest: 0, solidity: 0, roughness: 0, border: 0 }
+  let border = 0
+  for (let x = 0; x < width; x++) border += Number(on(x)) + Number(on((height - 1) * width + x))
+  for (let y = 0; y < height; y++) border += Number(on(y * width)) + Number(on(y * width + width - 1))
+  const { sizes } = regions(width, height, on)
+  const hull = convexHull(edgePoints)
+  let twiceHullArea = 0
+  for (let i = 0; i < hull.length; i++) {
+    const [x1, y1] = hull[i]!
+    const [x2, y2] = hull[(i + 1) % hull.length]!
+    twiceHullArea += x1 * y2 - x2 * y1
+  }
+  const hullArea = Math.abs(twiceHullArea) / 2
+  return {
+    coverage: area / (width * height),
+    largest: Math.max(...sizes) / area,
+    solidity: Math.min(1, area / Math.max(1, hullArea)),
+    roughness: edge / Math.sqrt(area),
+    border: border / (2 * (width + height)),
+  }
+}
+
+export interface MaskCandidate {
+  mask: Uint8Array
+  /** The model's own confidence, 0–1 (1 for a model that gives none). */
+  score: number
+  /** From the model with the finer, softer edges (RMBG-1.4): preferred when it agrees with the winner. */
+  fine?: boolean
+}
+
+/**
+ * How clean a candidate outline looks: confident, one solid piece, smooth edge, clear of the
+ * photo's edges (the owner frames the garment). On patterned bedsheets the background removal
+ * model keeps bits of the pattern; those outlines are ragged, less solid or run to the photo's
+ * edge, so they lose to a clean one.
+ */
+export function maskQuality(candidate: MaskCandidate, width: number, height: number): number {
+  const shape = maskShape(candidate.mask, width, height)
+  if (shape.coverage < 0.03 || shape.coverage > 0.97) return 0
+  return ((candidate.score * shape.solidity * shape.largest) / (1 + shape.roughness / 20)) * (1 - shape.border) ** 4
+}
+
+/** Overlap of two masks (intersection over union). */
+export function maskOverlap(a: Uint8Array, b: Uint8Array): number {
+  let both = 0
+  let either = 0
+  for (let i = 0; i < a.length; i++) {
+    const p = a[i]! >= INSIDE
+    const q = b[i]! >= INSIDE
+    if (p && q) both++
+    if (p || q) either++
+  }
+  return either ? both / either : 0
+}
+
+/** Share of mask `a` that lies inside mask `b`. */
+function shareInside(a: Uint8Array, b: Uint8Array): number {
+  let inA = 0
+  let inBoth = 0
+  for (let i = 0; i < a.length; i++) {
+    if (a[i]! < INSIDE) continue
+    inA++
+    if (b[i]! >= INSIDE) inBoth++
+  }
+  return inA ? inBoth / inA : 0
+}
+
+/** The cleanest of several candidate masks (null when none looks like a garment). */
+export function pickCleanest(candidates: readonly MaskCandidate[], width: number, height: number): Uint8Array | null {
+  let best: MaskCandidate | null = null
+  let bestQuality = 0
+  for (const c of candidates) {
+    const q = maskQuality(c, width, height)
+    if (q > bestQuality) {
+      bestQuality = q
+      best = c
+    }
+  }
+  if (!best) return null
+  const fine = candidates.find((c) => c.fine)
+  if (!fine || fine === best) return best.mask
+  // Same garment either way: keep the finer edges.
+  if (maskOverlap(fine.mask, best.mask) > 0.9) return fine.mask
+  // The fine model errs towards keeping too much, never too little: a winner that swallows its
+  // whole outline and adds more has filled a real gap (between trouser legs, say).
+  if (shareInside(fine.mask, best.mask) >= 0.95 && maskShape(best.mask, width, height).coverage > maskShape(fine.mask, width, height).coverage * 1.05) {
+    return fine.mask
+  }
+  return best.mask
+}
+
+/**
+ * Where to point the "segment what's here" model: the middle of the crop and a small cross
+ * around it, each moved onto the nearest garment pixel of a first rough outline (`guide`) when
+ * it falls on background, e.g. between trouser legs. Without a guide, the points stay put.
+ */
+export function guidePoints(width: number, height: number, guide?: Uint8Array | null): [number, number][] {
+  const base: [number, number][] = [
+    [width / 2, height / 2],
+    [width / 2, height * 0.38],
+    [width / 2, height * 0.62],
+    [width * 0.4, height / 2],
+    [width * 0.6, height / 2],
+  ].map(([x, y]) => [Math.round(x!), Math.round(y!)])
+  if (!guide) return base
+  const reach = Math.round(Math.min(width, height) * 0.2)
+  const step = Math.max(1, Math.round(Math.min(width, height) / 160))
+  return base.map(([px, py]) => {
+    if (guide[py * width + px]! >= INSIDE) return [px, py]
+    let best: [number, number] | null = null
+    let bestDistance = Infinity
+    for (let dy = -reach; dy <= reach; dy += step) {
+      for (let dx = -reach; dx <= reach; dx += step) {
+        const x = px + dx
+        const y = py + dy
+        if (x < 0 || y < 0 || x >= width || y >= height) continue
+        const d = dx * dx + dy * dy
+        if (d < bestDistance && guide[y * width + x]! >= INSIDE) {
+          bestDistance = d
+          best = [x, y]
+        }
+      }
+    }
+    return best ?? [px, py]
+  })
+}
+
+/**
+ * Paint a brush stroke into a mask in place, from (x0, y0) to (x1, y1), with a slightly soft
+ * edge: `keep` restores the garment (255), otherwise it erases (0). Coordinates are mask pixels.
+ * Returns the bounding box that changed.
+ */
+export function paintStroke(
+  mask: Uint8Array,
+  width: number,
+  height: number,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  radius: number,
+  keep: boolean,
+): { x: number; y: number; w: number; h: number } {
+  const x0 = Math.max(0, Math.floor(Math.min(from.x, to.x) - radius - 1))
+  const y0 = Math.max(0, Math.floor(Math.min(from.y, to.y) - radius - 1))
+  const x1 = Math.min(width - 1, Math.ceil(Math.max(from.x, to.x) + radius + 1))
+  const y1 = Math.min(height - 1, Math.ceil(Math.max(from.y, to.y) + radius + 1))
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const lengthSq = dx * dx + dy * dy
+  const soft = Math.max(1, radius * 0.25)
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      // Distance from the pixel to the stroke's segment.
+      const t = lengthSq ? Math.max(0, Math.min(1, ((x - from.x) * dx + (y - from.y) * dy) / lengthSq)) : 0
+      const d = Math.hypot(x - (from.x + t * dx), y - (from.y + t * dy))
+      if (d >= radius) continue
+      const strength = Math.min(1, (radius - d) / soft)
+      const i = y * width + x
+      const current = mask[i]!
+      mask[i] = Math.round(keep ? current + (255 - current) * strength : current * (1 - strength))
+    }
+  }
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
+}

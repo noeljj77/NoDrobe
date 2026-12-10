@@ -101,6 +101,28 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
   await page.getByRole('button', { name: 'Use photo' }).click()
   await expect(page.getByText('Cutting out…')).toBeHidden()
 
+  // Touch up the front cut-out by hand: erase a stroke, undo it, erase again, done
+  await page.getByRole('button', { name: 'Touch up front' }).click()
+  const touchUp = page.getByRole('dialog', { name: 'Touch up the front' })
+  const canvas = touchUp.locator('canvas')
+  await expect(canvas).toBeVisible()
+  const box = (await canvas.boundingBox())!
+  const stroke = async () => {
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.1)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.2, { steps: 5 })
+    await page.mouse.up()
+  }
+  await stroke()
+  await touchUp.getByRole('button', { name: 'Undo' }).click()
+  await expect(touchUp.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  await touchUp.getByText('Restore').click()
+  await touchUp.getByText('Erase').click()
+  await stroke()
+  await touchUp.getByRole('button', { name: 'Done' }).click()
+  await expect(touchUp).toBeHidden()
+  await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Cut out' })).toBeChecked()
+
   // Back photo, kept as the original
   await page.getByTestId('back-photo-library-input').setInputFiles({ name: 'tee-back.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
   await expect(page.getByRole('dialog', { name: 'Crop photo' })).toContainText('Frame the back')
