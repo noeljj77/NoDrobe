@@ -11,7 +11,7 @@ project is copied everywhere the data lives. Keep your own copy as well.
 
 | Export | What's in it | Use it for |
 |---|---|---|
-| **Backup with photos** (`nodrobe-backup-YYYY-MM-DD.zip`) | `nodrobe.json` (clothes, clothing types you added, outfits, calendar plans, wear history, wishlist, settings) plus `photos/` (every photo and thumbnail) | The real backup. Restores everything. |
+| **Backup with photos** (`nodrobe-backup-YYYY-MM-DD.zip`) | `nodrobe.json` (clothes, clothing types you added, outfits, calendar plans, wear history, wishlist, settings) plus `photos/` (every photo and thumbnail, including back photos and the originals of cut-out photos) | The real backup. Restores everything. |
 | **Backup without photos** (`.json`) | The same data, no photos | A small, quick copy between full backups. |
 | **Spreadsheets** (`nodrobe-spreadsheets-YYYY-MM-DD.zip`) | `clothing.csv`, `outfits.csv`, `wishlist.csv`, `calendar-plans.csv`, `wear-history.csv` | Reading in Numbers, Excel or Google Sheets. Not for restoring. |
 
@@ -53,3 +53,8 @@ The app's export covers one user's wardrobe. For the whole Supabase project:
   is the simplest way to keep them.
 - Keep `.env` values (project URL and anon key) in a password manager. They're
   not secrets, but you'll need them to rebuild.
+
+## Format versions
+
+- **Version 2** (current) adds a piece's back photo and the uncut originals of cut-out photos (`back_image_path`, `back_thumbnail_path`, `original_image_path`, `back_original_image_path`).
+- **Version 1** files still restore: the new fields are simply empty.

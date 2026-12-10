@@ -1,12 +1,17 @@
 # NoDrobe project status
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-11_
 
 ## Current phase
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
-Next (new work, not in the original plan): on-device background removal for clothing photos, and optional front and back photos.
+**After launch: background removal and back photos** (2026-12-11, on branch `photos-wip` until the owner approves the hosted migration):
+- **Background removal on the phone**: after cropping, RMBG-1.4 (transformers.js, WebAssembly, in a worker; ~44 MB downloaded once, then cached) cuts the garment out; the mask is cleaned up (stripes bridged, specks dropped, holes filled), the garment straightened (up to ±20°) and centred on the oat backing. A *Cut out / Original* switch per photo; the uncut original is stored so a saved cut-out can be switched back from Edit. Older pieces can be cut out from Edit. Offline the first time, an error or over 45 s: the plain photo stays, with a calm note.
+- **Quality checked** with the real model: 10 garment colours (white, black, navy, red, beige, grey, olive, pink, yellow, stripes) × 6 backgrounds (white, light, dark, wood, checked sheet, floor) plus trousers and dresses: mean overlap 99.6%, no case under 96%; tilt corrected to within 0.3° for shirts.
+- **Optional back photo** on Add and Edit, shown on the detail screen with a swipe and a Front/Back toggle. Removing it deletes its files.
+- **Migration** `20261211100000_item_back_photo` (back photo, back thumbnail, originals; length checks; column grants). Applied locally; **hosted needs the owner's approval**.
+- **Backups**: format version 2 with the new photos (version 1 still restores). Offline thumbnails include back photos.
 
 Phase 9:
 - **Offline launch of the production build** tested (service worker + saved data, full reload with no connection). It found and fixed a real bug: a reload within a second of opening a screen could drop that screen's saved data (e.g. clothing types), leaving the Wardrobe on placeholders offline. Saves now also happen when the page is left, clothing types load at start, and an app opened offline pauses its requests instead of trying them.
@@ -131,6 +136,6 @@ Phase 9:
 
 ## Pending (next up)
 
-1. On-device background removal for clothing photos (the original photo kept, no paid API).
-2. Optional back photo for a piece of clothing (needs a migration: back photo columns; hosted change needs the owner's approval).
+1. Owner approval to apply migration `20261211100000_item_back_photo` to hosted Supabase, then merge `photos-wip` into `main` (Vercel deploys it).
+2. Try background removal on the real iPhone (first download ~45 MB on Wi-Fi; speed on the phone).
 3. Optional: drop Supabase's unused realtime client from the bundle (about 25–30 KB gzipped).

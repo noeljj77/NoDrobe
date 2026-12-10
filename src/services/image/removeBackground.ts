@@ -1,5 +1,6 @@
 import { dominantPaletteColours } from '@/services/colour/dominantColour'
 import { CUTOUT_BACKING, MODEL_LONG_EDGE, isUsableMask, stubSegment, type CutoutFailure } from './cutout'
+import { findPlacement, fitScale, refineMask } from './maskTools'
 import { THUMB_LONG_EDGE, canvas2d, encodeCanvas, fitWithin, loadImage, resizeTo, type ProcessedPhoto } from './processPhoto'
 import type { WorkerRequest, WorkerResponse } from './backgroundRemoval.worker'
 
@@ -92,7 +93,8 @@ const segmentStub: Segment = async (rgba, width, height) => {
 
 /**
  * Remove the background from a processed photo: the garment is cut out with the
- * model's mask (soft edges kept) and placed on the oat backing, then encoded at the
+ * model's mask (cleaned up, soft edges kept), straightened if it leaned, centred on
+ * the oat backing with an even margin, then encoded at the
  * same sizes as any other photo. Throws a CutoutError when the original should be kept.
  */
 export async function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions = {}): Promise<ProcessedPhoto> {
@@ -108,8 +110,11 @@ export async function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions 
     const pixels = smallCtx.getImageData(0, 0, small.width, small.height)
 
     const segment = testMode() ? segmentStub : segmentWithModel
-    const mask = await segment(pixels.data, small.width, small.height, options)
-    if (!isUsableMask(mask)) throw new CutoutError('no-garment')
+    const raw = await segment(pixels.data, small.width, small.height, options)
+    if (!isUsableMask(raw)) throw new CutoutError('no-garment')
+    // Join stripes the model missed, drop specks, fill small holes.
+    const mask = refineMask(raw, small.width, small.height)
+    const placement = findPlacement(mask, small.width, small.height)
 
     // Mask as an alpha-only image.
     const { canvas: maskCanvas, ctx: maskCtx } = canvas2d(small.width, small.height)
@@ -128,10 +133,20 @@ export async function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions 
     const thumbPixels = garmentThumb.ctx.getImageData(0, 0, garmentThumb.canvas.width, garmentThumb.canvas.height)
     const colours = dominantPaletteColours(thumbPixels.data, thumbPixels.width, thumbPixels.height)
 
+    // On the oat backing: straightened (if it leaned) and centred with an even margin.
     const { canvas: full, ctx: fullCtx } = canvas2d(width, height)
     fullCtx.fillStyle = CUTOUT_BACKING
     fullCtx.fillRect(0, 0, width, height)
+    if (placement) {
+      const k = width / small.width
+      const scale = fitScale({ width: placement.width * k, height: placement.height * k }, { width, height })
+      fullCtx.translate(width / 2, height / 2)
+      fullCtx.scale(scale, scale)
+      fullCtx.rotate(placement.angle)
+      fullCtx.translate(-placement.cx * k, -placement.cy * k)
+    }
     fullCtx.drawImage(garment, 0, 0)
+    fullCtx.setTransform(1, 0, 0, 1, 0, 0)
     const thumb = resizeTo(full, THUMB_LONG_EDGE)
 
     const [fullBlob, thumbBlob] = await Promise.all([encodeCanvas(full, 0.86), encodeCanvas(thumb.canvas, 0.8)])
