@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bridgeGaps, convexHull, findPlacement, fitScale, guidePoints, maskShape, paintStroke, pickCleanest, refineMask } from './maskTools'
+import { bridgeGaps, convexHull, featherMask, findPlacement, fitScale, guidePoints, maskShape, paintStroke, pickCleanest, refineMask } from './maskTools'
 
 /** A mask drawn by a predicate over (x, y). */
 function draw(width: number, height: number, inside: (x: number, y: number) => boolean) {
@@ -176,5 +176,17 @@ describe('pointing at the garment', () => {
     // Two legs, x 20–40 and 60–80, with a gap in the middle.
     const legs = draw(100, 200, (x, y) => y >= 20 && y < 190 && ((x >= 20 && x < 40) || (x >= 60 && x < 80)))
     for (const [x, y] of guidePoints(100, 200, legs)) expect(legs[y * 100 + x]).toBe(255)
+  })
+})
+
+describe('feathering', () => {
+  it('softens the edge and keeps the inside and outside', () => {
+    const mask = draw(40, 40, (x) => x >= 20)
+    const soft = featherMask(mask, 40, 40, 2)
+    expect(at(soft, 40, 5, 20)).toBe(0)
+    expect(at(soft, 40, 35, 20)).toBe(255)
+    const edge = at(soft, 40, 20, 20)!
+    expect(edge).toBeGreaterThan(0)
+    expect(edge).toBeLessThan(255)
   })
 })
