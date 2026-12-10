@@ -7,8 +7,12 @@ const MAX_INPUT_BYTES = 40 * 1024 * 1024
 
 interface PhotoPickerProps {
   onPick: (file: File) => void
-  /** "large" for the first step of adding an item; "compact" for replacing a photo. */
-  variant?: 'large' | 'compact'
+  /** "large" for the first step of adding an item; "compact" for replacing a photo; "icons" for a narrow photo slot. */
+  variant?: 'large' | 'compact' | 'icons'
+  /** With "icons": what the buttons do, e.g. "Add back photo" (read out as "… with the camera"). */
+  labelPrefix?: string
+  /** Test id of the library input (only one per screen may use the default). */
+  testId?: string
 }
 
 /**
@@ -16,7 +20,7 @@ interface PhotoPickerProps {
  * directly; without it Safari offers the photo library. Desktop browsers
  * show a file dialog for both.
  */
-export function PhotoPicker({ onPick, variant = 'large' }: PhotoPickerProps) {
+export function PhotoPicker({ onPick, variant = 'large', labelPrefix = 'Choose photo', testId = 'photo-library-input' }: PhotoPickerProps) {
   const cameraRef = useRef<HTMLInputElement>(null)
   const libraryRef = useRef<HTMLInputElement>(null)
 
@@ -33,6 +37,28 @@ export function PhotoPicker({ onPick, variant = 'large' }: PhotoPickerProps) {
       return
     }
     onPick(file)
+  }
+
+  const inputs = (
+    <>
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={handle} />
+      <input ref={libraryRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={handle} data-testid={testId} />
+    </>
+  )
+
+  if (variant === 'icons') {
+    const icon = 'flex h-10 flex-1 items-center justify-center rounded-full border border-line bg-surface text-text transition-colors active:bg-well'
+    return (
+      <div className="flex gap-2">
+        <button type="button" className={icon} onClick={() => cameraRef.current?.click()} aria-label={`${labelPrefix} with the camera`}>
+          <Camera className="size-4" strokeWidth={1.5} aria-hidden />
+        </button>
+        <button type="button" className={icon} onClick={() => libraryRef.current?.click()} aria-label={`${labelPrefix} from the photo library`}>
+          <Images className="size-4" strokeWidth={1.5} aria-hidden />
+        </button>
+        {inputs}
+      </div>
+    )
   }
 
   const large = variant === 'large'
@@ -58,8 +84,7 @@ export function PhotoPicker({ onPick, variant = 'large' }: PhotoPickerProps) {
           {large && <span className="mt-0.5 block text-[13px] text-muted">Pick an existing photo</span>}
         </span>
       </button>
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={handle} />
-      <input ref={libraryRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={handle} data-testid="photo-library-input" />
+      {inputs}
     </div>
   )
 }

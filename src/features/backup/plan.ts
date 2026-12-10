@@ -63,7 +63,14 @@ function sameRecord<T extends object>(a: T, b: T, ignore: readonly string[]): bo
 }
 
 const TIMESTAMPS = ['created_at', 'updated_at'] as const
-const PHOTO_FIELDS = ['image_path', 'thumbnail_path'] as const
+const PHOTO_FIELDS = [
+  'image_path',
+  'thumbnail_path',
+  'original_image_path',
+  'back_image_path',
+  'back_thumbnail_path',
+  'back_original_image_path',
+] as const
 
 function sort<T extends object>(changes: Changes<T>, next: T, current: T | undefined, ignore: readonly string[]) {
   if (!current) changes.add.push(next)

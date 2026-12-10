@@ -18,7 +18,7 @@ async function all<T>(query: (from: number, to: number) => PromiseLike<{ data: T
 }
 
 const ITEM_COLUMNS =
-  'id, name, category_id, subcategory_id, image_path, thumbnail_path, primary_colour, secondary_colour, brand, size, material, pattern, purchase_price, purchase_date, seasons, occasions, style_tags, description, notes, laundry_status, is_favourite, created_at, updated_at'
+  'id, name, category_id, subcategory_id, image_path, thumbnail_path, original_image_path, back_image_path, back_thumbnail_path, back_original_image_path, primary_colour, secondary_colour, brand, size, material, pattern, purchase_price, purchase_date, seasons, occasions, style_tags, description, notes, laundry_status, is_favourite, created_at, updated_at'
 const OUTFIT_COLUMNS = 'id, name, description, occasion, style, tags, colour_palette, is_favourite, rating, source, created_at, updated_at'
 const WISHLIST_COLUMNS =
   'id, name, image_path, thumbnail_path, category_id, brand, colour, estimated_price, product_url, priority, purchase_status, notes, purchased_at, converted_item_id, created_at, updated_at'

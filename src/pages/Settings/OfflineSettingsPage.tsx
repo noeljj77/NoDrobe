@@ -182,7 +182,7 @@ function StorageSettings() {
   }, [version, saving])
 
   const saveAll = async () => {
-    const paths = [...items.map((i) => i.thumbnail_path), ...wishlist.map((w) => w.thumbnail_path)].filter((p): p is string => !!p)
+    const paths = [...items.flatMap((i) => [i.thumbnail_path, i.back_thumbnail_path]), ...wishlist.map((w) => w.thumbnail_path)].filter((p): p is string => !!p)
     setSaving({ done: 0, total: paths.length })
     let failed = 0
     for (const [i, path] of paths.entries()) {

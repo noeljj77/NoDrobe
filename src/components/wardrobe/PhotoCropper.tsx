@@ -12,10 +12,12 @@ interface PhotoCropperProps {
   onCancel: () => void
   onConfirm: (crop: PixelCrop, rotation: number) => void
   busy?: boolean
+  /** Heading, e.g. "Frame the back". */
+  title?: string
 }
 
 /** Full-screen crop step: drag to frame the garment, pinch or slide to zoom, rotate in 90° steps. */
-export function PhotoCropper({ file, onCancel, onConfirm, busy }: PhotoCropperProps) {
+export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame the piece' }: PhotoCropperProps) {
   const src = useObjectUrl(file)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
@@ -28,7 +30,7 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy }: PhotoCropperPr
         <button type="button" onClick={onCancel} className="h-11 px-2 text-[15px] text-white/80 active:text-white" disabled={busy}>
           Cancel
         </button>
-        <span className="text-[15px] font-medium">Frame the piece</span>
+        <span className="text-[15px] font-medium">{title}</span>
         <button
           type="button"
           onClick={() => setRotation((r) => (r + 90) % 360)}

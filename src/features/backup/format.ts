@@ -9,7 +9,8 @@ import { z } from 'zod'
  * they're rebuilt from the wear history on import.
  */
 export const BACKUP_FORMAT = 'nodrobe-backup'
-export const BACKUP_VERSION = 1
+/** 2 adds a piece's back photo and the uncut originals of cut-out photos. Version 1 files still restore. */
+export const BACKUP_VERSION = 2
 
 const id = z.guid()
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected a date like 2026-12-09')
@@ -35,6 +36,11 @@ export const itemSchema = z.object({
   subcategory_id: id.nullable(),
   image_path: text,
   thumbnail_path: text,
+  // Added in version 2 (absent from version 1 files).
+  original_image_path: text.default(null),
+  back_image_path: text.default(null),
+  back_thumbnail_path: text.default(null),
+  back_original_image_path: text.default(null),
   primary_colour: text,
   secondary_colour: text,
   brand: text,
@@ -122,7 +128,7 @@ export const settingSchema = z.object({
 
 export const backupSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
-  version: z.literal(BACKUP_VERSION),
+  version: z.union([z.literal(1), z.literal(BACKUP_VERSION)]),
   exportedAt: timestamp,
   appVersion: z.string(),
   /** Whose account it came from: restoring into the same account keeps ids. */

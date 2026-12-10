@@ -37,6 +37,10 @@ test('add, find, wear, edit and delete a piece of clothing', async ({ page }) =>
   await expect(page.getByRole('dialog', { name: 'Crop photo' })).toBeVisible()
   await page.getByRole('button', { name: 'Use photo' }).click()
 
+  // The background is removed on the phone (a stand-in model in tests)
+  await expect(page.getByText('Removing background…')).toBeHidden()
+  await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Cut out' })).toBeChecked()
+
   // Details: colour comes from the photo, name from colour + type
   await page.getByRole('radio', { name: 'Tops', exact: true }).click()
   await page.getByRole('radio', { name: 'Shirts', exact: true }).click()
@@ -75,7 +79,8 @@ test('add, find, wear, edit and delete a piece of clothing', async ({ page }) =>
   // Photos exist in private storage before deleting...
   const admin = adminClient()
   const before = await admin.storage.from('wardrobe').list(`${user.id}/items/${itemId}`)
-  expect(before.data).toHaveLength(2)
+  // Photo, thumbnail and the uncut original (the background was removed).
+  expect(before.data).toHaveLength(3)
 
   // Delete
   await page.getByRole('button', { name: 'Delete item' }).click()
@@ -87,4 +92,61 @@ test('add, find, wear, edit and delete a piece of clothing', async ({ page }) =>
   // ...and are removed with the item.
   const after = await admin.storage.from('wardrobe').list(`${user.id}/items/${itemId}`)
   expect(after.data).toHaveLength(0)
+})
+
+test('a back photo, switching to the original, and a calm fallback', async ({ page }) => {
+  await signIn(page, user)
+  await page.goto('/wardrobe/new')
+  await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
+  await page.getByRole('button', { name: 'Use photo' }).click()
+  await expect(page.getByText('Removing background…')).toBeHidden()
+
+  // Back photo, kept as the original
+  await page.getByTestId('back-photo-library-input').setInputFiles({ name: 'tee-back.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
+  await expect(page.getByRole('dialog', { name: 'Crop photo' })).toContainText('Frame the back')
+  await page.getByRole('button', { name: 'Use photo' }).click()
+  await expect(page.getByText('Removing background…')).toBeHidden()
+  const backSwitch = page.getByRole('group', { name: 'Back photo background' })
+  await backSwitch.getByText('Original').click()
+  await expect(backSwitch.getByRole('radio', { name: 'Original' })).toBeChecked()
+
+  await page.getByRole('radio', { name: 'Tops', exact: true }).click()
+  await page.getByRole('radio', { name: 'T-shirts', exact: true }).click()
+  await page.getByLabel('Name').fill('Red tee')
+  await page.getByRole('button', { name: 'Save to wardrobe' }).click()
+  await expect(page).toHaveURL(/\/wardrobe$/)
+
+  // Detail: front and back
+  await page.getByRole('link', { name: /Red tee/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Red tee' })).toBeVisible()
+  const itemId = page.url().split('/').pop()!
+  await expect(page.getByRole('img', { name: 'Red tee, front' })).toBeVisible()
+  await page.getByRole('button', { name: 'Show back' }).click()
+  await expect(page.getByRole('button', { name: 'Show back' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('img', { name: 'Red tee, back' })).toBeVisible()
+
+  const admin = adminClient()
+  const { data: row } = await admin.from('clothing_items').select('*').eq('id', itemId).single()
+  expect(row!.original_image_path).toMatch(/-original\.\w+$/)
+  expect(row!.back_image_path).toMatch(/-back\.\w+$/)
+  expect(row!.back_original_image_path).toBeNull()
+  const files = await admin.storage.from('wardrobe').list(`${user.id}/items/${itemId}`)
+  expect(files.data).toHaveLength(5)
+
+  // Edit: remove the back photo; its files go too
+  await page.getByRole('link', { name: 'Edit item' }).click()
+  await page.getByRole('button', { name: 'Remove back photo' }).click()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Red tee' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Show back' })).toHaveCount(0)
+  await expect.poll(async () => (await admin.storage.from('wardrobe').list(`${user.id}/items/${itemId}`)).data?.length).toBe(3)
+
+  // When background removal can't run, the original photo is kept with a calm note
+  await page.addInitScript("window.__NODROBE_CUTOUT__ = 'fail'")
+  await page.goto('/wardrobe/new')
+  await page.getByTestId('photo-library-input').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#2e7d32') })
+  await page.getByRole('button', { name: 'Use photo' }).click()
+  await expect(page.getByText("Kept your original photo. Background removal isn't available right now.").first()).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Original' })).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Save to wardrobe' })).toBeEnabled()
 })

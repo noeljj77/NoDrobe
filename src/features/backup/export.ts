@@ -24,7 +24,10 @@ export function toBackup(userId: string, data: BackupData, includesPhotos: boole
 
 /** Every stored photo the backup refers to. */
 export function photoPathsIn(data: BackupData): string[] {
-  const paths = [...data.items, ...data.wishlist].flatMap((r) => [r.image_path, r.thumbnail_path])
+  const paths = [
+    ...data.items.flatMap((r) => [r.image_path, r.thumbnail_path, r.original_image_path, r.back_image_path, r.back_thumbnail_path, r.back_original_image_path]),
+    ...data.wishlist.flatMap((r) => [r.image_path, r.thumbnail_path]),
+  ]
   return [...new Set(paths.filter((p): p is string => !!p))]
 }
 

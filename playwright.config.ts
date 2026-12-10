@@ -27,5 +27,7 @@ export default defineConfig({
     url: 'http://localhost:5174',
     reuseExistingServer: true,
     timeout: 60_000,
+    // Background removal uses a stand-in instead of downloading the 44 MB model.
+    env: { VITE_CUTOUT: 'stub' },
   },
 })

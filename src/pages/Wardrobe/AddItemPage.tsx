@@ -8,6 +8,7 @@ import { DraftRestoredNotice, OfflineSaveHint } from '@/components/layout/DraftN
 import { FocusScreen } from '@/components/layout/FocusLayout'
 import { PhotoCropper } from '@/components/wardrobe/PhotoCropper'
 import { PhotoPicker } from '@/components/wardrobe/PhotoPicker'
+import { PhotoSlot } from '@/components/wardrobe/PhotoSlot'
 import { ItemForm } from '@/components/wardrobe/ItemForm'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { createClothingItem } from '@/features/clothing/api'
@@ -34,7 +35,9 @@ export function AddItemPage() {
   const cacheItem = useCacheItem()
   const { index: categories, isPending: categoriesLoading } = useCategories()
   const { data: items = [] } = useClothingItems()
-  const photoStep = usePhotoStep()
+  // The background is removed automatically; the owner can switch back to the original.
+  const photoStep = usePhotoStep({ autoCutout: true })
+  const backStep = usePhotoStep({ autoCutout: true })
   const [progress, setProgress] = useState<number | null>(null)
   // Moving a bought wishlist entry into the wardrobe: prefill from it and link it afterwards.
   const fromWishlistId = params.get('fromWishlist') ?? undefined
@@ -78,6 +81,7 @@ export function AddItemPage() {
   if (draft.loaded && restored === 'pending') {
     if (draft.draft?.photo) {
       photoStep.restore(draft.draft.photo)
+      if (draft.draft.backPhoto) backStep.restore(draft.draft.backPhoto)
       setRestoredValues(draft.draft.values)
       setRestored('yes')
     } else setRestored('no')
@@ -85,16 +89,17 @@ export function AddItemPage() {
 
   // Keep the photo as soon as it's chosen, with whatever has been typed so far.
   const { save: saveDraft } = draft
+  const photo = photoStep.choice
+  const backPhoto = backStep.choice
   useEffect(() => {
-    if (restored !== 'pending' && photoStep.photo) saveDraft({ values: latest.current ?? restoredValues ?? defaults, photo: photoStep.photo })
-  }, [photoStep.photo, restored, saveDraft, defaults, restoredValues])
-  const photo = photoStep.photo
+    if (restored !== 'pending' && photo) saveDraft({ values: latest.current ?? restoredValues ?? defaults, photo, backPhoto })
+  }, [photo, backPhoto, restored, saveDraft, defaults, restoredValues])
   const onValuesChange = useCallback(
     (values: ItemFormValues) => {
       latest.current = values
-      if (photo) saveDraft({ values, photo })
+      if (photo) saveDraft({ values, photo, backPhoto })
     },
-    [saveDraft, photo],
+    [saveDraft, photo, backPhoto],
   )
 
   const startOver = () => {
@@ -102,6 +107,7 @@ export function AddItemPage() {
     latest.current = null
     setRestoredValues(null)
     photoStep.clear()
+    backStep.clear()
     setRestored('no')
   }
 
@@ -119,6 +125,7 @@ export function AddItemPage() {
         userId: user.id,
         values: toItemPayload(values),
         photo: photoStep.photo,
+        backPhoto: backStep.photo,
         onProgress: setProgress,
       })
       cacheItem(item)
@@ -200,18 +207,11 @@ export function AddItemPage() {
           suggestName={!fromWishlist}
           header={
             <div>
-            {restored === 'yes' && <DraftRestoredNotice onStartOver={startOver} />}
-            <div className="flex items-end gap-4">
-              <img
-                src={photoStep.previewUrl ?? undefined}
-                alt="Selected clothing photo"
-                className="aspect-[4/5] w-32 rounded-[var(--radius-photo)] bg-well object-cover"
-              />
-              <div className="flex-1 pb-1">
-                <p className="mb-2 text-sm text-muted">Not quite right?</p>
-                <PhotoPicker variant="compact" onPick={photoStep.pick} />
+              {restored === 'yes' && <DraftRestoredNotice onStartOver={startOver} />}
+              <div className="grid grid-cols-2 gap-3">
+                <PhotoSlot side="front" step={photoStep} onPick={photoStep.pick} />
+                <PhotoSlot side="back" step={backStep} onPick={backStep.pick} onRemove={backStep.clear} />
               </div>
-            </div>
             </div>
           }
         />
@@ -219,14 +219,8 @@ export function AddItemPage() {
 
       {categoriesLoading && photoStep.photo && <p className="mt-4 text-sm text-muted">Loading categories…</p>}
 
-      {photoStep.file && (
-        <PhotoCropper
-          file={photoStep.file}
-          busy={photoStep.processing}
-          onCancel={photoStep.cancelCrop}
-          onConfirm={(crop, rotation) => void photoStep.confirmCrop(crop, rotation)}
-        />
-      )}
+      {photoStep.cropper && <PhotoCropper {...photoStep.cropper} title="Frame the front" />}
+      {!photoStep.cropper && backStep.cropper && <PhotoCropper {...backStep.cropper} title="Frame the back" />}
     </FocusScreen>
   )
 }

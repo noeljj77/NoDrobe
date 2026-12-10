@@ -6,9 +6,8 @@ import { DraftRestoredNotice, OfflineSaveHint } from '@/components/layout/DraftN
 import { FocusScreen } from '@/components/layout/FocusLayout'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { ItemForm } from '@/components/wardrobe/ItemForm'
-import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { PhotoCropper } from '@/components/wardrobe/PhotoCropper'
-import { PhotoPicker } from '@/components/wardrobe/PhotoPicker'
+import { PhotoSlot } from '@/components/wardrobe/PhotoSlot'
 import { saveClothingItemEdits } from '@/features/clothing/api'
 import { facetValues } from '@/features/clothing/filters'
 import { useCacheItem, useCategories, useClothingItem, useClothingItems } from '@/features/clothing/hooks'
@@ -28,17 +27,23 @@ export function EditItemPage() {
   const { index: categories, isPending: categoriesPending } = useCategories()
   const { data: items = [] } = useClothingItems()
   const cacheItem = useCacheItem()
-  const photoStep = usePhotoStep()
+  const photoStep = usePhotoStep({ autoCutout: true })
+  const backStep = usePhotoStep({ autoCutout: true })
   const [removePhoto, setRemovePhoto] = useState(false)
+  const [removeBack, setRemoveBack] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
 
   const brands = useMemo(() => facetValues(items).brands, [items])
   const online = useOnlineStatus()
   // Unsaved edits (and a new photo) are kept on the phone until saved or cancelled.
-  const draft = useRestorableDraft<ItemFormValues>(`item:${id}`, photoStep.restore)
+  const draft = useRestorableDraft<ItemFormValues>(`item:${id}`, photoStep.restore, backStep.restore)
   const { save: saveDraft } = draft
-  const newPhoto = photoStep.photo
-  const onValuesChange = useCallback((values: ItemFormValues) => saveDraft({ values, photo: newPhoto }), [saveDraft, newPhoto])
+  const newPhoto = photoStep.choice
+  const newBack = backStep.choice
+  const onValuesChange = useCallback(
+    (values: ItemFormValues) => saveDraft({ values, photo: newPhoto, backPhoto: newBack }),
+    [saveDraft, newPhoto, newBack],
+  )
   const defaults = useMemo(() => (item ? itemToFormValues(item) : null), [item])
 
   if (isPending || categoriesPending || !draft.ready) return <PageSkeleton />
@@ -57,6 +62,7 @@ export function EditItemPage() {
         item,
         values: toItemPayload(values),
         photo: photoStep.photo ?? (removePhoto ? 'remove' : null),
+        backPhoto: backStep.photo ?? (removeBack ? 'remove' : null),
         onProgress: setProgress,
       })
       cacheItem(updated)
@@ -70,7 +76,7 @@ export function EditItemPage() {
   }
 
   const saving = progress !== null
-  const label = saving ? (progress < 1 && photoStep.photo ? `Uploading… ${Math.round(progress * 100)}%` : 'Saving…') : 'Save changes'
+  const label = saving ? (progress < 1 && (photoStep.photo || backStep.photo) ? `Uploading… ${Math.round(progress * 100)}%` : 'Saving…') : 'Save changes'
 
   return (
     <FocusScreen
@@ -93,6 +99,7 @@ export function EditItemPage() {
         <DraftRestoredNotice
           onStartOver={() => {
             photoStep.clear()
+            backStep.clear()
             draft.startOver()
           }}
         />
@@ -107,54 +114,44 @@ export function EditItemPage() {
         brandSuggestions={brands}
         expanded
         header={
-          <div className="flex items-end gap-4">
-            {photoStep.previewUrl ? (
-              <img src={photoStep.previewUrl} alt="New photo" className="aspect-[4/5] w-32 rounded-[var(--radius-photo)] object-cover" />
-            ) : (
-              <ItemPhoto
-                path={removePhoto ? null : item.thumbnail_path}
-                alt={item.name}
-                className="aspect-[4/5] w-32 shrink-0 rounded-[var(--radius-photo)]"
-              />
-            )}
-            <div className="flex-1 pb-1">
-              <p className="mb-2 text-sm text-muted">{photoStep.photo ? 'New photo selected' : 'Replace photo'}</p>
-              <PhotoPicker
-                variant="compact"
-                onPick={(f) => {
-                  setRemovePhoto(false)
-                  photoStep.pick(f)
-                }}
-              />
-              {(item.image_path || photoStep.photo) && !removePhoto && (
-                <button
-                  type="button"
-                  className="mt-2 h-9 text-sm text-danger"
-                  onClick={() => {
-                    photoStep.clear()
-                    setRemovePhoto(true)
-                  }}
-                >
-                  Remove photo
-                </button>
-              )}
-              {removePhoto && (
-                <button type="button" className="mt-2 h-9 text-sm text-muted underline" onClick={() => setRemovePhoto(false)}>
-                  Keep current photo
-                </button>
-              )}
-            </div>
+          <div className="grid grid-cols-2 gap-3">
+            <PhotoSlot
+              side="front"
+              step={photoStep}
+              name={item.name}
+              stored={{ full: item.image_path, thumb: item.thumbnail_path, original: item.original_image_path ?? null }}
+              removed={removePhoto}
+              onPick={(f) => {
+                setRemovePhoto(false)
+                photoStep.pick(f)
+              }}
+              onRemove={() => {
+                photoStep.clear()
+                setRemovePhoto(true)
+              }}
+              onUndoRemove={() => setRemovePhoto(false)}
+            />
+            <PhotoSlot
+              side="back"
+              step={backStep}
+              name={item.name}
+              stored={{ full: item.back_image_path ?? null, thumb: item.back_thumbnail_path ?? null, original: item.back_original_image_path ?? null }}
+              removed={removeBack}
+              onPick={(f) => {
+                setRemoveBack(false)
+                backStep.pick(f)
+              }}
+              onRemove={() => {
+                backStep.clear()
+                setRemoveBack(true)
+              }}
+              onUndoRemove={() => setRemoveBack(false)}
+            />
           </div>
         }
       />
-      {photoStep.file && (
-        <PhotoCropper
-          file={photoStep.file}
-          busy={photoStep.processing}
-          onCancel={photoStep.cancelCrop}
-          onConfirm={(crop, rotation) => void photoStep.confirmCrop(crop, rotation)}
-        />
-      )}
+      {photoStep.cropper && <PhotoCropper {...photoStep.cropper} title="Frame the front" />}
+      {!photoStep.cropper && backStep.cropper && <PhotoCropper {...backStep.cropper} title="Frame the back" />}
     </FocusScreen>
   )
 }

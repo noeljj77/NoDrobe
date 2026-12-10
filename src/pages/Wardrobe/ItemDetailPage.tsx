@@ -4,7 +4,7 @@ import { format, formatDistanceToNowStrict, isToday, parseISO } from 'date-fns'
 import { Check, Heart, Layers, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BottomSheet, Button, ButtonLink, EmptyState, IconButton, IconLink, PageHeader, SegmentedControl, Skeleton } from '@/components/common'
-import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
+import { ItemPhotoGallery } from '@/components/wardrobe/ItemPhotoGallery'
 import { formatPrice } from '@/constants/currency'
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useCategories, useClothingItem, useDeleteItem, useItemUsage, useLogWear, useQuickUpdate } from '@/features/clothing/hooks'
@@ -81,7 +81,7 @@ function ItemDetail({ item, backTo }: { item: ClothingItem; backTo: string }) {
       />
 
       <div className="px-5 pb-10 lg:grid lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-12 lg:px-10">
-        <ItemPhoto path={item.image_path} fallbackPath={item.thumbnail_path} alt={item.name} priority className="mx-auto aspect-[4/5] w-full max-w-md rounded-[var(--radius-photo)]" />
+        <ItemPhotoGallery item={item} className="mx-auto max-w-md" />
 
         <div>
           <header className="mt-6 lg:mt-0">
