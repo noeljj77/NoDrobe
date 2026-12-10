@@ -133,12 +133,18 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
   }, [])
 
   /** Put back a photo kept in a draft. */
-  const restore = useCallback((saved: PhotoChoice | ProcessedPhoto) => {
-    run.current++
-    const next = toPhotoChoice(saved)
-    setChoice(next)
-    setCutoutStatus(next.cutout ? { state: 'ready' } : { state: 'idle' })
-  }, [])
+  const restore = useCallback(
+    (saved: PhotoChoice | ProcessedPhoto) => {
+      run.current++
+      const next = toPhotoChoice(saved)
+      // The app was closed while the cut-out was being made: make it again.
+      const redo = 'plain' in saved && saved.useCutout && !saved.cutout
+      setChoice(redo ? { ...next, useCutout: true } : next)
+      setCutoutStatus(next.cutout ? { state: 'ready' } : { state: 'idle' })
+      if (redo) void startCutout(next.plain)
+    },
+    [startCutout],
+  )
 
   return {
     /** Props for <PhotoCropper> while a file is waiting to be cropped. */

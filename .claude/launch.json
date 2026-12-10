@@ -1,8 +1,45 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 },
-    { "name": "dev-localdb", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:localdb"], "port": 5174 },
-    { "name": "preview", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview"], "port": 4173 }
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "dev-localdb",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:localdb"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview"
+      ],
+      "port": 4173
+    },
+    {
+      "name": "dev-localdb-model",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--mode",
+        "localdb",
+        "--port",
+        "5175",
+        "--bypass-lock"
+      ],
+      "port": 5175
+    }
   ]
 }

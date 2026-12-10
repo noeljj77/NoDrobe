@@ -79,7 +79,8 @@ test('quick changes work offline and sync later; conflicts wait for a decision',
   await expect(review).toBeVisible()
   expect((await row(chinos)).laundry_status).toBe('in_laundry')
 
-  await review.click()
+  // The same news may also show as a toast over the banner for a few seconds.
+  await review.dispatchEvent('click')
   await expect(page.getByText('Navy chinos: Worn')).toBeVisible()
   await expect(page.getByText(/changed on another device to “In laundry”/)).toBeVisible()
   await page.getByRole('button', { name: "Keep this phone's" }).click()
