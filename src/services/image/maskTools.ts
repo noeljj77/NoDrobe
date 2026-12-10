@@ -419,3 +419,33 @@ export function paintStroke(
   }
   return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
 }
+
+/** Soften a hard-edged mask (a small box blur), so an outline scaled up from low resolution doesn't look stepped. */
+export function featherMask(mask: Uint8Array, width: number, height: number, radius = 2): Uint8Array {
+  const pass = (src: Uint8Array, horizontal: boolean) => {
+    const out = new Uint8Array(src.length)
+    const n = 2 * radius + 1
+    for (let a = 0; a < (horizontal ? height : width); a++) {
+      for (let b = 0; b < (horizontal ? width : height); b++) {
+        let sum = 0
+        for (let k = -radius; k <= radius; k++) {
+          const c = Math.min(Math.max(b + k, 0), (horizontal ? width : height) - 1)
+          sum += src[horizontal ? a * width + c : c * width + a]!
+        }
+        out[horizontal ? a * width + b : b * width + a] = Math.round(sum / n)
+      }
+    }
+    return out
+  }
+  return pass(pass(mask, true), false)
+}
+
+/**
+ * The final outline from RMBG-1.4's cleaned-up outline (`fine`) and SlimSAM's candidates: the
+ * cleanest wins; a SlimSAM outline gets its stepped edge softened.
+ */
+export function chooseOutline(fine: MaskCandidate, others: readonly MaskCandidate[], width: number, height: number): Uint8Array {
+  const picked = pickCleanest([fine, ...others], width, height) ?? fine.mask
+  if (picked === fine.mask) return picked
+  return featherMask(picked, width, height, Math.max(1, Math.round(Math.max(width, height) / 512)))
+}
