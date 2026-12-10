@@ -10,7 +10,7 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 
 | Area | Status |
 |---|---|
-| App shell, navigation, design system, light/dark theme | ✅ Phase 1 |
+| App shell, navigation, design system, light/dark theme (iPhone-style since 2026-12-11: iOS colours, SF Pro, collapsing large titles, sliding screen transitions) | ✅ Phase 1 |
 | Installable PWA, offline app shell, iPhone install guide | ✅ Phase 1 |
 | Month calendar (navigation, today, date selection) | ✅ Phase 1 |
 | Supabase auth (sign in, owner account, password reset), database, row-level security, private photo storage | ✅ Phase 2 |

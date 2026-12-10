@@ -96,13 +96,13 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
 
         {working && (
           <span
-            className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-surface/90 px-2 py-1.5 text-[12px] text-text backdrop-blur"
+            className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 truncate whitespace-nowrap rounded-full bg-surface/90 px-2 py-1.5 text-[12px] text-text shadow-float backdrop-blur animate-pop"
             role="status"
           >
             <Sparkles className="size-3.5 animate-pulse" strokeWidth={1.5} aria-hidden />
             {status.state === 'working' && status.download !== null && status.download < 1
               ? `Getting ready… ${Math.round(status.download * 100)}%`
-              : 'Removing background…'}
+              : 'Cutting out…'}
           </span>
         )}
 
