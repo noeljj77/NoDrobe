@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // Light theme background — also used for the iOS splash/background colour.
-const BACKGROUND = '#F6F4F0'
+const BACKGROUND = '#F2F2F7'
 
 export default defineConfig({
   plugins: [

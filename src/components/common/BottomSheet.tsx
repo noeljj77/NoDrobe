@@ -56,12 +56,12 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
         // Click on the backdrop (the dialog element itself, outside the panel) closes.
         if (e.target === e.currentTarget) onClose()
       }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none bg-transparent p-0 text-text backdrop:bg-black/35 backdrop:animate-fade-in md:m-auto md:max-w-lg"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none bg-transparent p-0 text-text backdrop:bg-black/40 backdrop:animate-fade-in md:m-auto md:max-w-lg"
     >
-      <div className="flex max-h-[92dvh] animate-sheet-up flex-col rounded-t-[var(--radius-sheet)] bg-surface shadow-sheet md:animate-fade-in md:rounded-[var(--radius-sheet)]">
-        <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-line md:hidden" aria-hidden />
+      <div className="flex max-h-[92dvh] animate-sheet-up flex-col rounded-t-[var(--radius-sheet)] bg-surface shadow-sheet md:animate-pop md:rounded-[var(--radius-sheet)]">
+        <div className="mx-auto mt-[6px] h-[5px] w-9 rounded-full bg-muted/40 md:hidden" aria-hidden />
         <div className="flex items-center justify-between px-5 pt-2 pb-1">
-          <h2 className="font-display text-xl">{title}</h2>
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
           <IconButton label="Close" onClick={onClose} className="-mr-2">
             <X className="size-5" strokeWidth={1.5} />
           </IconButton>

@@ -38,7 +38,7 @@ export function HomePage() {
   return (
     <div className="px-5 pb-6 lg:px-10">
       <div className="-mx-2 flex h-14 items-center justify-between lg:mt-6">
-        <span className="px-2 font-display text-xl tracking-[-0.01em]">NoDrobe</span>
+        <span className="px-2 font-brand text-xl tracking-[-0.01em]">NoDrobe</span>
         <IconLink to="/settings" label="Settings">
           <Settings className="size-[22px]" strokeWidth={1.5} />
         </IconLink>

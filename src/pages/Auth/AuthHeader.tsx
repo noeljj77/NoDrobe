@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 export function AuthHeader({ title, description }: { title?: string; description?: ReactNode }) {
   return (
     <header className="pt-[12vh] pb-10">
-      <p className="font-display text-[3.75rem] leading-[0.95] tracking-[-0.035em]">NoDrobe</p>
+      <p className="font-brand text-[3.75rem] leading-[0.95] tracking-[-0.035em]">NoDrobe</p>
       {title ? (
         <h1 className="mt-6 text-xl font-medium">{title}</h1>
       ) : (
