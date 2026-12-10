@@ -12,6 +12,7 @@ _Last updated: 2026-12-11_
 - **Optional back photo** on Add and Edit, shown on the detail screen with a swipe and a Front/Back toggle. Removing it deletes its files.
 - **Migration** `20261211100000_item_back_photo` (back photo, back thumbnail, originals; length checks; column grants). Applied locally; **hosted needs the owner's approval**.
 - **Backups**: format version 2 with the new photos (version 1 still restores). Offline thumbnails include back photos.
+- **iPhone-style design**: iOS colours and type, large titles collapsing into a translucent navigation bar, grouped lists, iOS segmented control and sheets; screens slide in and back like iOS, tabs cross-fade (reduced motion respected).
 
 Phase 9:
 - **Offline launch of the production build** tested (service worker + saved data, full reload with no connection). It found and fixed a real bug: a reload within a second of opening a screen could drop that screen's saved data (e.g. clothing types), leaving the Wardrobe on placeholders offline. Saves now also happen when the page is left, clothing types load at start, and an app opened offline pauses its requests instead of trying them.
@@ -137,5 +138,5 @@ Phase 9:
 ## Pending (next up)
 
 1. Owner approval to apply migration `20261211100000_item_back_photo` to hosted Supabase, then merge `photos-wip` into `main` (Vercel deploys it).
-2. Try background removal on the real iPhone (first download ~45 MB on Wi-Fi; speed on the phone).
+2. Try background removal on the real iPhone (first download ~45 MB on Wi-Fi; speed on the phone) and check the new screen transitions there (they can't be tested in automation).
 3. Optional: drop Supabase's unused realtime client from the bundle (about 25–30 KB gzipped).

@@ -38,7 +38,7 @@ test('add, find, wear, edit and delete a piece of clothing', async ({ page }) =>
   await page.getByRole('button', { name: 'Use photo' }).click()
 
   // The background is removed on the phone (a stand-in model in tests)
-  await expect(page.getByText('Removing background…')).toBeHidden()
+  await expect(page.getByText('Cutting out…')).toBeHidden()
   await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Cut out' })).toBeChecked()
 
   // Details: colour comes from the photo, name from colour + type
@@ -99,13 +99,13 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
   await page.goto('/wardrobe/new')
   await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
   await page.getByRole('button', { name: 'Use photo' }).click()
-  await expect(page.getByText('Removing background…')).toBeHidden()
+  await expect(page.getByText('Cutting out…')).toBeHidden()
 
   // Back photo, kept as the original
   await page.getByTestId('back-photo-library-input').setInputFiles({ name: 'tee-back.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
   await expect(page.getByRole('dialog', { name: 'Crop photo' })).toContainText('Frame the back')
   await page.getByRole('button', { name: 'Use photo' }).click()
-  await expect(page.getByText('Removing background…')).toBeHidden()
+  await expect(page.getByText('Cutting out…')).toBeHidden()
   const backSwitch = page.getByRole('group', { name: 'Back photo background' })
   await backSwitch.getByText('Original').click()
   await expect(backSwitch.getByRole('radio', { name: 'Original' })).toBeChecked()
