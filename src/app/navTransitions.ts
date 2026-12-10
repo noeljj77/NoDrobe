@@ -50,7 +50,10 @@ export function installNavTransitions(router: NavigatingRouter) {
     }
     const target =
       typeof to === 'string' ? new URL(to, window.location.origin + router.state.location.pathname + '/').pathname : (to as { pathname?: string })?.pathname
-    setDirection(navDirection(router.state.location.pathname, target ?? router.state.location.pathname, opts?.replace))
+    // Redirects (replace) change instantly: they can wait on sign-in checks and lazy screens,
+    // which would hold a transition past the browser's time limit.
+    if (opts?.replace) return original(to, opts)
+    setDirection(navDirection(router.state.location.pathname, target ?? router.state.location.pathname))
     return original(to, { viewTransition: true, ...opts })
   }
   ;(router as unknown as { navigate: Navigate }).navigate = navigate
