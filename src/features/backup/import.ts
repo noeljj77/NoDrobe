@@ -1,9 +1,9 @@
 import { strFromU8, unzipSync } from 'fflate'
-import { photoPaths } from '@/services/storage/paths'
+import { itemPhotoPaths, photoPaths } from '@/services/storage/paths'
 import { uploadPhoto } from '@/services/storage/upload'
 import { getSupabase } from '@/services/supabase/client'
 import { readAccount } from './account'
-import { backupSchema, describeIssues, zipPhotoPath, type Backup, type BackupItem, type BackupWishlistItem } from './format'
+import { BACKUP_VERSION, backupSchema, describeIssues, zipPhotoPath, type Backup, type BackupItem, type BackupWishlistItem } from './format'
 import { accountIdMap, backupIds, findDuplicateIds, planImport, type ImportPlan } from './plan'
 
 export interface LoadedBackup {
@@ -59,7 +59,8 @@ export async function readBackupFile(file: File): Promise<LoadedBackup> {
   if ((json as { format?: unknown })?.format !== 'nodrobe-backup') {
     throw new BackupFileError("This file isn't a NoDrobe backup. Choose a .zip or .json exported from NoDrobe.")
   }
-  if ((json as { version?: unknown }).version !== 1) {
+  const version = (json as { version?: unknown }).version
+  if (typeof version !== 'number' || version > BACKUP_VERSION) {
     throw new BackupFileError('This backup was made by a newer version of NoDrobe. Update the app and try again.')
   }
   const parsed = backupSchema.safeParse(json)
@@ -94,6 +95,20 @@ function fail(error: { message: string } | null, what: string) {
   if (error) throw new Error(`Couldn't import ${what}: ${error.message}`)
 }
 
+type PhotoRow = Record<string, string | null>
+interface PhotoGroup {
+  full: string
+  thumb: string
+  original?: string
+  side?: 'front' | 'back'
+}
+/** A piece's front and back photos, each with its thumbnail and (for a cut-out) uncut original. */
+const ITEM_PHOTO_GROUPS: PhotoGroup[] = [
+  { full: 'image_path', thumb: 'thumbnail_path', original: 'original_image_path', side: 'front' },
+  { full: 'back_image_path', thumb: 'back_thumbnail_path', original: 'back_original_image_path', side: 'back' },
+]
+const WISHLIST_PHOTO_GROUPS: PhotoGroup[] = [{ full: 'image_path', thumb: 'thumbnail_path' }]
+
 /**
  * Write the plan to the account: new records are added; records that differ
  * are replaced only when `replace` is true (the user chose the backup's version).
@@ -105,35 +120,68 @@ export async function runImport(plan: ImportPlan, loaded: LoadedBackup, userId: 
 
   // Photos: uploaded from the .zip under this account's folders; without them,
   // a restore into the same account keeps the existing ones.
-  const photoJobs = [...plan.items.add, ...plan.wishlist.add].filter((r) => r.image_path || r.thumbnail_path).length
+  const groupsOf = (folder: 'items' | 'wishlist') => (folder === 'items' ? ITEM_PHOTO_GROUPS : WISHLIST_PHOTO_GROUPS)
+  const hasPhotos = (row: object, folder: 'items' | 'wishlist') =>
+    groupsOf(folder).some((g) => (row as PhotoRow)[g.full] || (row as PhotoRow)[g.thumb])
+  const photoJobs = [...plan.items.add.filter((r) => hasPhotos(r, 'items')), ...plan.wishlist.add.filter((r) => hasPhotos(r, 'wishlist'))].length
   let photoDone = 0
   async function placePhotos<T extends BackupItem | BackupWishlistItem>(row: T, folder: 'items' | 'wishlist'): Promise<T> {
-    const full = row.image_path ? loaded.photos.get(zipPhotoPath(row.image_path)) : undefined
-    const thumb = row.thumbnail_path ? loaded.photos.get(zipPhotoPath(row.thumbnail_path)) : undefined
-    if (!full && !thumb) {
-      if (row.image_path || row.thumbnail_path) onProgress('Uploading photos', ++photoDone, photoJobs)
-      if (plan.sameAccount) return row
-      if (row.image_path || row.thumbnail_path) result.photosMissing++
-      return { ...row, image_path: null, thumbnail_path: null }
-    }
-    const paths = photoPaths(userId, folder, row.id, typeOf(row.image_path ?? ''), typeOf(row.thumbnail_path ?? ''))
-    const next = { ...row, image_path: null as string | null, thumbnail_path: null as string | null }
-    try {
-      if (full) {
-        await uploadPhoto(paths.full, new Blob([full as Uint8Array<ArrayBuffer>], { type: typeOf(row.image_path!) }))
-        next.image_path = paths.full
+    if (!hasPhotos(row, folder)) return row
+    const source = row as unknown as PhotoRow
+    const next: PhotoRow = { ...source }
+    let placed = false
+    let missing = false
+    for (const g of groupsOf(folder)) {
+      const fullPath = source[g.full] ?? null
+      const thumbPath = source[g.thumb] ?? null
+      const originalPath = g.original ? (source[g.original] ?? null) : null
+      if (!fullPath && !thumbPath) continue
+      const full = fullPath ? loaded.photos.get(zipPhotoPath(fullPath)) : undefined
+      const thumb = thumbPath ? loaded.photos.get(zipPhotoPath(thumbPath)) : undefined
+      const original = originalPath ? loaded.photos.get(zipPhotoPath(originalPath)) : undefined
+      const clear = () => {
+        next[g.full] = null
+        next[g.thumb] = null
+        if (g.original) next[g.original] = null
       }
-      if (thumb) {
-        await uploadPhoto(paths.thumb, new Blob([thumb as Uint8Array<ArrayBuffer>], { type: typeOf(row.thumbnail_path!) }))
-        next.thumbnail_path = paths.thumb
+      if (!full && !thumb) {
+        // Without photos, a restore into the same account keeps the existing ones.
+        if (plan.sameAccount) continue
+        missing = true
+        clear()
+        continue
       }
-      result.photos++
-    } catch {
-      result.photosMissing++
+      const types = { full: typeOf(fullPath ?? ''), thumb: typeOf(thumbPath ?? ''), original: original ? typeOf(originalPath!) : undefined }
+      const paths =
+        folder === 'items'
+          ? itemPhotoPaths(userId, row.id, types, g.side)
+          : { ...photoPaths(userId, folder, row.id, types.full, types.thumb), original: null }
+      const blob = (bytes: Uint8Array, path: string) => new Blob([bytes as Uint8Array<ArrayBuffer>], { type: typeOf(path) })
+      try {
+        let fullAt: string | null = null
+        let thumbAt: string | null = null
+        if (full) await uploadPhoto((fullAt = paths.full), blob(full, fullPath!))
+        if (thumb) await uploadPhoto((thumbAt = paths.thumb), blob(thumb, thumbPath!))
+        // A full photo alone still shows; a thumbnail alone stands in for it.
+        next[g.full] = fullAt ?? thumbAt
+        next[g.thumb] = thumbAt ?? fullAt
+        if (g.original) {
+          next[g.original] = null
+          if (original && paths.original) {
+            await uploadPhoto(paths.original, blob(original, originalPath!))
+            next[g.original] = paths.original
+          }
+        }
+        placed = true
+      } catch {
+        missing = true
+        clear()
+      }
     }
+    if (placed) result.photos++
+    if (missing) result.photosMissing++
     onProgress('Uploading photos', ++photoDone, photoJobs)
-    // A full photo alone still shows; a thumbnail alone stands in for it.
-    return { ...next, image_path: next.image_path ?? next.thumbnail_path, thumbnail_path: next.thumbnail_path ?? next.image_path }
+    return next as unknown as T
   }
 
   // ---- Categories (parents first)
@@ -158,7 +206,18 @@ export async function runImport(plan: ImportPlan, loaded: LoadedBackup, userId: 
   }
   if (replace) {
     for (const { next } of plan.items.differ) {
-      const { id, created_at: _c, updated_at: _u, image_path: _i, thumbnail_path: _t, ...fields } = next
+      const {
+        id,
+        created_at: _c,
+        updated_at: _u,
+        image_path: _i,
+        thumbnail_path: _t,
+        original_image_path: _o,
+        back_image_path: _b,
+        back_thumbnail_path: _bt,
+        back_original_image_path: _bo,
+        ...fields
+      } = next
       const { error } = await db.from('clothing_items').update(fields).eq('id', id)
       fail(error, next.name)
       result.replaced++

@@ -25,7 +25,8 @@ declare global {
     __NODROBE_CUTOUT__?: 'stub' | 'fail'
   }
 }
-const testMode = () => (import.meta.env.PROD ? undefined : window.__NODROBE_CUTOUT__)
+const testMode = () =>
+  import.meta.env.PROD ? undefined : (window.__NODROBE_CUTOUT__ ?? (import.meta.env.VITE_CUTOUT as 'stub' | 'fail' | undefined))
 
 let worker: Worker | null = null
 let modelReady = false

@@ -37,6 +37,7 @@ function data(): BackupData {
 function item(n: number, name: string) {
   return {
     id: uuid(n), name, category_id: TOPS, subcategory_id: SHIRTS, image_path: `owner/items/${uuid(n)}/a.webp`, thumbnail_path: null,
+    original_image_path: null, back_image_path: null, back_thumbnail_path: null, back_original_image_path: null,
     primary_colour: 'white', secondary_colour: null, brand: null, size: null, material: null, pattern: null, purchase_price: 1990,
     purchase_date: null, seasons: [], occasions: [], style_tags: [], description: null, notes: null, laundry_status: 'clean' as const,
     is_favourite: false, created_at: T, updated_at: T,
@@ -167,5 +168,41 @@ describe('CSV', () => {
       ],
     )
     expect(csv).toBe('\uFEFFName,Tags,Note,Favourite,Price\r\n"Shirt, white",casual; summer,"\'=HYPERLINK(""x"")",Yes,\r\n')
+  })
+})
+
+describe('backup versions', () => {
+  it('reads version 1 files, which have no back photos or originals', () => {
+    const v2 = backup()
+    const v1 = {
+      ...v2,
+      version: 1,
+      data: {
+        ...v2.data,
+        items: v2.data.items.map(({ original_image_path: _o, back_image_path: _b, back_thumbnail_path: _t, back_original_image_path: _bo, ...rest }) => rest),
+      },
+    }
+    const parsed = backupSchema.parse(v1)
+    expect(parsed.version).toBe(1)
+    expect(parsed.data.items[0]).toMatchObject({ back_image_path: null, back_thumbnail_path: null, original_image_path: null, back_original_image_path: null })
+  })
+
+  it('keeps back photos and originals in version 2 files', () => {
+    const b = backup()
+    b.data.items[0] = { ...b.data.items[0]!, back_image_path: 'owner/items/x/b-back.webp', back_thumbnail_path: 'owner/items/x/b-back-thumb.webp', original_image_path: 'owner/items/x/a-original.webp' }
+    const parsed = backupSchema.parse(b)
+    expect(BACKUP_VERSION).toBe(2)
+    expect(parsed.data.items[0]).toMatchObject({ back_image_path: 'owner/items/x/b-back.webp', original_image_path: 'owner/items/x/a-original.webp' })
+  })
+
+  it('treats back photos and originals as photo files, not differences', () => {
+    const here = emptyAccount()
+    here.categories.push({ ...data().categories[2]!, parent_id: uuid(1001) })
+    here.items = planImport(backup(), here, true, same).items.add.map((i) => ({
+      ...i,
+      back_image_path: 'other/items/x/b-back.webp',
+      original_image_path: 'other/items/x/a-original.webp',
+    }))
+    expect(planImport(backup(), here, true, same).items.same).toBe(2)
   })
 })

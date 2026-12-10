@@ -141,6 +141,15 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
   }, [])
 
   return {
+    /** Props for <PhotoCropper> while a file is waiting to be cropped. */
+    cropper: file
+      ? {
+          file,
+          busy: processing,
+          onCancel: () => setFile(null),
+          onConfirm: (crop: PixelCrop, rotation: number) => void confirmCrop(crop, rotation),
+        }
+      : null,
     fromBlob,
     /** File waiting to be cropped (show the cropper while set). */
     file,
