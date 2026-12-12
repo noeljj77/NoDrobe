@@ -22,7 +22,7 @@ export function TodayCard() {
             openInDiscover(rec)
             navigate('/discover')
           }}
-          className="flex w-full items-center gap-4 rounded-[var(--radius-photo)] border border-line bg-surface p-3 text-left active:bg-well"
+          className="flex w-full items-center gap-4 rounded-[var(--radius-photo)] bg-field p-3 text-left active:bg-well"
         >
           <OutfitCollage pieces={rec.pieces.map((p) => p.item)} label={rec.title} className="size-28 shrink-0 rounded-xl" />
           <span className="min-w-0 flex-1 py-1">

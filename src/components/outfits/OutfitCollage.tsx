@@ -16,7 +16,7 @@ interface OutfitCollageProps {
 /**
  * The outfit as a photo collage. 1 piece fills the frame, 2 sit side by side,
  * 3 put the first in a tall column, 4 make a 2×2 grid, 5–6 a 3×2 grid
- * (5: first piece tall). Pieces beyond `max` are counted on the last tile.
+ * (5: first piece tall). Every piece is shown whole on the light photo backing. Pieces beyond `max` are counted on the last tile.
  */
 export function OutfitCollage({ pieces, className, label, max = 4 }: OutfitCollageProps) {
   const shown = pieces.slice(0, max)
@@ -29,7 +29,7 @@ export function OutfitCollage({ pieces, className, label, max = 4 }: OutfitColla
       className={cn(
         'grid gap-0.5 overflow-hidden rounded-[var(--radius-photo)] bg-line',
         n >= 2 && (wide ? 'grid-cols-3' : 'grid-cols-2'),
-        n >= 3 && 'grid-rows-2',
+        n >= 3 ? 'grid-rows-2' : 'grid-rows-1',
         className,
       )}
       aria-label={`${label}: ${pieces.map((p) => p.name).join(', ') || 'no pieces yet'}`}
@@ -42,7 +42,7 @@ export function OutfitCollage({ pieces, className, label, max = 4 }: OutfitColla
       )}
       {shown.map((piece, i) => (
         <div key={piece.id} className={cn('relative min-h-0', i === 0 && (n === 3 || n === 5) && 'row-span-2')}>
-          <ItemPhoto path={piece.thumbnail_path} alt="" className="absolute inset-0" />
+          <ItemPhoto path={piece.thumbnail_path} alt="" className="size-full [&_img]:bg-[#ecebe8] [&_img]:object-contain" />
           {extra > 0 && i === n - 1 && (
             <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-lg font-medium text-white">+{extra}</span>
           )}

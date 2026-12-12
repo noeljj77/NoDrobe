@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
-import { Plus, Search, Shirt, SlidersHorizontal, X } from 'lucide-react'
-import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconLink, PageHeader, Skeleton } from '@/components/common'
+import { Plus, Shirt, SlidersHorizontal } from 'lucide-react'
+import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconLink, PageHeader, SearchField, Skeleton } from '@/components/common'
 import { FilterSheet } from '@/components/wardrobe/FilterSheet'
 import { ItemCard } from '@/components/wardrobe/ItemCard'
 import { WARDROBE_SECTIONS } from '@/constants/categories'
@@ -41,43 +41,21 @@ export function WardrobePage() {
         count={items?.length}
         actions={
           <IconLink to={addLink} label="Add clothing">
-            <Plus className="size-5" strokeWidth={1.5} />
+            <Plus className="size-[26px]" strokeWidth={1.75} />
           </IconLink>
         }
       />
       <div className="px-5 lg:px-10">
         {all.length > 0 && (
           <div className="mb-3 flex gap-2">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" strokeWidth={1.5} aria-hidden />
-              <input
-                type="search"
-                aria-label="Search your wardrobe"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search name, brand, colour…"
-                enterKeyHint="search"
-                autoComplete="off"
-                className="h-11 w-full rounded-full border border-line bg-surface pr-10 pl-10 text-[15px] outline-none placeholder:text-muted focus:border-ink [&::-webkit-search-cancel-button]:hidden"
-              />
-              {q && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setQ('')}
-                  className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center text-muted"
-                >
-                  <X className="size-4" />
-                </button>
-              )}
-            </div>
+            <SearchField label="Search your wardrobe" value={q} onChange={setQ} placeholder="Search name, brand, colour…" className="flex-1" />
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
               aria-label={`Filter and sort${refinements ? `, ${refinements} active` : ''}`}
               className={cn(
-                'relative flex size-11 shrink-0 items-center justify-center rounded-full border',
-                refinements ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface',
+                'relative flex size-11 shrink-0 items-center justify-center rounded-full',
+                refinements ? 'bg-ink text-on-ink' : 'bg-fill text-tint',
               )}
             >
               <SlidersHorizontal className="size-[18px]" strokeWidth={1.5} />

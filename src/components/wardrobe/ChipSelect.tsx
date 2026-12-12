@@ -20,7 +20,7 @@ export function ChipMultiSelect({ label, options, value, onChange, wrap = true }
   ))
   return (
     <div>
-      <p className="mb-2 text-sm font-medium" id={`${label}-label`}>
+      <p className="mb-2 text-[15px] font-medium" id={`${label}-label`}>
         {label}
       </p>
       {wrap ? (
@@ -48,7 +48,7 @@ interface SingleProps {
 export function ChipSingleSelect({ label, options, value, onChange, error, trailing }: SingleProps) {
   return (
     <div>
-      <p className="mb-2 text-sm font-medium" id={`${label}-single`}>
+      <p className="mb-2 text-[15px] font-medium" id={`${label}-single`}>
         {label}
       </p>
       <div role="radiogroup" aria-labelledby={`${label}-single`} className="flex flex-wrap gap-2">

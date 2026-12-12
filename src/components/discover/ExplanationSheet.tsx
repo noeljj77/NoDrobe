@@ -32,7 +32,7 @@ export function ExplanationSheet({ open, onClose, rec }: { open: boolean; onClos
         ))}
       </ul>
 
-      <h3 className="mt-7 mb-3 text-sm font-medium">
+      <h3 className="mt-7 mb-3 text-[15px] font-medium">
         Score <span className="font-normal text-muted">{rec.score} / 100</span>
       </h3>
       <dl className="space-y-3">

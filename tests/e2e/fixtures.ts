@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { adminClient } from '../db/helpers'
 
 export interface E2EUser {
@@ -76,4 +76,16 @@ export async function seedOutfit(user: E2EUser, name: string, pieces: { id: stri
   )
   if (itemsError) throw itemsError
   return outfit.id
+}
+
+/**
+ * Tap a button that opens a sheet, tapping again if the screen was still settling: React Router
+ * restores the scroll position once more just after a page load, and a tap in that instant misses.
+ */
+export async function openSheet(button: Locator) {
+  const dialog = button.page().getByRole('dialog')
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await button.click({ timeout: 2000 })
+    await expect(dialog).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 15000 })
 }

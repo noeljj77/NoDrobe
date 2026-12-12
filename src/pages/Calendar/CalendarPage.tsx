@@ -140,7 +140,7 @@ export function CalendarPage() {
                         className={cn('flex w-full items-center gap-3 px-2 py-2 text-left active:bg-well', d.key === selectedKey && 'bg-well')}
                       >
                         <span className="w-10 shrink-0 text-center">
-                          <span className="block text-[11px] tracking-[0.06em] text-muted uppercase">{format(d.date, 'EEE')}</span>
+                          <span className="block text-[11px] text-muted">{format(d.date, 'EEE')}</span>
                           <span className={cn('block text-lg tabular-nums', d.isToday && 'font-semibold underline underline-offset-4')}>{format(d.date, 'd')}</span>
                         </span>
                         {shownOutfit ? (
@@ -195,7 +195,7 @@ function PlanLists({ today, outfits, items }: { today: string; outfits: Readonly
   return (
     <div className="space-y-8 pb-8">
       <section aria-labelledby="upcoming-plans">
-        <h2 id="upcoming-plans" className="mb-2 text-sm font-medium">Upcoming</h2>
+        <h2 id="upcoming-plans" className="mb-2 text-[15px] font-medium">Upcoming</h2>
         {upcoming.isPending ? (
           <Skeleton className="h-40 rounded-2xl" />
         ) : upcoming.data?.length ? (
@@ -205,7 +205,7 @@ function PlanLists({ today, outfits, items }: { today: string; outfits: Readonly
         )}
       </section>
       <section aria-labelledby="past-plans">
-        <h2 id="past-plans" className="mb-2 text-sm font-medium">Past plans</h2>
+        <h2 id="past-plans" className="mb-2 text-[15px] font-medium">Past plans</h2>
         {!showPast ? (
           <Button variant="secondary" size="sm" onClick={() => setShowPast(true)}>
             Show past plans

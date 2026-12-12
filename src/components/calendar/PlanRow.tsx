@@ -21,7 +21,7 @@ export function PlanRow({ plan, outfit, items, today }: { plan: Plan; outfit: Ou
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] tracking-[0.06em] text-muted uppercase">{formatDayLabel(plan.scheduled_date, today)}</span>
+        <span className="block text-[12px] text-muted">{formatDayLabel(plan.scheduled_date, today)}</span>
         <span className="block truncate text-[15px]">{planTitle(plan, outfit)}</span>
         {meta && <span className="block truncate text-[13px] text-muted">{meta}</span>}
       </span>

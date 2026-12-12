@@ -71,14 +71,14 @@ export function WishlistForm({ id, defaultValues, categories, onSubmit, brandSug
         name="priority"
         render={({ field }) => (
           <div>
-            <p className="mb-2 text-sm font-medium">Priority</p>
+            <p className="mb-2 text-[15px] font-medium">Priority</p>
             <SegmentedControl label="Priority" value={field.value} options={PRIORITIES} onChange={field.onChange} />
           </div>
         )}
       />
 
       <div>
-        <p className="mb-2 text-sm font-medium" id={`${id}-section`}>
+        <p className="mb-2 text-[15px] font-medium" id={`${id}-section`}>
           Category <span className="font-normal text-muted">(optional)</span>
         </p>
         <div role="radiogroup" aria-labelledby={`${id}-section`} className="flex flex-wrap gap-2">
@@ -99,7 +99,7 @@ export function WishlistForm({ id, defaultValues, categories, onSubmit, brandSug
 
       {types.length > 0 && (
         <div>
-          <p className="mb-2 text-sm font-medium" id={`${id}-type`}>
+          <p className="mb-2 text-[15px] font-medium" id={`${id}-type`}>
             Type <span className="font-normal text-muted">(optional)</span>
           </p>
           <div role="radiogroup" aria-labelledby={`${id}-type`} className="flex flex-wrap gap-2">

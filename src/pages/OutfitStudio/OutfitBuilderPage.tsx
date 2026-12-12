@@ -1,29 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeftRight, Heart, Plus, X } from 'lucide-react'
+import { ChevronDown, Plus, Shuffle } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, ButtonLink, Chip, EmptyState, TextArea, TextField } from '@/components/common'
+import { Button, ButtonLink, Chip, ChipRow, EmptyState, FormRow, IconButton, ListGroup, MenuSelect, Switch, TextArea } from '@/components/common'
 import { FocusScreen } from '@/components/layout/FocusLayout'
-import { SingleChips } from '@/components/outfits/SingleChips'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { ItemPickerSheet } from '@/components/outfits/ItemPickerSheet'
-import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { RatingInput } from '@/components/outfits/Rating'
+import { SwipeRow } from '@/components/outfits/SwipeRow'
 import { TagInput } from '@/components/outfits/TagInput'
-import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { OCCASIONS, STYLES } from '@/features/clothing/options'
 import { useCategories } from '@/features/clothing/hooks'
 import type { CategoryIndex, ClothingItem } from '@/features/clothing/types'
-import { nextSuggestedRole, paletteOf, placeItem, removeItem, selectionFromOutfit, suggestOutfitName } from '@/features/outfits/builder'
+import { MAX_OUTFIT_ITEMS, paletteOf, selectionFromOutfit, suggestOutfitName } from '@/features/outfits/builder'
 import { useItemMap, useOutfit, useSaveOutfit } from '@/features/outfits/hooks'
-import { ROLE_BY_ID, roleForItem, type RoleInfo } from '@/features/outfits/roles'
+import { ROLE_BY_ID, roleForItem } from '@/features/outfits/roles'
 import { EMPTY_OUTFIT_FORM, outfitFormSchema, outfitToFormValues, type OutfitFormValues } from '@/features/outfits/schema'
-import type { OutfitRole, Selection } from '@/features/outfits/types'
+import { addRow, loadLayout, optionsFor, rowsFromSelection, saveLayout, selectionOf, shuffleRows, startRows, type StudioRow } from '@/features/outfits/studio'
+import type { OutfitRole } from '@/features/outfits/types'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { getColour } from '@/services/colour/palette'
-import { cn } from '@/utils/cn'
 
 const FORM_ID = 'outfit-form'
 
@@ -48,16 +45,15 @@ export function OutfitBuilderPage() {
   }
 
   const startItem = params.get('item') ? map.get(params.get('item')!) : undefined
-  const initialSelection: Selection[] = editing
-    ? selectionFromOutfit(outfit.data!.outfit_items).filter((s) => map.has(s.itemId))
-    : startItem
-      ? [{ itemId: startItem.id, role: roleForItem(startItem, categories) }]
-      : []
 
   return (
     <Builder
       outfitId={id ?? null}
-      initialSelection={initialSelection}
+      initialRows={() =>
+        editing
+          ? rowsFromSelection(selectionFromOutfit(outfit.data!.outfit_items).filter((s) => map.has(s.itemId)))
+          : startRows(loadLayout(), items ?? [], categories, startItem)
+      }
       initialValues={editing ? outfitToFormValues(outfit.data!) : EMPTY_OUTFIT_FORM}
       items={items ?? []}
       itemMap={map}
@@ -68,30 +64,33 @@ export function OutfitBuilderPage() {
 
 interface BuilderProps {
   outfitId: string | null
-  initialSelection: Selection[]
+  initialRows: () => StudioRow[]
   initialValues: OutfitFormValues
   items: ClothingItem[]
   itemMap: ReadonlyMap<string, ClothingItem>
   categories: CategoryIndex
 }
 
-type PickerTarget = { role: OutfitRole | 'any'; replacing?: string; title: string; section: RoleInfo['section'] }
+/** What the browse sheet is open for: a row's slot, or a piece to add. */
+type Browsing = { rowKey: string | null; role: OutfitRole | 'any'; title: string }
 
-function Builder({ outfitId, initialSelection, initialValues, items, itemMap, categories }: BuilderProps) {
+const EMPTY_TEXT: Partial<Record<OutfitRole, string>> = { top: 'No tops yet', bottom: 'No bottoms yet', footwear: 'No footwear yet' }
+
+function Builder({ outfitId, initialRows, initialValues, items, itemMap, categories }: BuilderProps) {
   const navigate = useNavigate()
   const save = useSaveOutfit()
-  const [selection, setSelection] = useState(initialSelection)
-  const [picker, setPicker] = useState<PickerTarget | null>(null)
-  const [selectionTouched, setSelectionTouched] = useState(false)
+  const [rows, setRows] = useState(initialRows)
+  const [touched, setTouched] = useState(false)
+  const [browsing, setBrowsing] = useState<Browsing | null>(null)
 
   const form = useForm<OutfitFormValues>({ resolver: zodResolver(outfitFormSchema), defaultValues: initialValues })
   const { register, control, handleSubmit, setValue, getFieldState, formState } = form
   const occasion = useWatch({ control, name: 'occasion' })
 
-  const pieces = useMemo(() => selection.map((s) => itemMap.get(s.itemId)).filter((i): i is ClothingItem => !!i), [selection, itemMap])
+  const selection = useMemo(() => selectionOf(rows), [rows])
   const palette = useMemo(() => paletteOf(selection, itemMap), [selection, itemMap])
   const selectedIds = useMemo(() => new Set(selection.map((s) => s.itemId)), [selection])
-  const suggested = nextSuggestedRole(selection)
+  const options = useRowOptions(rows, items, categories)
 
   // Suggest a name ("Navy & white casual") for new outfits until the user types one.
   useEffect(() => {
@@ -99,29 +98,58 @@ function Builder({ outfitId, initialSelection, initialValues, items, itemMap, ca
     setValue('name', suggestOutfitName(palette, occasion))
   }, [outfitId, palette, occasion, setValue, getFieldState])
 
-  const update = (next: Selection[]) => {
-    setSelection(next)
-    setSelectionTouched(true)
-  }
+  const change = useCallback((next: (rows: StudioRow[]) => StudioRow[]) => {
+    setRows(next)
+    setTouched(true)
+  }, [])
+  const onSwipe = useCallback((key: string, itemId: string) => change((all) => all.map((r) => (r.key === key ? { ...r, itemId } : r))), [change])
+  const onToggleLock = useCallback((key: string) => setRows((all) => all.map((r) => (r.key === key ? { ...r, locked: !r.locked } : r))), [])
+  const onRemove = useCallback((key: string) => change((all) => all.filter((r) => r.key !== key)), [change])
+  const onBrowse = useCallback(
+    (key: string) => {
+      // The key starts with the row's role, e.g. "top-3".
+      const role = key.slice(0, key.lastIndexOf('-')) as OutfitRole
+      setBrowsing({ rowKey: key, role, title: ROLE_BY_ID.get(role)!.prompt })
+    },
+    [],
+  )
 
   const onPick = (item: ClothingItem) => {
-    if (!picker) return
-    let role: OutfitRole
-    if (picker.role === 'any') {
-      // Use the piece's natural slot if it's free, otherwise add it as an extra.
-      const natural = roleForItem(item, categories)
-      const taken = ROLE_BY_ID.get(natural)?.single && selection.some((s) => s.role === natural && s.itemId !== item.id)
-      role = taken ? 'other' : natural
-    } else role = picker.role
-    update(placeItem(selection, role, item.id, picker.replacing))
-    setPicker(null)
+    if (!browsing) return
+    const { rowKey, role } = browsing
+    setBrowsing(null)
+    if (rowKey) {
+      change((all) => all.filter((r) => r.key === rowKey || r.itemId !== item.id).map((r) => (r.key === rowKey ? { ...r, itemId: item.id } : r)))
+      return
+    }
+    const natural = role === 'any' ? roleForItem(item, categories) : role
+    // A second top, say, is worn as an extra rather than replacing the first.
+    const taken = role === 'any' && ROLE_BY_ID.get(natural)?.single && rows.some((r) => r.role === natural && r.itemId && r.itemId !== item.id)
+    change((all) => addRow(all, taken ? 'other' : natural, item.id))
   }
 
-  const openSlot = (info: RoleInfo, replacing?: string) =>
-    setPicker({ role: info.role, replacing, title: replacing ? `Change ${info.label.toLowerCase()}` : info.prompt, section: info.section })
+  /** Add a row showing the first piece that fits; with nothing to show, open the sheet instead. */
+  const add = (role: OutfitRole) => {
+    const next = addRow(rows, role, null)
+    const added = next.find((r) => r.role === role && r.itemId === null)!
+    const first = optionsFor(added, next, items, categories)[0]
+    if (!first) {
+      setBrowsing({ rowKey: null, role, title: ROLE_BY_ID.get(role)!.prompt })
+      return
+    }
+    change(() => next.map((r) => (r === added ? { ...r, itemId: first.id } : r)))
+  }
+
+  const has = (role: OutfitRole) => rows.some((r) => r.role === role)
+  const addable = (['outerwear', 'top', 'full_body', 'bottom', 'footwear', 'accessory'] as const).filter((role) => {
+    if (role === 'accessory') return true
+    if (role === 'full_body') return !has(role) && items.some((i) => roleForItem(i, categories) === role)
+    return !has(role)
+  })
+  const canShuffle = rows.some((r) => !r.locked && (options.get(r.key)?.length ?? 0) > 1)
 
   const close = () => {
-    if ((selectionTouched || formState.isDirty) && !window.confirm('Discard this outfit? Your changes will be lost.')) return
+    if ((touched || formState.isDirty) && !window.confirm('Discard this outfit? Your changes will be lost.')) return
     navigate(-1)
   }
 
@@ -132,6 +160,7 @@ function Builder({ outfitId, initialSelection, initialValues, items, itemMap, ca
     }
     try {
       const saved = await save.mutateAsync({ id: outfitId, values, selection })
+      if (!outfitId) saveLayout(rows)
       toast.success(outfitId ? 'Outfit saved' : `${saved.name} created`)
       navigate(`/outfits/${saved.id}`, { replace: true })
     } catch (e) {
@@ -139,113 +168,112 @@ function Builder({ outfitId, initialSelection, initialValues, items, itemMap, ca
     }
   }
 
-  // Slots follow the natural building order: top, bottom, footwear, then optional outerwear.
-  const coreRoles = (['top', 'bottom', 'footwear', 'outerwear'] as const).map((r) => ROLE_BY_ID.get(r)!)
-  const fullBody = selection.filter((s) => s.role === 'full_body')
-  const multi = (role: OutfitRole) => selection.filter((s) => s.role === role)
-
   return (
     <FocusScreen
       title={outfitId ? 'Edit outfit' : 'New outfit'}
       onClose={close}
       closeLabel="Cancel"
+      action={
+        <IconButton label="Shuffle" onClick={() => change((all) => shuffleRows(all, items, categories))} disabled={!canShuffle}>
+          <Shuffle className="size-[22px]" strokeWidth={2} />
+        </IconButton>
+      }
       footer={
         <Button type="submit" form={FORM_ID} size="lg" fullWidth loading={save.isPending} disabled={selection.length === 0}>
           {selection.length === 0 ? 'Add a piece to start' : outfitId ? 'Save changes' : 'Save outfit'}
         </Button>
       }
     >
-      <div className="lg:grid lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-10">
-        <div className="lg:sticky lg:top-20 lg:self-start">
-          {pieces.length === 0 ? (
-            <div className="flex aspect-[5/2] w-full items-center justify-center rounded-[var(--radius-photo)] bg-well px-6 text-center text-[15px] text-muted">
-              Your outfit appears here as you add pieces
-            </div>
-          ) : (
-            <OutfitCollage pieces={pieces} max={6} label="Outfit preview" className="mx-auto aspect-square w-full max-w-sm" />
-          )}
-          {palette.length > 0 && (
-            <div className="mt-3 flex items-center justify-center gap-1.5" aria-label={`Colours: ${palette.map((c) => getColour(c)?.label ?? c).join(', ')}`}>
-              {palette.map((c) => (
-                <span key={c} className="size-4 rounded-full border border-black/10" style={{ backgroundColor: getColour(c)?.hex }} title={getColour(c)?.label} />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div>
-          <section className="mt-6 lg:mt-0" aria-labelledby="pieces-heading">
-            <h2 id="pieces-heading" className="mb-3 text-sm font-medium">
-              Pieces <span className="font-normal text-muted">· {selection.length}</span>
-            </h2>
-            <ul className="flex flex-col gap-2">
-              {coreRoles.map((info) => {
-                const current = selection.find((s) => s.role === info.role)
-                // A full-body piece (e.g. a saree or jumpsuit) stands in for top and bottom.
-                if (!current && fullBody.length && (info.role === 'top' || info.role === 'bottom')) return null
-                return current ? (
-                  <PieceRow key={info.role} label={info.short} item={itemMap.get(current.itemId)!} onChange={() => openSlot(info, current.itemId)} onRemove={() => update(removeItem(selection, current.itemId))} />
-                ) : (
-                  <EmptySlot key={info.role} label={info.prompt} optional={info.role === 'outerwear'} highlighted={suggested === info.role} onClick={() => openSlot(info)} />
-                )
-              })}
-              {fullBody.map((s) => (
-                <PieceRow key={s.itemId} label="Full outfit" item={itemMap.get(s.itemId)!} onChange={() => openSlot(ROLE_BY_ID.get('full_body')!, s.itemId)} onRemove={() => update(removeItem(selection, s.itemId))} />
-              ))}
-              {(['accessory', 'other'] as const).flatMap((role) =>
-                multi(role).map((s) => (
-                  <PieceRow
-                    key={s.itemId}
-                    label={ROLE_BY_ID.get(role)!.short}
-                    item={itemMap.get(s.itemId)!}
-                    onChange={() => openSlot(ROLE_BY_ID.get(role)!, s.itemId)}
-                    onRemove={() => update(removeItem(selection, s.itemId))}
-                  />
-                )),
-              )}
-            </ul>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Chip onClick={() => openSlot(ROLE_BY_ID.get('accessory')!)} className="border-dashed">
-                <Plus className="size-3.5" aria-hidden />
-                Accessory
-              </Chip>
-              <Chip onClick={() => setPicker({ role: 'any', title: 'Add another piece', section: 'all' })} className="border-dashed">
-                <Plus className="size-3.5" aria-hidden />
-                Any other piece
-              </Chip>
-            </div>
-          </section>
-
-          <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} noValidate className="mt-9 flex flex-col gap-7">
-            <TextField label="Name" placeholder="e.g. Monday office" error={formState.errors.name?.message} {...register('name')} />
-
-            <Controller control={control} name="occasion" render={({ field }) => <SingleChips label="Occasion" options={OCCASIONS} value={field.value} onChange={field.onChange} />} />
-            <Controller control={control} name="style" render={({ field }) => <SingleChips label="Style" options={STYLES} value={field.value} onChange={field.onChange} />} />
-            <Controller control={control} name="rating" render={({ field }) => <RatingInput value={field.value} onChange={field.onChange} label="Your rating" />} />
-            <Controller
-              control={control}
-              name="is_favourite"
-              render={({ field }) => (
-                <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line bg-surface px-4">
-                  <span className="flex items-center gap-3 text-[15px]">
-                    <Heart className={cn('size-5', field.value && 'fill-current')} strokeWidth={1.5} aria-hidden />
-                    Favourite
-                  </span>
-                  <input type="checkbox" checked={field.value} onChange={(e) => field.onChange(e.target.checked)} className="size-5 accent-[var(--c-ink)]" />
-                </label>
-              )}
+      {/* The outfit, top to toe. Same colour as the photos' backing, so the pieces lie on one surface. */}
+      <section aria-label="Outfit" className="-mx-5 -mt-4 bg-well pt-3 sm:mx-0 sm:mt-0 sm:rounded-[20px] dark:bg-transparent">
+        {rows.map((r) => {
+          const info = ROLE_BY_ID.get(r.role)!
+          return (
+            <SwipeRow
+              key={r.key}
+              id={r.key}
+              label={info.short}
+              emptyText={EMPTY_TEXT[r.role] ?? 'Nothing here yet'}
+              options={options.get(r.key) ?? []}
+              value={r.itemId}
+              locked={r.locked}
+              small={r.role === 'footwear' || r.role === 'accessory'}
+              onChange={onSwipe}
+              onBrowse={onBrowse}
+              onToggleLock={onToggleLock}
+              onRemove={onRemove}
             />
-            <Controller control={control} name="tags" render={({ field }) => <TagInput label="Tags" value={field.value} onChange={field.onChange} error={formState.errors.tags?.message} />} />
-            <TextArea label="Notes" hint="Optional" error={formState.errors.description?.message} {...register('description')} />
-          </form>
-        </div>
+          )
+        })}
+        {rows.length === 0 && <p className="px-5 py-12 text-center text-[15px] text-muted">Nothing on yet. Add a piece below.</p>}
+      </section>
+
+      <div className="mt-4">
+        <ChipRow label="Add to the outfit">
+          {rows.length < MAX_OUTFIT_ITEMS && (
+            <>
+              {addable.map((role) => (
+                <Chip key={role} onClick={() => add(role)}>
+                  <Plus className="size-4 text-tint" strokeWidth={2.25} aria-hidden />
+                  {ROLE_BY_ID.get(role)!.short}
+                </Chip>
+              ))}
+              <Chip onClick={() => setBrowsing({ rowKey: null, role: 'any', title: 'Add any piece' })}>
+                <Plus className="size-4 text-tint" strokeWidth={2.25} aria-hidden />
+                Any piece
+              </Chip>
+            </>
+          )}
+        </ChipRow>
       </div>
 
+      <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7">
+        <ListGroup title="Details">
+          <FormRow label="Name" error={formState.errors.name?.message}>
+            <input
+              placeholder="e.g. Monday office"
+              autoCapitalize="sentences"
+              enterKeyHint="done"
+              aria-invalid={formState.errors.name ? true : undefined}
+              className="min-w-0 flex-1 bg-transparent text-right text-text outline-none placeholder:text-muted"
+              {...register('name')}
+            />
+          </FormRow>
+          <FormRow label="Occasion">
+            <MenuSelect options={OCCASIONS} {...register('occasion')} />
+          </FormRow>
+          <FormRow label="Style">
+            <MenuSelect options={STYLES} {...register('style')} />
+          </FormRow>
+          <Controller control={control} name="rating" render={({ field }) => <RatingInput inline value={field.value} onChange={field.onChange} label="Your rating" />} />
+          <Controller
+            control={control}
+            name="is_favourite"
+            render={({ field }) => (
+              <FormRow label="Favourite">
+                <Switch checked={field.value} onChange={(e) => field.onChange(e.target.checked)} />
+              </FormRow>
+            )}
+          />
+        </ListGroup>
+
+        <details open={!!(initialValues.tags.length || initialValues.description)} className="group rounded-[20px] bg-field">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-[17px] [&::-webkit-details-marker]:hidden">
+            Tags and notes
+            <ChevronDown className="size-5 text-muted transition-transform group-open:rotate-180" strokeWidth={2} aria-hidden />
+          </summary>
+          <div className="flex flex-col gap-6 px-4 pt-2 pb-5 [--c-field:var(--c-fill)]">
+            <Controller control={control} name="tags" render={({ field }) => <TagInput label="Tags" value={field.value} onChange={field.onChange} error={formState.errors.tags?.message} />} />
+            <TextArea label="Notes" error={formState.errors.description?.message} {...register('description')} />
+          </div>
+        </details>
+      </form>
+
       <ItemPickerSheet
-        open={picker !== null}
-        onClose={() => setPicker(null)}
-        title={picker?.title ?? ''}
-        section={picker?.section ?? 'all'}
+        open={browsing !== null}
+        onClose={() => setBrowsing(null)}
+        title={browsing?.title ?? ''}
+        section={browsing && browsing.role !== 'any' ? ROLE_BY_ID.get(browsing.role)!.section : 'all'}
         items={items}
         categories={categories}
         selectedIds={selectedIds}
@@ -255,44 +283,19 @@ function Builder({ outfitId, initialSelection, initialValues, items, itemMap, ca
   )
 }
 
-function PieceRow({ label, item, onChange, onRemove }: { label: string; item: ClothingItem; onChange: () => void; onRemove: () => void }) {
-  return (
-    <li className="flex items-center gap-3 rounded-[var(--radius-photo)] border border-line bg-surface p-2 pr-1">
-      <ItemPhoto path={item.thumbnail_path} alt="" className="aspect-[4/5] w-12 shrink-0 rounded-lg" />
-      <div className="min-w-0 flex-1">
-        <p className="text-[12px] tracking-[0.06em] text-muted uppercase">{label}</p>
-        <p className="truncate text-[15px]">{item.name}</p>
-        {item.laundry_status === 'in_laundry' && <p className="text-[12px] text-muted">In laundry</p>}
-      </div>
-      <button type="button" onClick={onChange} className="flex size-11 items-center justify-center rounded-full active:bg-well" aria-label={`Change ${item.name}`} title="Change">
-        <ArrowLeftRight className="size-[18px]" strokeWidth={1.5} aria-hidden />
-      </button>
-      <button type="button" onClick={onRemove} className="flex size-11 items-center justify-center rounded-full text-muted active:bg-well" aria-label={`Remove ${item.name}`}>
-        <X className="size-4" aria-hidden />
-      </button>
-    </li>
-  )
-}
+type RowOptions = ReadonlyMap<string, ClothingItem[]>
 
-function EmptySlot({ label, optional, highlighted, onClick }: { label: string; optional?: boolean; highlighted?: boolean; onClick: () => void }) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onClick}
-        className={cn(
-          'flex min-h-16 w-full items-center gap-3 rounded-[var(--radius-photo)] border border-dashed px-4 text-left text-[15px] active:bg-well',
-          highlighted ? 'border-ink text-text' : 'border-line text-muted',
-        )}
-      >
-        <span className={cn('flex size-8 items-center justify-center rounded-full', highlighted ? 'bg-ink text-on-ink' : 'bg-well')}>
-          <Plus className="size-4" aria-hidden />
-        </span>
-        <span className="flex-1">{label}</span>
-        {optional && <span className="text-sm text-muted">Optional</span>}
-      </button>
-    </li>
+/** Each row's clothes. A list is kept as it is while its contents are the same, so rows only move when they must. */
+function useRowOptions(rows: StudioRow[], items: ClothingItem[], categories: CategoryIndex): RowOptions {
+  const [kept, setKept] = useState<{ rows: StudioRow[]; items: ClothingItem[]; map: RowOptions } | null>(null)
+  if (kept?.rows === rows && kept.items === items) return kept.map
+  const map = new Map(
+    rows.map((r) => {
+      const now = optionsFor(r, rows, items, categories)
+      const before = kept?.map.get(r.key)
+      return [r.key, before?.length === now.length && before.every((x, i) => x === now[i]) ? before : now] as const
+    }),
   )
+  setKept({ rows, items, map })
+  return map
 }
-
-/** Choose one option or none (tap the selected chip again to clear). */

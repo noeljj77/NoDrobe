@@ -142,9 +142,9 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
         />
 
         <section aria-labelledby="plan-outfit">
-          <h2 id="plan-outfit" className="mb-2 text-sm font-medium">Outfit</h2>
+          <h2 id="plan-outfit" className="mb-2 text-[15px] font-medium">Outfit</h2>
           {generated || outfit ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+            <div className="flex items-center gap-3 rounded-2xl bg-field p-3">
               <OutfitCollage
                 pieces={generated ? generated.pieces.map((p) => p.item) : outfitPieces(outfit!, items)}
                 label=""

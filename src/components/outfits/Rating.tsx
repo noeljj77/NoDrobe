@@ -15,14 +15,19 @@ export function RatingStars({ value, className }: { value: number | null; classN
 }
 
 /** 1–5 star input on native radios; tap the current rating again to clear it. */
-export function RatingInput({ value, onChange, label = 'Rating' }: { value: number; onChange: (v: number) => void; label?: string }) {
+export function RatingInput({ value, onChange, label = 'Rating', inline }: { value: number; onChange: (v: number) => void; label?: string; /** As a row of a list, label on the left. */ inline?: boolean }) {
   const name = useId()
   return (
-    <fieldset>
-      <legend className="mb-2 text-sm font-medium">{label}</legend>
-      <div className="-ml-2 flex">
+    <fieldset className={inline ? 'px-4' : undefined}>
+      <legend className={inline ? 'sr-only' : 'mb-2 text-[15px] font-medium'}>{label}</legend>
+      <div className={inline ? 'flex min-h-12 items-center' : '-ml-1 flex'}>
+        {inline && (
+          <span aria-hidden className="mr-auto text-[17px] tracking-[-0.01em]">
+            {label}
+          </span>
+        )}
         {[1, 2, 3, 4, 5].map((n) => (
-          <label key={n} className="cursor-pointer p-2" title={`${n} star${n > 1 ? 's' : ''}`}>
+          <label key={n} className={cn('cursor-pointer', inline ? 'py-2 pl-2.5' : 'p-2')} title={`${n} star${n > 1 ? 's' : ''}`}>
             <input
               type="radio"
               name={name}
@@ -35,8 +40,9 @@ export function RatingInput({ value, onChange, label = 'Rating' }: { value: numb
             />
             <Star
               className={cn(
-                'size-7 transition-transform peer-focus-visible:outline-2 peer-focus-visible:outline-ink active:scale-90',
-                n <= value ? 'fill-ink text-ink' : 'text-line',
+                inline ? 'size-6' : 'size-7',
+                'transition-transform peer-focus-visible:outline-2 peer-focus-visible:outline-ink active:scale-90',
+                n <= value ? 'fill-tint text-tint' : 'text-line',
               )}
               strokeWidth={1.25}
               aria-hidden

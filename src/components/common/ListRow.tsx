@@ -5,6 +5,8 @@ import { cn } from '@/utils/cn'
 
 interface ListRowBaseProps {
   icon?: ReactNode
+  /** Background class for the icon, drawn white on a small coloured square as in iOS Settings. */
+  color?: string
   label: string
   description?: string
   /** Value or control shown on the right. */
@@ -15,15 +17,24 @@ interface ListRowBaseProps {
 const rowClass =
   'flex min-h-12 w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors duration-150 active:bg-well [&_svg]:shrink-0'
 
-function RowContent({ icon, label, description, trailing, chevron }: ListRowBaseProps & { chevron?: boolean }) {
+function RowContent({ icon, color, label, description, trailing, chevron }: ListRowBaseProps & { chevron?: boolean }) {
   return (
     <>
-      {icon && <span className="text-muted [&_svg]:size-5 [&_svg]:stroke-[1.5]">{icon}</span>}
+      {icon && (
+        <span
+          className={cn(
+            'flex shrink-0 items-center justify-center [&_svg]:stroke-2',
+            color ? cn('size-[30px] rounded-[8px] text-white [&_svg]:size-[18px]', color) : 'text-tint [&_svg]:size-[22px]',
+          )}
+        >
+          {icon}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block text-[17px] leading-snug tracking-[-0.01em]">{label}</span>
-        {description && <span className="mt-0.5 block text-sm text-muted">{description}</span>}
+        {description && <span className="mt-0.5 block text-[14px] leading-snug text-muted">{description}</span>}
       </span>
-      {trailing && <span className="text-sm text-muted">{trailing}</span>}
+      {trailing && <span className="text-[17px] text-muted">{trailing}</span>}
       {chevron && <ChevronRight className="size-[18px] text-muted/70" strokeWidth={2} aria-hidden />}
     </>
   )
@@ -57,8 +68,8 @@ export function ListRowStatic({ className, ...props }: ListRowBaseProps) {
 export function ListGroup({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="mb-7">
-      {title && <h2 className="mb-1.5 px-4 text-[13px] tracking-[0.02em] text-muted uppercase">{title}</h2>}
-      <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-card [&>*+*]:shadow-[inset_0_0.5px_0_var(--c-line)]">
+      {title && <h2 className="mb-2 px-4 text-[15px] font-semibold text-muted">{title}</h2>}
+      <div className="overflow-hidden rounded-[20px] bg-field [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:top-0 [&>*+*]:before:right-4 [&>*+*]:before:left-4 [&>*+*]:before:h-px [&>*+*]:before:bg-line [&>*+*]:before:content-['']">
         {children}
       </div>
     </section>

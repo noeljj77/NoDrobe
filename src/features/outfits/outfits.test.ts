@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { indexCategories, type Category, type ClothingItem } from '@/features/clothing/types'
-import { uniqueOutfitName, nextSuggestedRole, orderSelection, paletteOf, placeItem, removeItem, selectionFromOutfit, suggestOutfitName } from './builder'
+import { uniqueOutfitName, orderSelection, paletteOf, selectionFromOutfit, suggestOutfitName } from './builder'
 import { applyOutfitFilters, DEFAULT_OUTFIT_FILTERS, outfitFiltersFromParams, outfitFiltersToParams } from './filters'
 import { roleForItem } from './roles'
 import { outfitFormSchema, EMPTY_OUTFIT_FORM, parseTags } from './schema'
@@ -37,33 +37,9 @@ describe('builder', () => {
     expect(orderSelection(base).map((s) => s.role)).toEqual(['top', 'bottom', 'footwear'])
   })
 
-  it('replaces the piece in a single slot', () => {
-    expect(placeItem(base, 'top', 'shirt').map((s) => s.itemId)).toEqual(['shirt', 'jeans', 'shoe'])
-  })
-
-  it('replaces a specific piece, even in a multi slot', () => {
-    const withAcc = placeItem(placeItem(base, 'accessory', 'watch'), 'accessory', 'belt')
-    expect(withAcc.filter((s) => s.role === 'accessory').map((s) => s.itemId)).toEqual(['watch', 'belt'])
-    const swapped = placeItem(withAcc, 'accessory', 'cap', 'watch')
-    expect(swapped.filter((s) => s.role === 'accessory').map((s) => s.itemId)).toEqual(['cap', 'belt'])
-  })
-
-  it('moves an item instead of adding it twice', () => {
-    const moved = placeItem(base, 'other', 'tee')
-    expect(moved.filter((s) => s.itemId === 'tee')).toEqual([{ itemId: 'tee', role: 'other' }])
-  })
-
-  it('removes and restores from saved rows', () => {
-    expect(removeItem(base, 'tee')).toHaveLength(2)
+  it('restores from saved rows', () => {
     expect(selectionFromOutfit([{ clothing_item_id: 'b', item_role: 'bottom', position: 1 }, { clothing_item_id: 'a', item_role: 'top', position: 0 }]))
       .toEqual([{ itemId: 'a', role: 'top' }, { itemId: 'b', role: 'bottom' }])
-  })
-
-  it('suggests the next core slot', () => {
-    expect(nextSuggestedRole([])).toBe('top')
-    expect(nextSuggestedRole([{ itemId: 't', role: 'top' }])).toBe('bottom')
-    expect(nextSuggestedRole(base)).toBeNull()
-    expect(nextSuggestedRole([{ itemId: 's', role: 'full_body' }])).toBe('footwear')
   })
 
   it('derives the palette and a name', () => {

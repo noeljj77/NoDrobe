@@ -3,8 +3,8 @@ import { Link, type LinkProps } from 'react-router'
 import { cn } from '@/utils/cn'
 
 const iconButtonBase =
-  'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-text ' +
-  'transition-[background-color,transform] duration-150 active:scale-95 active:bg-well ' +
+  'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-tint ' +
+  'transition-[background-color,transform] duration-150 active:scale-95 active:opacity-50 ' +
   'disabled:pointer-events-none disabled:opacity-40'
 
 interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

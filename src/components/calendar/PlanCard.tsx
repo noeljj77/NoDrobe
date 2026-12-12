@@ -28,7 +28,7 @@ export function PlanCard({ plan, outfit, items, today, showDate, worn, wearing, 
   const actions = !!(onWear || onRemove)
 
   return (
-    <article className="rounded-2xl border border-line bg-surface p-3" aria-label={`${title}${showDate ? `, ${formatDayLabel(plan.scheduled_date, today)}` : ''}`}>
+    <article className="rounded-2xl bg-field p-3" aria-label={`${title}${showDate ? `, ${formatDayLabel(plan.scheduled_date, today)}` : ''}`}>
       <div className="flex gap-3">
         {outfit ? (
           <Link to={`/outfits/${outfit.id}`} className="shrink-0 active:opacity-80" aria-label={`Open ${outfit.name}`}>
@@ -58,16 +58,16 @@ export function PlanCard({ plan, outfit, items, today, showDate, worn, wearing, 
               {plan.scheduled_date === today ? 'Wear today' : 'Log as worn'}
             </button>
           )}
-          <Link to={`/calendar/plans/${plan.id}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] active:bg-well">
+          <Link to={`/calendar/plans/${plan.id}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-fill px-3.5 text-[14px] text-tint active:opacity-60">
             <Pencil className="size-3.5" aria-hidden /> Edit
           </Link>
           {outfit && (
-            <Link to={`/calendar/plan?outfit=${outfit.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] active:bg-well">
+            <Link to={`/calendar/plan?outfit=${outfit.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-fill px-3.5 text-[14px] text-tint active:opacity-60">
               <Repeat className="size-3.5" aria-hidden /> Plan again
             </Link>
           )}
           {onRemove && (
-            <button type="button" onClick={onRemove} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] active:bg-well" aria-label={`Remove plan: ${title}`}>
+            <button type="button" onClick={onRemove} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-fill px-3.5 text-[14px] text-tint active:opacity-60" aria-label={`Remove plan: ${title}`}>
               <Trash2 className="size-3.5" aria-hidden /> Remove
             </button>
           )}

@@ -3,20 +3,19 @@ import { PRIMARY_NAV } from '@/constants/navigation'
 import { cn } from '@/utils/cn'
 
 /**
- * Primary navigation. A fixed tab bar on phones (respecting the home-indicator
- * safe area) that becomes a slim left rail on large screens.
+ * Primary navigation. A floating tab bar on phones, as in current iOS (clear of the home
+ * indicator), that becomes a slim left rail on large screens.
  */
 export function BottomNav() {
   return (
     <nav
       aria-label="Primary"
       className={cn(
-        'fixed inset-x-0 bottom-0 z-40 border-t-[0.5px] border-line bg-bar backdrop-blur-xl backdrop-saturate-[1.8] [view-transition-name:tabbar]',
-        'pb-safe pl-safe pr-safe',
-        'lg:inset-y-0 lg:right-auto lg:left-0 lg:w-24 lg:border-t-0 lg:border-r-[0.5px] lg:pt-10 lg:pb-0',
+        'fixed inset-x-4 bottom-[max(calc(env(safe-area-inset-bottom)-8px),12px)] z-40 mx-auto max-w-md rounded-full bg-bar p-1 shadow-float backdrop-blur-xl backdrop-saturate-[1.8] [view-transition-name:tabbar]',
+        'lg:inset-y-0 lg:right-auto lg:left-0 lg:mx-0 lg:w-24 lg:rounded-none lg:border-r-[0.5px] lg:border-line lg:p-2 lg:pt-10 lg:shadow-none',
       )}
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5 lg:flex lg:max-w-none lg:flex-col lg:gap-2">
+      <ul className="grid grid-cols-5 lg:flex lg:flex-col lg:gap-2">
         {PRIMARY_NAV.map(({ to, label, icon: Icon, end }) => (
           <li key={to}>
             <NavLink
@@ -24,8 +23,8 @@ export function BottomNav() {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'flex h-[3.2rem] flex-col items-center justify-center gap-[3px] transition-[color,transform] duration-200 active:scale-90 lg:h-16',
-                  isActive ? 'text-ink' : 'text-muted',
+                  'flex h-[54px] flex-col items-center justify-center gap-1 rounded-full transition-[color,background-color,transform] duration-200 active:scale-95 lg:h-16 lg:rounded-2xl',
+                  isActive ? 'bg-fill text-tint' : 'text-text',
                 )
               }
             >

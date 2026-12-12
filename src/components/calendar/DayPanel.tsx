@@ -81,7 +81,7 @@ export function DayPanel({ dateKey, today, info, outfits, items }: Props) {
 
       {info.wornItemIds.length > 0 && (
         <div className="mb-5">
-          <h3 className="mb-2 text-sm font-medium">{dateKey === today ? 'Worn today' : 'Worn'}</h3>
+          <h3 className="mb-2 text-[15px] font-medium">{dateKey === today ? 'Worn today' : 'Worn'}</h3>
           <ul className="divide-y divide-line border-y border-line">
             {wornOutfits.map((o) => {
               const ids = o.outfit_items.map((i) => i.clothing_item_id).filter((id) => info.wornItemIds.includes(id))
