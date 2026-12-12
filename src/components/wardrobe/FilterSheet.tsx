@@ -22,7 +22,7 @@ const toggle = <T extends string>(list: T[], v: T) => (list.includes(v) ? list.f
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-b border-line py-5 last:border-0">
-      <h3 className="mb-3 text-sm font-medium">{title}</h3>
+      <h3 className="mb-3 text-[15px] font-medium">{title}</h3>
       <div className="flex flex-wrap gap-2">{children}</div>
     </section>
   )
@@ -58,7 +58,7 @@ export function FilterSheet({ open, onClose, filters, onChange, categories, bran
         </div>
       }
     >
-      <div className="px-5">
+      <div>
         <Group title="Sort by">
           {SORT_OPTIONS.map((o) => (
             <Chip key={o.value} selected={filters.sort === o.value} onClick={() => onChange({ sort: o.value })}>
@@ -89,7 +89,7 @@ export function FilterSheet({ open, onClose, filters, onChange, categories, bran
                 onClick={() => onChange({ colours: toggle(filters.colours, c.name) })}
                 className="pl-2"
               >
-                <span className={cn('size-5 rounded-full border border-black/10')} style={{ backgroundColor: c.hex }} aria-hidden />
+                <span className={cn('size-5 rounded-full border border-black/10 dark:border-white/25')} style={{ backgroundColor: c.hex }} aria-hidden />
                 {c.label}
               </Chip>
             ))}

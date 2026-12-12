@@ -17,7 +17,7 @@ export function ColourPicker({ label, value, onChange, allowNone, hint }: Colour
   const name = useId()
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">
+      <legend className="mb-2 text-[15px] font-medium">
         {label}
         {hint && <span className="ml-2 font-normal text-muted">{hint}</span>}
       </legend>
@@ -38,7 +38,7 @@ export function ColourPicker({ label, value, onChange, allowNone, hint }: Colour
               <span
                 className={cn(
                   'flex size-9 items-center justify-center rounded-full border transition-transform peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink',
-                  selected ? 'scale-105 border-ink ring-2 ring-ink ring-offset-2 ring-offset-bg' : 'border-black/10',
+                  selected ? 'scale-105 border-ink ring-2 ring-ink ring-offset-2 ring-offset-bg' : 'border-black/10 dark:border-white/25',
                 )}
                 style={{ backgroundColor: c.hex }}
               >

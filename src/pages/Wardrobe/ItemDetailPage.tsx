@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { format, formatDistanceToNowStrict, isToday, parseISO } from 'date-fns'
-import { Check, Heart, Layers, Pencil, Trash2 } from 'lucide-react'
+import { Check, Heart, Layers, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
-import { BottomSheet, Button, ButtonLink, EmptyState, IconButton, IconLink, PageHeader, SegmentedControl, Skeleton } from '@/components/common'
+import { BottomSheet, Button, ButtonLink, EmptyState, IconButton, IconLink, ListGroup, ListRowButton, ListRowLink, PageHeader, SegmentedControl, Skeleton } from '@/components/common'
 import { ItemPhotoGallery } from '@/components/wardrobe/ItemPhotoGallery'
 import { formatPrice } from '@/constants/currency'
 import { toDateKey } from '@/features/calendar/calendarGrid'
@@ -85,10 +85,10 @@ function ItemDetail({ item, backTo }: { item: ClothingItem; backTo: string }) {
 
         <div>
           <header className="mt-6 lg:mt-0">
-            <p className="text-[13px] tracking-[0.08em] text-muted uppercase">
+            <h1 className="font-display text-[28px] leading-[1.15] tracking-[-0.015em]">{item.name}</h1>
+            <p className="mt-1 text-[15px] text-muted">
               {[category?.name, sub?.name].filter(Boolean).join(' · ')}
             </p>
-            <h1 className="mt-1.5 font-display text-[2rem] leading-[1.1] tracking-[-0.02em] text-ink">{item.name}</h1>
             {item.brand && <p className="mt-1 text-[15px] text-muted">{item.brand}</p>}
           </header>
 
@@ -111,7 +111,7 @@ function ItemDetail({ item, backTo }: { item: ClothingItem; backTo: string }) {
             </Button>
           </section>
 
-          <dl className="mt-6 grid grid-cols-3 divide-x divide-line rounded-[var(--radius-photo)] border border-line bg-surface py-4 text-center">
+          <dl className="mt-6 grid grid-cols-3 divide-x divide-line rounded-[var(--radius-photo)] bg-field py-4 text-center">
             <Stat label="Times worn" value={String(item.wear_count)} />
             <Stat
               label="Last worn"
@@ -123,13 +123,14 @@ function ItemDetail({ item, backTo }: { item: ClothingItem; backTo: string }) {
           <Details item={item} />
           <Usage itemId={item.id} />
 
-          <ButtonLink to={`/outfits/new?item=${item.id}`} variant="secondary" fullWidth className="mt-8" icon={<Layers className="size-4" />}>
-            Create an outfit with this
-          </ButtonLink>
-
-          <Button variant="danger" fullWidth className="mt-3" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
-            Delete item
-          </Button>
+          <div className="mt-8">
+            <ListGroup>
+              <ListRowLink to={`/outfits/new?item=${item.id}`} icon={<Layers />} label="Create an outfit with this" />
+            </ListGroup>
+            <ListGroup>
+              <ListRowButton label="Delete item" className="text-danger" onClick={() => setConfirmDelete(true)} />
+            </ListGroup>
+          </div>
         </div>
       </div>
 
@@ -157,9 +158,9 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-6 py-3.5">
-      <dt className="shrink-0 text-[14px] text-muted">{label}</dt>
-      <dd className="text-right text-[14px]">{children}</dd>
+    <div className="flex items-start justify-between gap-6 py-3">
+      <dt className="shrink-0 text-[17px]">{label}</dt>
+      <dd className="text-right text-[17px] text-muted">{children}</dd>
     </div>
   )
 }
@@ -170,7 +171,7 @@ function ColourValue({ name }: { name: string }) {
   const c = getColour(name)
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="size-3.5 rounded-full border border-black/10" style={{ backgroundColor: c?.hex }} aria-hidden />
+      <span className="size-3.5 rounded-full border border-black/10 dark:border-white/25" style={{ backgroundColor: c?.hex }} aria-hidden />
       {c?.label ?? name}
     </span>
   )
@@ -198,8 +199,8 @@ function Details({ item }: { item: ClothingItem }) {
 
   return (
     <section className="mt-8">
-      <h2 className="mb-1 text-sm font-medium">Details</h2>
-      <dl className="divide-y divide-line border-y border-line">
+      <h2 className="mb-2 px-4 text-[15px] font-semibold text-muted">Details</h2>
+      <dl className="divide-y divide-line rounded-[20px] bg-field px-4">
         {rows.map(([label, value]) => (
           <Row key={label} label={label}>
             {value}
@@ -215,7 +216,7 @@ function Details({ item }: { item: ClothingItem }) {
 function Paragraph({ title, text }: { title: string; text: string }) {
   return (
     <div className="mt-6">
-      <h2 className="mb-1.5 text-sm font-medium">{title}</h2>
+      <h2 className="mb-1.5 text-[15px] font-medium">{title}</h2>
       <p className="text-[15px] leading-relaxed whitespace-pre-line text-text">{text}</p>
     </div>
   )
@@ -226,11 +227,11 @@ function Usage({ itemId }: { itemId: string }) {
   if (!data || data.outfits.length === 0) return null
   return (
     <section className="mt-8">
-      <h2 className="mb-2 text-sm font-medium">In {data.outfits.length === 1 ? '1 outfit' : `${data.outfits.length} outfits`}</h2>
+      <h2 className="mb-2 text-[15px] font-medium">In {data.outfits.length === 1 ? '1 outfit' : `${data.outfits.length} outfits`}</h2>
       <ul className="flex flex-wrap gap-2">
         {data.outfits.map((o) => (
           <li key={o.id}>
-            <Link to={`/outfits/${o.id}`} className="inline-flex h-9 items-center rounded-full border border-line bg-surface px-4 text-sm">
+            <Link to={`/outfits/${o.id}`} className="inline-flex h-9 items-center rounded-full bg-field px-4 text-sm">
               {o.name}
             </Link>
           </li>
@@ -274,7 +275,7 @@ function DeleteSheet({ item, open, onClose, onDeleted }: { item: ClothingItem; o
         </div>
       }
     >
-      <div className="space-y-3 px-5 pb-2 text-[15px] leading-relaxed text-text">
+      <div className="space-y-3 pb-2 text-[15px] leading-relaxed text-text">
         <p>The photo and all details are removed permanently. This can't be undone.</p>
         {outfits > 0 && (
           <p className="rounded-xl bg-well px-4 py-3 text-[14px]">

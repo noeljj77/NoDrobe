@@ -1,7 +1,7 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { addDays, format } from 'date-fns'
 import { adminClient } from '../db/helpers'
-import { createE2EUser, deleteE2EUser, seedItems, seedOutfit, signIn, type E2EUser } from './fixtures'
+import { createE2EUser, deleteE2EUser, openSheet, seedItems, seedOutfit, signIn, type E2EUser } from './fixtures'
 
 /**
  * Calendar, wear history, laundry and statistics on iPhone WebKit.
@@ -64,19 +64,26 @@ test('plan, block duplicates, wear, statistics, laundry and history', async ({ p
 
   // Edit
   await page.goto(`/calendar?date=${tomorrow}`)
-  await page.getByRole('article', { name: 'Dinner look' }).getByRole('link', { name: 'Edit' }).click()
+  // (tapping again if the tap fell in the moment the scroll position is restored, see openSheet)
+  await expect(async () => {
+    const edit = page.getByRole('article', { name: 'Dinner look' }).getByRole('link', { name: 'Edit' })
+    if (!page.url().endsWith('/edit')) await edit.click({ timeout: 2000 })
+    await expect(page).toHaveURL(/\/edit$/, { timeout: 2000 })
+  }).toPass({ timeout: 15000 })
   await page.getByLabel('Event').fill('Anniversary dinner')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByRole('article', { name: 'Dinner look' })).toContainText('Anniversary dinner')
 
   // Log it worn today from the calendar
   await page.goto('/calendar')
-  await page.getByRole('button', { name: 'Log an outfit worn today' }).click()
+  await openSheet(page.getByRole('button', { name: 'Log an outfit worn today' }))
   await page.getByRole('dialog').getByRole('button', { name: /Dinner look/ }).click()
   await expect(page.getByRole('heading', { name: 'Worn today' })).toBeVisible()
-  const { data: wear } = await admin.from('wear_history').select('outfit_id, worn_on').eq('user_id', user.id)
-  expect(wear).toHaveLength(3)
-  expect(wear!.every((w) => w.outfit_id === outfitId && w.worn_on === today)).toBe(true)
+  // Shown straight away, saved by the sync queue a moment later
+  const wears = async () => (await admin.from('wear_history').select('outfit_id, worn_on').eq('user_id', user.id)).data ?? []
+  await expect.poll(async () => (await wears()).length).toBe(3)
+  const wear = await wears()
+  expect(wear.every((w) => w.outfit_id === outfitId && w.worn_on === today)).toBe(true)
 
   // Statistics count it
   await page.goto('/statistics?tab=wearing')
@@ -95,8 +102,7 @@ test('plan, block duplicates, wear, statistics, laundry and history', async ({ p
   await openSheet(page.getByRole('button', { name: 'Remove Dinner look from this day' }))
   await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Worn today' })).toBeHidden()
-  const { count } = await admin.from('wear_history').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
-  expect(count).toBe(0)
+  await expect.poll(async () => (await wears()).length).toBe(0)
 
   // Remove the plan
   await page.goto(`/calendar?date=${tomorrow}`)
@@ -104,15 +110,3 @@ test('plan, block duplicates, wear, statistics, laundry and history', async ({ p
   await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByText('Nothing planned yet.')).toBeVisible()
 })
-
-/**
- * Tap a button that opens a sheet, tapping again if the screen was still
- * settling (a cold dev server can re-render just as the first tap lands).
- */
-async function openSheet(button: Locator) {
-  const dialog = button.page().getByRole('dialog')
-  await expect(async () => {
-    if (!(await dialog.isVisible())) await button.click()
-    await expect(dialog).toBeVisible({ timeout: 2000 })
-  }).toPass({ timeout: 15000 })
-}

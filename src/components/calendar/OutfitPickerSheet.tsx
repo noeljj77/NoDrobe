@@ -37,7 +37,7 @@ export function OutfitPickerSheet({ open, onClose, title, outfits, items, select
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search outfits"
           aria-label="Search outfits"
-          className="h-11 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-[15px] outline-none focus-visible:border-ink"
+          className="h-11 w-full rounded-full bg-field pr-4 pl-10 text-[15px] outline-none focus-visible:shadow-[0_0_0_2px_var(--c-ink)]"
         />
       </div>
       {list.length === 0 ? (

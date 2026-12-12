@@ -34,7 +34,7 @@ export function TagInput({ label, value, onChange, error }: TagInputProps) {
         {label}
         <span className="ml-2 font-normal text-muted">Optional, up to {MAX_TAGS}</span>
       </label>
-      <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface px-2 py-1.5 focus-within:border-ink">
+      <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-xl bg-field px-2 py-1.5 focus-within:shadow-[0_0_0_2px_var(--c-ink)]">
         {value.map((tag) => (
           <button
             key={tag}

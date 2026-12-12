@@ -1,8 +1,8 @@
 import { getColour } from '@/services/colour/palette'
 import type { ClothingItem } from '@/features/clothing/types'
 import { labelFor, OCCASIONS } from '@/features/clothing/options'
-import { ROLE_BY_ID, roleOrder } from './roles'
-import type { OutfitItemRef, OutfitRole, OutfitWithItems, Selection } from './types'
+import { roleOrder } from './roles'
+import type { OutfitItemRef, OutfitWithItems, Selection } from './types'
 
 export const MAX_OUTFIT_ITEMS = 20
 
@@ -14,39 +14,8 @@ export function orderSelection(selection: readonly Selection[]): Selection[] {
     .map(({ s }) => s)
 }
 
-/**
- * Put an item into a role. For single roles (top, bottom…) it replaces the
- * current piece, so any part can be swapped without rebuilding the outfit.
- * An item already used elsewhere in the outfit moves rather than duplicating.
- */
-export function placeItem(selection: readonly Selection[], role: OutfitRole, itemId: string, replacing?: string): Selection[] {
-  const single = ROLE_BY_ID.get(role)?.single ?? false
-  const without = selection.filter(
-    (s) => s.itemId !== itemId && s.itemId !== replacing && !(single && s.role === role && replacing === undefined),
-  )
-  if (without.length >= MAX_OUTFIT_ITEMS) return [...selection]
-  const next = [...without]
-  // Keep the replaced piece's position.
-  const at = replacing ? selection.findIndex((s) => s.itemId === replacing) : -1
-  if (at >= 0) next.splice(Math.min(at, next.length), 0, { itemId, role })
-  else next.push({ itemId, role })
-  return orderSelection(next)
-}
-
-export function removeItem(selection: readonly Selection[], itemId: string): Selection[] {
-  return selection.filter((s) => s.itemId !== itemId)
-}
-
 export function selectionFromOutfit(items: readonly OutfitItemRef[]): Selection[] {
   return [...items].sort((a, b) => a.position - b.position).map((i) => ({ itemId: i.clothing_item_id, role: i.item_role }))
-}
-
-/** The next core slot worth filling, as a gentle prompt (nothing is mandatory). */
-export function nextSuggestedRole(selection: readonly Selection[]): OutfitRole | null {
-  const has = (r: OutfitRole) => selection.some((s) => s.role === r)
-  if (has('full_body')) return has('footwear') ? null : 'footwear'
-  for (const role of ['top', 'bottom', 'footwear'] as const) if (!has(role)) return role
-  return null
 }
 
 /** Distinct primary colours, in outfit order (mirrors the database's palette). */

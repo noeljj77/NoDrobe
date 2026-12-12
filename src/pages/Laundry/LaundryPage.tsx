@@ -92,7 +92,7 @@ function Group({ title, items, empty, bulk, actions }: { title: string; items: C
                     type="button"
                     onClick={a.onClick}
                     aria-label={`${a.label}: ${i.name}`}
-                    className={a.primary ? 'h-9 rounded-full bg-ink px-3.5 text-[13px] text-on-ink' : 'h-9 rounded-full border border-line px-3.5 text-[13px] active:bg-well'}
+                    className={a.primary ? 'h-9 rounded-full bg-ink px-3.5 text-[13px] text-on-ink' : 'h-9 rounded-full bg-fill px-3.5 text-[14px] text-tint active:opacity-60'}
                   >
                     {a.label}
                   </button>

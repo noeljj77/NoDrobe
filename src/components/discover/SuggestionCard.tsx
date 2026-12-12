@@ -22,7 +22,7 @@ export function SuggestionCard({ rec, onExplain }: { rec: Recommendation; onExpl
       {palette.length > 0 && (
         <div className="mt-3 flex gap-1.5" aria-label={`Colours: ${palette.map((c) => getColour(c)?.label ?? c).join(', ')}`}>
           {palette.map((c) => (
-            <span key={c} className="size-4 rounded-full border border-black/10" style={{ backgroundColor: getColour(c)?.hex }} />
+            <span key={c} className="size-4 rounded-full border border-black/10 dark:border-white/25" style={{ backgroundColor: getColour(c)?.hex }} />
           ))}
         </div>
       )}
@@ -45,7 +45,7 @@ export function SuggestionCard({ rec, onExplain }: { rec: Recommendation; onExpl
             <Link to={`/wardrobe/${p.item.id}`} className="flex items-center gap-3 py-2 active:bg-well">
               <ItemPhoto path={p.item.thumbnail_path} alt="" className="aspect-[4/5] w-11 shrink-0 rounded-lg" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[12px] tracking-[0.06em] text-muted uppercase">{ROLE_BY_ID.get(p.role)?.short}</span>
+                <span className="block text-[12px] text-muted">{ROLE_BY_ID.get(p.role)?.short}</span>
                 <span className="block truncate text-[15px]">{p.item.name}</span>
               </span>
               {p.item.laundry_status !== 'clean' && <LaundryDot status={p.item.laundry_status} className="mr-2" />}

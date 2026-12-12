@@ -55,7 +55,7 @@ export function InstallPage() {
         ) : (
           <>
             {otherBrowser && (
-              <p className="mb-6 rounded-[var(--radius-photo)] border border-line bg-surface px-5 py-4 text-[15px]">
+              <p className="mb-6 rounded-[var(--radius-photo)] bg-field px-5 py-4 text-[15px]">
                 You're in a different browser. Copy this page's address, open Safari, and paste it there to install.
               </p>
             )}

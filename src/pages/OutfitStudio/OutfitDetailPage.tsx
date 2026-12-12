@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { format, formatDistanceToNowStrict, isToday, parseISO } from 'date-fns'
-import { CalendarPlus, Check, Copy, Heart, Pencil, Trash2 } from 'lucide-react'
+import { CalendarPlus, Check, Copy, Heart, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
-import { BottomSheet, Button, ButtonLink, EmptyState, IconButton, IconLink, PageHeader, Skeleton } from '@/components/common'
+import { BottomSheet, Button, ButtonLink, EmptyState, IconButton, IconLink, ListGroup, ListRowButton, ListRowLink, PageHeader, Skeleton } from '@/components/common'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { RatingInput } from '@/components/outfits/Rating'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
@@ -110,7 +110,7 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
           {outfit.colour_palette.length > 0 && (
             <div className="mt-3 flex justify-center gap-1.5" aria-label={`Colours: ${outfit.colour_palette.map((c) => getColour(c)?.label ?? c).join(', ')}`}>
               {outfit.colour_palette.map((c) => (
-                <span key={c} className="size-4 rounded-full border border-black/10" style={{ backgroundColor: getColour(c)?.hex }} title={getColour(c)?.label} />
+                <span key={c} className="size-4 rounded-full border border-black/10 dark:border-white/25" style={{ backgroundColor: getColour(c)?.hex }} title={getColour(c)?.label} />
               ))}
             </div>
           )}
@@ -118,10 +118,12 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
 
         <div>
           <header className="mt-6 lg:mt-0">
-            <p className="text-[13px] tracking-[0.08em] text-muted uppercase">
-              {[outfit.occasion && labelFor(OCCASIONS, outfit.occasion), outfit.style && labelFor(STYLES, outfit.style)].filter(Boolean).join(' · ') || 'Outfit'}
-            </p>
-            <h1 className="mt-1.5 font-display text-[2rem] leading-[1.1] tracking-[-0.02em] text-ink">{outfit.name}</h1>
+            <h1 className="font-display text-[28px] leading-[1.15] tracking-[-0.015em]">{outfit.name}</h1>
+            {(outfit.occasion || outfit.style) && (
+              <p className="mt-1 text-[15px] text-muted">
+                {[outfit.occasion && labelFor(OCCASIONS, outfit.occasion), outfit.style && labelFor(STYLES, outfit.style)].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </header>
 
           <section className="mt-6 flex flex-col gap-3" aria-label="Wear">
@@ -143,7 +145,7 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
             )}
           </section>
 
-          <dl className="mt-6 grid grid-cols-3 divide-x divide-line rounded-[var(--radius-photo)] border border-line bg-surface py-4 text-center">
+          <dl className="mt-6 grid grid-cols-3 divide-x divide-line rounded-[var(--radius-photo)] bg-field py-4 text-center">
             <Stat label="Times worn" value={String(wearDates.length)} />
             <Stat label="Last worn" value={lastWorn ? (isToday(parseISO(lastWorn)) ? 'Today' : formatDistanceToNowStrict(parseISO(lastWorn), { addSuffix: true })) : 'Never'} />
             <Stat label="Pieces" value={String(pieces.length)} />
@@ -154,14 +156,14 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
           </div>
 
           <section className="mt-8" aria-labelledby="outfit-pieces">
-            <h2 id="outfit-pieces" className="mb-2 text-sm font-medium">Pieces</h2>
-            <ul className="divide-y divide-line border-y border-line">
+            <h2 id="outfit-pieces" className="mb-2 px-4 text-[15px] font-semibold text-muted">Pieces</h2>
+            <ul className="divide-y divide-line overflow-hidden rounded-[20px] bg-field px-4">
               {pieces.map((p) => (
                 <li key={p.id}>
                   <Link to={`/wardrobe/${p.id}`} className="flex items-center gap-3 py-2.5 active:bg-well">
                     <ItemPhoto path={p.thumbnail_path} alt="" className="aspect-[4/5] w-12 shrink-0 rounded-lg" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[12px] tracking-[0.06em] text-muted uppercase">{ROLE_BY_ID.get(roles.get(p.id) ?? 'other')?.short}</span>
+                      <span className="block text-[12px] text-muted">{ROLE_BY_ID.get(roles.get(p.id) ?? 'other')?.short}</span>
                       <span className="block truncate text-[15px]">{p.name}</span>
                     </span>
                     {p.laundry_status !== 'clean' && <LaundryDot status={p.laundry_status} className="mr-2" />}
@@ -183,22 +185,20 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
           )}
           {outfit.description && (
             <div className="mt-6">
-              <h2 className="mb-1.5 text-sm font-medium">Notes</h2>
+              <h2 className="mb-1.5 text-[15px] font-medium">Notes</h2>
               <p className="text-[15px] leading-relaxed whitespace-pre-line">{outfit.description}</p>
             </div>
           )}
           <p className="mt-6 text-[13px] text-muted">Created {format(parseISO(outfit.created_at), 'd MMM yyyy')}</p>
 
-          <div className="mt-8 flex flex-col gap-3">
-            <ButtonLink to={`/calendar/plan?outfit=${outfit.id}`} variant="secondary" fullWidth icon={<CalendarPlus className="size-4" />}>
-              Plan this outfit
-            </ButtonLink>
-            <Button variant="secondary" fullWidth icon={<Copy className="size-4" />} loading={save.isPending} onClick={() => void duplicate()}>
-              Duplicate outfit
-            </Button>
-            <Button variant="danger" fullWidth icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
-              Delete outfit
-            </Button>
+          <div className="mt-8">
+            <ListGroup>
+              <ListRowLink to={`/calendar/plan?outfit=${outfit.id}`} icon={<CalendarPlus />} label="Plan this outfit" />
+              <ListRowButton icon={<Copy />} label={save.isPending ? 'Duplicating…' : 'Duplicate outfit'} onClick={() => !save.isPending && void duplicate()} />
+            </ListGroup>
+            <ListGroup>
+              <ListRowButton label="Delete outfit" className="text-danger" onClick={() => setConfirmDelete(true)} />
+            </ListGroup>
           </div>
         </div>
       </div>
@@ -256,7 +256,7 @@ function DeleteOutfitSheet({ outfit, open, onClose, onDeleted }: { outfit: Outfi
         </div>
       }
     >
-      <div className="space-y-3 px-5 pb-2 text-[15px] leading-relaxed">
+      <div className="space-y-3 pb-2 text-[15px] leading-relaxed">
         <p>The outfit is removed. Your clothes stay in your wardrobe.</p>
         {plans > 0 && (
           <p className="rounded-xl bg-well px-4 py-3 text-[14px]">

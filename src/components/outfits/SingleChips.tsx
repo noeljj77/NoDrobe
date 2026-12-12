@@ -5,7 +5,7 @@ import { labelFor, type Option } from '@/features/clothing/options'
 export function SingleChips({ label, options, value, onChange }: { label: string; options: readonly Option[]; value: string; onChange: (v: string) => void }) {
   return (
     <div>
-      <p className="mb-2 text-sm font-medium">
+      <p className="mb-2 text-[15px] font-medium">
         {label}
         {value && <span className="ml-2 font-normal text-muted">{labelFor(options, value)}</span>}
       </p>

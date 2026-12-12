@@ -202,7 +202,7 @@ export function DiscoverPage() {
 
             <section aria-live="polite" className="mt-8 lg:mt-0">
               {session.failure && (
-                <div role="alert" className="mb-6 rounded-2xl border border-line bg-surface p-5">
+                <div role="alert" className="mb-6 rounded-2xl bg-field p-5">
                   <p className="text-[15px]">{session.failure.message}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {session.failure.missing.length > 0 && !options.allowPartial && (
@@ -221,7 +221,7 @@ export function DiscoverPage() {
 
                   {swaps.length > 0 && (
                     <div className="mt-5">
-                      <h3 className="mb-2 text-sm font-medium">Swap</h3>
+                      <h3 className="mb-2 text-[15px] font-medium">Swap</h3>
                       <ChipRow label="Swap a piece">
                         {swaps.map((s) => (
                           <Chip key={s.target} onClick={() => swap(s.target)}>

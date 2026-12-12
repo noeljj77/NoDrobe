@@ -24,7 +24,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={inputId} className="text-sm font-medium">
+      <label htmlFor={inputId} className="text-[15px] font-medium">
         {label}
       </label>
       <div className="relative">
@@ -35,9 +35,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           aria-invalid={error ? true : undefined}
           aria-describedby={cn(hint && hintId, error && errorId) || undefined}
           className={cn(
-            'h-12 w-full rounded-[12px] border bg-surface px-4 text-text transition-[border-color,box-shadow] duration-200 outline-none',
-            'placeholder:text-muted/70 focus:border-ink focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--c-ink)_10%,transparent)]',
-            error ? 'border-danger' : 'border-line',
+            'h-12 w-full rounded-[14px] bg-field px-4 text-text transition-shadow duration-200 outline-none',
+            'placeholder:text-muted/80',
+            error ? 'shadow-[0_0_0_2px_var(--c-danger)]' : 'focus:shadow-[0_0_0_2px_var(--c-ink)]',
             revealable && 'pr-12',
           )}
           {...rest}

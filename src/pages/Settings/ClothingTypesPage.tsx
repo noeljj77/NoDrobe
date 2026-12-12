@@ -64,7 +64,7 @@ export function ClothingTypesPage() {
                     </div>
 
                     {custom.length > 0 && (
-                      <ul className="mb-3 divide-y divide-line overflow-hidden rounded-[var(--radius-photo)] border border-line bg-surface">
+                      <ul className="mb-3 divide-y divide-line overflow-hidden rounded-[var(--radius-photo)] bg-field">
                         {custom.map((c) => (
                           <li key={c.id} className="flex min-h-14 items-center gap-2 pr-2 pl-4">
                             <span className="flex-1 text-[15px]">

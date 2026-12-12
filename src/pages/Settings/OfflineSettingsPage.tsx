@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, CloudOff, Download, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { BottomSheet, Button, ListGroup, ListRowStatic, PageHeader } from '@/components/common'
+import { BottomSheet, Button, ListGroup, ListRowStatic, PageHeader, Switch } from '@/components/common'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useClothingItems } from '@/features/clothing/hooks'
 import { applyChange } from '@/features/sync/apply'
@@ -32,7 +32,7 @@ export function OfflineSettingsPage() {
       <div className="px-5 pb-12 md:max-w-2xl lg:px-10">
         <section className="mb-8" aria-labelledby="sync-status">
           <h2 id="sync-status" className="sr-only">Sync status</h2>
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+          <div className="flex items-center gap-3 rounded-2xl bg-field p-4">
             {issues.length ? <AlertCircle className="size-5 text-danger" aria-hidden /> : !online ? <CloudOff className="size-5 text-muted" aria-hidden /> : waiting.length ? <RefreshCw className="size-5 text-muted" aria-hidden /> : <Check className="size-5" aria-hidden />}
             <p className="flex-1 text-[15px]">
               {issues.length
@@ -108,7 +108,7 @@ function IssueCard({ entry }: { entry: OutboxEntry }) {
   }
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4">
+    <li className="rounded-2xl bg-field p-4">
       <p className="text-[15px] font-medium">{describeChange(entry)}</p>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">
         {conflict ? `It was changed on another device to “${conflict.theirs}” while this phone had “${conflict.mine}”.` : entry.error}
@@ -219,7 +219,7 @@ function StorageSettings() {
             <span className="block text-[15px]">Keep photo thumbnails</span>
             <span className="mt-0.5 block text-sm text-muted">Small copies, so the wardrobe has pictures offline. Full-size photos are never kept.</span>
           </span>
-          <input type="checkbox" role="switch" checked={keep} onChange={(e) => setKeepPhotosOffline(e.target.checked)} className="size-5 accent-[var(--c-ink)]" />
+          <Switch checked={keep} onChange={(e) => setKeepPhotosOffline(e.target.checked)} />
         </label>
       </ListGroup>
 
@@ -247,7 +247,7 @@ function StorageSettings() {
           </div>
         }
       >
-        <div className="space-y-3 px-5 pb-2 text-[15px] leading-relaxed">
+        <div className="space-y-3 pb-2 text-[15px] leading-relaxed">
           <p>Removes the copy of your wardrobe and the photo thumbnails kept for offline use. Nothing is deleted from your account.</p>
           {outbox.length > 0 && (
             <p className="rounded-xl bg-well px-4 py-3 text-[14px]">

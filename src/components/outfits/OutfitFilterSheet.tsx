@@ -15,7 +15,7 @@ const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-b border-line py-5 last:border-0">
-      <h3 className="mb-3 text-sm font-medium">{title}</h3>
+      <h3 className="mb-3 text-[15px] font-medium">{title}</h3>
       <div className="flex flex-wrap gap-2">{children}</div>
     </section>
   )
@@ -39,7 +39,7 @@ export function OutfitFilterSheet({ open, onClose, filters, onChange, resultCoun
         </div>
       }
     >
-      <div className="px-5">
+      <div>
         <Group title="Sort by">
           {OUTFIT_SORTS.map((o) => (
             <Chip key={o.value} selected={filters.sort === o.value} onClick={() => onChange({ sort: o.value })}>

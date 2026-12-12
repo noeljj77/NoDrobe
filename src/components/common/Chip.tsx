@@ -12,9 +12,9 @@ export function Chip({ selected, className, children, type = 'button', ...rest }
       type={type}
       aria-pressed={selected}
       className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm whitespace-nowrap',
+        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] whitespace-nowrap',
         'transition-colors duration-150 active:scale-[0.97]',
-        selected ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-text',
+        selected ? 'bg-ink font-medium text-on-ink' : 'bg-field text-text',
         className,
       )}
       {...rest}

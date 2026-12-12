@@ -47,7 +47,7 @@ export function PhotoPicker({ onPick, variant = 'large', labelPrefix = 'Choose p
   )
 
   if (variant === 'icons') {
-    const icon = 'flex h-10 flex-1 items-center justify-center rounded-full border border-line bg-surface text-text transition-colors active:bg-well'
+    const icon = 'flex h-10 flex-1 items-center justify-center rounded-full bg-field text-text transition-colors active:bg-well'
     return (
       <div className="flex gap-2">
         <button type="button" className={icon} onClick={() => cameraRef.current?.click()} aria-label={`${labelPrefix} with the camera`}>
@@ -63,7 +63,7 @@ export function PhotoPicker({ onPick, variant = 'large', labelPrefix = 'Choose p
 
   const large = variant === 'large'
   const button = cn(
-    'flex items-center gap-3 rounded-[var(--radius-photo)] border border-line bg-surface text-left transition-colors active:bg-well',
+    'flex items-center gap-3 rounded-[var(--radius-photo)] bg-field text-left transition-colors active:bg-well',
     large ? 'flex-col items-start p-5' : 'h-11 justify-center gap-2 px-3 text-sm',
     '[&_svg]:shrink-0',
   )

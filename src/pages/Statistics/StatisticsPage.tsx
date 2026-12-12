@@ -126,7 +126,7 @@ function WardrobeTab() {
               label: c.label,
               value: c.count,
               display: `${c.count} · ${percent(c.count, stats.size)}`,
-              marker: <span className="size-3.5 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: getColour(c.key)?.hex }} aria-hidden />,
+              marker: <span className="size-3.5 shrink-0 rounded-full border border-black/10 dark:border-white/25" style={{ backgroundColor: getColour(c.key)?.hex }} aria-hidden />,
             }))}
           />
         )}
@@ -321,7 +321,7 @@ function WearingTab() {
 
 function Tile({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
+    <div className="rounded-2xl bg-field p-4">
       <dt className="text-[13px] text-muted">{label}</dt>
       <dd className="mt-1 truncate font-display text-[2rem] leading-none tracking-[-0.02em] tabular-nums">{value}</dd>
       {note && <dd className="mt-1.5 text-[12px] text-muted">{note}</dd>}

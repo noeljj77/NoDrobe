@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Check, Search } from 'lucide-react'
-import { BottomSheet, ButtonLink, Chip, ChipRow } from '@/components/common'
+import { Check } from 'lucide-react'
+import { BottomSheet, ButtonLink, Chip, ChipRow, SearchField } from '@/components/common'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { WARDROBE_SECTIONS, type WardrobeSectionSlug } from '@/constants/categories'
 import { applyWardrobeFilters, DEFAULT_FILTERS } from '@/features/clothing/filters'
@@ -37,18 +37,8 @@ function PickerBody({ section: initialSection, items, categories, selectedIds, o
   )
 
   return (
-    <div className="px-5 pb-6">
-      <div className="relative mb-3">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" strokeWidth={1.5} aria-hidden />
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          aria-label="Search your wardrobe"
-          placeholder="Search"
-          className="h-11 w-full rounded-full border border-line bg-bg pr-4 pl-10 text-[15px] outline-none placeholder:text-muted focus:border-ink"
-        />
-      </div>
+    <div className="pb-6">
+      <SearchField label="Search your wardrobe" value={q} onChange={setQ} placeholder="Search" className="mb-3" />
       <ChipRow label="Sections">
         {WARDROBE_SECTIONS.map((s) => (
           <Chip key={s.slug} selected={s.slug === section} onClick={() => setSection(s.slug)}>

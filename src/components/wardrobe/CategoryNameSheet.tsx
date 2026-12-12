@@ -43,7 +43,7 @@ function NameForm({ initialName, submitLabel, onSubmit, onDone }: { initialName:
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 px-5 pb-5" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-4 pb-1" noValidate>
       <TextField
         label="Name"
         value={name}

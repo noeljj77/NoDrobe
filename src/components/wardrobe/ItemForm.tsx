@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ChevronDown, Heart, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/app/providers/AuthProvider'
-import { Chip, SegmentedControl, TextArea, TextField } from '@/components/common'
+import { Chip, SegmentedControl, TextArea, TextField, Switch } from '@/components/common'
 import { useCategoryMutations } from '@/features/clothing/hooks'
 import { currencySymbol } from '@/constants/currency'
 import { suggestItemName } from '@/features/clothing/naming'
@@ -128,7 +128,7 @@ export function ItemForm({
                 onChange={field.onChange}
                 error={errors.subcategory_id?.message}
                 trailing={
-                  <Chip onClick={() => setNewTypeOpen(true)} className="border-dashed text-muted">
+                  <Chip onClick={() => setNewTypeOpen(true)} className="text-tint">
                     <Plus className="size-3.5" aria-hidden />
                     New type
                   </Chip>
@@ -158,17 +158,17 @@ export function ItemForm({
           control={control}
           name="is_favourite"
           render={({ field }) => (
-            <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line bg-surface px-4">
+            <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl bg-field px-4">
               <span className="flex items-center gap-3 text-[15px]">
                 <Heart className={cn('size-5', field.value && 'fill-current')} strokeWidth={1.5} aria-hidden />
                 Favourite
               </span>
-              <input type="checkbox" checked={field.value} onChange={(e) => field.onChange(e.target.checked)} className="size-5 accent-[var(--c-ink)]" />
+              <Switch checked={field.value} onChange={(e) => field.onChange(e.target.checked)} />
             </label>
           )}
         />
 
-        <details open={expanded} className="group rounded-[var(--radius-photo)] border border-line bg-surface">
+        <details open={expanded} className="group rounded-[var(--radius-photo)] bg-field">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
             More details
             <span className="flex items-center gap-2 text-sm font-normal text-muted">
@@ -201,7 +201,7 @@ export function ItemForm({
                 </label>
                 <select
                   id={`${id}-pattern`}
-                  className="h-12 w-full rounded-xl border border-line bg-surface px-3 text-text outline-none focus:border-ink"
+                  className="h-12 w-full rounded-xl bg-field px-3 text-text outline-none focus-visible:shadow-[0_0_0_2px_var(--c-ink)]"
                   {...register('pattern')}
                 >
                   <option value="">Not set</option>
@@ -241,7 +241,7 @@ export function ItemForm({
               name="laundry_status"
               render={({ field }) => (
                 <div>
-                  <p className="mb-2 text-sm font-medium">Laundry</p>
+                  <p className="mb-2 text-[15px] font-medium">Laundry</p>
                   <SegmentedControl label="Laundry status" value={field.value} options={LAUNDRY_STATUSES} onChange={field.onChange} />
                 </div>
               )}

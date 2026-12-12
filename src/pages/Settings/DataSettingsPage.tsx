@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { AlertCircle, Archive, FileSpreadsheet, Upload } from 'lucide-react'
 import { toast } from 'sonner'
-import { BottomSheet, Button, PageHeader } from '@/components/common'
+import { BottomSheet, Button, PageHeader, Switch } from '@/components/common'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { exportBackup, exportSpreadsheets, saveFile, type ExportResult } from '@/features/backup/export'
 import { BackupFileError, prepareImport, readBackupFile, runImport, type LoadedBackup } from '@/features/backup/import'
@@ -72,12 +72,12 @@ function BackupSection({ online }: { online: boolean }) {
     <section aria-labelledby="backup">
       <h2 id="backup" className="mb-1 font-display text-[1.375rem] leading-tight">Back up everything</h2>
       <p className="mb-4 text-[14px] leading-relaxed text-muted">Clothes, outfits, calendar plans, wear history, wishlist and settings, in one file you can restore later.</p>
-      <label className="mb-4 flex cursor-pointer items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3">
+      <label className="mb-4 flex cursor-pointer items-center gap-4 rounded-2xl bg-field px-4 py-3">
         <span className="min-w-0 flex-1">
           <span className="block text-[15px]">Include photos</span>
           <span className="mt-0.5 block text-sm text-muted">A complete copy as a .zip. Without them, it's a small .json file.</span>
         </span>
-        <input type="checkbox" role="switch" checked={photos} onChange={(e) => setPhotos(e.target.checked)} className="size-5 accent-[var(--c-ink)]" />
+        <Switch checked={photos} onChange={(e) => setPhotos(e.target.checked)} />
       </label>
       <Button fullWidth size="lg" icon={<Archive className="size-4" />} loading={!!progress} disabled={!online} onClick={() => void start()}>
         {progress ? progressText(progress) : 'Create backup'}
@@ -207,7 +207,7 @@ function ImportPreview({ loaded, plan, onClose, onDone }: { loaded: LoadedBackup
         </div>
       }
     >
-      <div className="space-y-5 px-5 pb-2 text-[15px] leading-relaxed">
+      <div className="space-y-5 pb-2 text-[15px] leading-relaxed">
         <p className="text-muted">
           Made on {format(parseISO(backup.exportedAt), 'd MMM yyyy')}
           {backup.includesPhotos ? ', with photos' : ', without photos'}.
@@ -259,14 +259,14 @@ function ImportPreview({ loaded, plan, onClose, onDone }: { loaded: LoadedBackup
             <legend className="mb-2 text-[14px]">
               {totals.differ === 1 ? '1 record has' : `${totals.differ} records have`} changed since this backup was made. Which version should NoDrobe keep?
             </legend>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 has-checked:border-ink">
+            <label className="flex cursor-pointer items-start gap-3 rounded-[14px] bg-field px-4 py-3 has-checked:shadow-[0_0_0_2px_var(--c-ink)]">
               <input type="radio" name="conflicts" checked={!replace} onChange={() => setReplace(false)} className="mt-1 accent-[var(--c-ink)]" />
               <span>
                 <span className="block">Keep what's in NoDrobe now</span>
                 <span className="block text-[13px] text-muted">Only add what's missing.</span>
               </span>
             </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 has-checked:border-ink">
+            <label className="flex cursor-pointer items-start gap-3 rounded-[14px] bg-field px-4 py-3 has-checked:shadow-[0_0_0_2px_var(--c-ink)]">
               <input type="radio" name="conflicts" checked={replace} onChange={() => setReplace(true)} className="mt-1 accent-[var(--c-ink)]" />
               <span>
                 <span className="block">Use the backup's version</span>

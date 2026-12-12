@@ -48,6 +48,7 @@ services/       side-effect boundaries: Supabase client, image processing,
 | **Wardrobe filtering on the client** | One personal wardrobe is at most a few hundred rows, so the list is fetched once and searched, filtered and sorted in memory: instant results, and it works the same offline. Filter state lives in the URL, so Back from an item keeps your place. |
 | **Outfits saved through one database function** | An outfit and its pieces are written by `save_outfit` in a single transaction, so a dropped connection can never leave an outfit with half its pieces. |
 | **Flexible outfit roles** | Pieces have roles (top, bottom, footwear, outerwear, accessory, full outfit, extra), but the builder never forces a structure: any piece can go in any slot, accessories and extras are unlimited, and a full-outfit piece (e.g. traditional wear) replaces top and bottom. |
+| **Outfit editor on native scroll snapping** | Each slot is a `SwipeRow`: a CSS scroll-snap carousel, so momentum and rubber-banding are the phone's own, with no gesture library. The rules (what fits a row, shuffle, locks, starting rows) are pure functions in `features/outfits/studio.ts`; the starting rows are remembered per device in `localStorage`. |
 | **Search boxes keep their own text** | The list filters on what is typed immediately; the URL is updated after a short pause, only so Back restores the search. Writing every keystroke to the URL could drop characters when typing fast. |
 | **Rule-based recommendations, no AI service** | Discover uses `services/recommendation`: pure functions, no network, no paid API. Each clothing type has a dressiness level (1 athletic to 5 formal) and a warmth level; colours have harmony rules (neutrals, one accent, monochrome, analogous, complementary) and known clashes. Outfits are sampled slot by slot (weighted by fit with what is already chosen), impossible ones are rejected (formal shoes with shorts, a belt without belt loops, dressiness more than 2.5 apart), and the rest are scored. |
 | **Configurable scoring** | Score = weighted mean of occasion 25%, colour 25%, style 20%, category (pieces equally dressy) 15%, variety 15%, plus weather when chosen. Weights live in `DEFAULT_WEIGHTS` and can be overridden per call. The score breakdown is shown under "Why this outfit?". |
@@ -70,8 +71,9 @@ services/       side-effect boundaries: Supabase client, image processing,
 
 ## Design system
 
-- **Palette:** chalk `#F6F4F0` background, paper `#FFFDF9` surfaces, oat `#E9E3D8` photo backing, stone `#8A857D` secondary text, charcoal `#2B2A28` text, true black for primary actions and selected states. Dark theme mirrors these roles.
-- **Type:** Bodoni Moda (display: page titles, section titles, wordmark) with Hanken Grotesk (UI and body).
-- **Signature detail:** large Bodoni page titles with a lookbook-style superscript count (for example "Wardrobe ⁴²").
-- **Shape:** pill buttons and chips, 14 px photo radius, 28 px sheet radius. The radius varies with hierarchy on purpose.
-- **Motion:** the bottom sheet slides up, and the Home greeting fades in once. `prefers-reduced-motion` turns animation off.
+- **Direction:** native iOS. Tokens live in `src/styles/index.css`; dark mirrors the same roles on true black.
+- **Palette:** grouped background `#F2F2F7`, white cards (`bg-field`, grey inside sheets), photo tile `#ECEBE8` matching the cut-out backing, translucent grey fills for quiet buttons and search. Blue is for what can be tapped: `--c-ink` fills with white text, `--c-tint` colours text and icons.
+- **Type:** Hanken Grotesk throughout; Bodoni Moda only in the wordmark.
+- **Shape:** capsule buttons, chips, segmented controls and search; 20 px grouped lists.
+- **Bars:** a floating capsule tab bar on phones (left rail on desktop); focused screens have *Cancel*, a centred title and at most one action.
+- **Motion:** sheets slide up and can be dragged down to close; carousels use native scrolling. `prefers-reduced-motion` turns animation off.

@@ -17,15 +17,18 @@
   --c-surface: #ffffff; /* secondarySystemGroupedBackground: cards, sheets, inputs */
   --c-well: #ecebe8; /* photo tile, skeletons, segmented track */
   --c-line: #dcdce1; /* separators */
-  --c-muted: #8a8a8e; /* secondaryLabel */
+  --c-muted: #6c6c70; /* secondaryLabel, accessible shade */
   --c-text: #1c1c1e; /* label */
-  --c-ink: #000000; /* primary actions, selected states */
+  --c-ink: #0071e3; /* systemBlue, dark enough for white text: primary actions, selected states */
+  --c-tint: #0066cc; /* blue for text and icons you can tap */
+  --c-fill: rgb(120 120 128 / 0.14); /* tertiarySystemFill: grey buttons, search */
+  --c-field: var(--c-surface); /* inputs and cards; a sheet swaps it for grey */
   --c-on-ink: #ffffff;
   --c-clean: #34c759; /* systemGreen */
   --c-worn: #ff9500; /* systemOrange */
-  --c-laundry: #007aff; /* systemBlue */
-  --c-danger: #ff3b30; /* systemRed */
-  --c-bar: rgb(249 249 251 / 0.78); /* translucent navigation and tab bars */
+  --c-laundry: #30b0c7; /* systemTeal */
+  --c-danger: #d70015; /* systemRed, accessible shade */
+  --c-bar: rgb(249 249 251 / 0.88); /* translucent navigation and tab bars */
   --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.12);
   --shadow-float: 0 8px 28px rgb(0 0 0 / 0.1);
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
@@ -36,15 +39,17 @@
   --c-surface: #1c1c1e;
   --c-well: #2c2c2e;
   --c-line: #38383a;
-  --c-muted: #8d8d93;
+  --c-muted: #98989f;
   --c-text: #f2f2f7;
-  --c-ink: #ffffff;
-  --c-on-ink: #000000;
+  --c-ink: #0071e3;
+  --c-tint: #2997ff;
+  --c-fill: rgb(120 120 128 / 0.28);
+  --c-on-ink: #ffffff;
   --c-clean: #30d158;
   --c-worn: #ff9f0a;
-  --c-laundry: #0a84ff;
+  --c-laundry: #40c8e0;
   --c-danger: #ff453a;
-  --c-bar: rgb(22 22 24 / 0.78);
+  --c-bar: rgb(30 30 32 / 0.88);
   --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.6);
   --shadow-float: 0 8px 28px rgb(0 0 0 / 0.5);
   --shadow-card: none;
@@ -60,6 +65,9 @@
   --color-text: var(--c-text);
   --color-ink: var(--c-ink);
   --color-on-ink: var(--c-on-ink);
+  --color-tint: var(--c-tint);
+  --color-fill: var(--c-fill);
+  --color-field: var(--c-field);
   --color-clean: var(--c-clean);
   --color-worn: var(--c-worn);
   --color-laundry: var(--c-laundry);
@@ -128,6 +136,11 @@
     min-height: 100dvh;
     overscroll-behavior-y: none;
     letter-spacing: -0.003em;
+    caret-color: var(--c-tint);
+    accent-color: var(--c-ink);
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--c-ink) 25%, transparent);
   }
   #root {
     min-height: 100dvh;

@@ -76,10 +76,10 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
 
         <div>
           <header className="mt-6 lg:mt-0">
-            <p className="text-[13px] tracking-[0.08em] text-muted uppercase">
+            <h1 className="font-display text-[28px] leading-[1.15] tracking-[-0.015em]">{entry.name}</h1>
+            <p className="mt-1 text-[15px] text-muted">
               {bought ? `Bought${entry.purchased_at ? ` ${format(parseISO(entry.purchased_at), 'd MMM yyyy')}` : ''}` : `${PRIORITIES.find((p) => p.value === entry.priority)?.label} priority`}
             </p>
-            <h1 className="mt-1.5 font-display text-[2rem] leading-[1.1] tracking-[-0.02em] text-ink">{entry.name}</h1>
             {(entry.estimated_price !== null || entry.brand) && (
               <p className="mt-1 text-[15px] text-muted">
                 {[entry.estimated_price !== null ? `About ${formatPrice(entry.estimated_price)}` : null, entry.brand].filter(Boolean).join(' · ')}
@@ -126,7 +126,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
                 href={entry.product_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-line bg-surface text-[15px] active:bg-well"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-field text-[15px] active:bg-well"
               >
                 <ExternalLink className="size-4" aria-hidden />
                 Open {shop ?? 'shop page'}
@@ -141,7 +141,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
               {colour && (
                 <Row label="Colour">
                   <span className="inline-flex items-center gap-2">
-                    <span className="size-3.5 rounded-full border border-black/10" style={{ backgroundColor: colour.hex }} aria-hidden />
+                    <span className="size-3.5 rounded-full border border-black/10 dark:border-white/25" style={{ backgroundColor: colour.hex }} aria-hidden />
                     {colour.label}
                   </span>
                 </Row>
@@ -151,7 +151,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
             </dl>
             {entry.notes && (
               <div className="mt-6">
-                <h2 className="mb-1.5 text-sm font-medium">Notes</h2>
+                <h2 className="mb-1.5 text-[15px] font-medium">Notes</h2>
                 <p className="text-[15px] leading-relaxed whitespace-pre-line">{entry.notes}</p>
               </div>
             )}
@@ -194,7 +194,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
           </div>
         }
       >
-        <p className="px-5 pb-2 text-[15px] leading-relaxed">
+        <p className="pb-2 text-[15px] leading-relaxed">
           The entry and its photo are deleted. This can't be undone.
           {entry.converted_item_id ? ' The piece stays in your wardrobe.' : ''}
         </p>

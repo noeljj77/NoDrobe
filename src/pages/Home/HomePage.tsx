@@ -44,9 +44,9 @@ export function HomePage() {
         </IconLink>
       </div>
 
-      <header className="mt-6 mb-8 animate-fade-in">
+      <header className="mt-3 mb-7 animate-fade-in">
         <p className="text-sm text-muted">{formatLongDate(now)}</p>
-        <h1 className="mt-1 font-display text-[2.9rem] leading-[1.02] tracking-[-0.025em]">
+        <h1 className="mt-1 font-display text-[34px] leading-[1.12] tracking-[-0.01em]">
           {getGreeting(now)}
           {name && ','}
           {name && <span className="block">{name}</span>}
@@ -71,7 +71,7 @@ export function HomePage() {
           <ComingUp />
 
           <section className="mb-10" aria-label="Wardrobe overview">
-            <Link to="/wardrobe" className="block rounded-[var(--radius-photo)] border border-line bg-surface p-5 active:bg-well">
+            <Link to="/wardrobe" className="block rounded-[var(--radius-photo)] bg-field p-5 active:bg-well">
               <p className="flex items-baseline gap-2">
                 <span className="font-display text-[3.25rem] leading-none tracking-[-0.03em]">{overview.total}</span>
                 <span className="text-[15px] text-muted">{overview.total === 1 ? 'piece' : 'pieces'} in your wardrobe</span>
@@ -109,10 +109,10 @@ export function HomePage() {
       </section>
 
       <ListGroup title="More">
-        <ListRowLink to="/statistics" icon={<BarChart3 />} label="Statistics" description="What you wear and what you don't" />
-          <ListRowLink to="/laundry" icon={<WashingMachine />} label="Laundry" description={overview.inLaundry ? `${overview.inLaundry} in the laundry` : 'Worn pieces and washing'} />
+        <ListRowLink to="/statistics" icon={<BarChart3 />} color="bg-[#5856d6]" label="Statistics" description="What you wear and what you don't" />
+          <ListRowLink to="/laundry" icon={<WashingMachine />} color="bg-[#30b0c7]" label="Laundry" description={overview.inLaundry ? `${overview.inLaundry} in the laundry` : 'Worn pieces and washing'} />
         {!installed && (
-          <ListRowLink to="/install" icon={<Smartphone />} label="Install on iPhone" description="Add NoDrobe to your Home Screen" />
+          <ListRowLink to="/install" icon={<Smartphone />} color="bg-[#007aff]" label="Install on iPhone" description="Add NoDrobe to your Home Screen" />
         )}
       </ListGroup>
     </div>
@@ -171,9 +171,9 @@ function QuickAction({ to, icon, label }: { to: string; icon: ReactNode; label: 
   return (
     <Link
       to={to}
-      className="flex h-14 items-center gap-2.5 rounded-[var(--radius-photo)] border border-line bg-surface px-3.5 text-[15px] whitespace-nowrap active:bg-well [&_svg]:size-5 [&_svg]:stroke-[1.5]"
+      className="flex h-14 items-center gap-2.5 rounded-[var(--radius-photo)] bg-field px-3.5 text-[15px] whitespace-nowrap active:bg-well [&_svg]:size-5 [&_svg]:stroke-[1.5]"
     >
-      <span className="text-muted">{icon}</span>
+      <span className="text-tint">{icon}</span>
       {label}
     </Link>
   )

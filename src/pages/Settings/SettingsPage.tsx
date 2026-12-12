@@ -3,7 +3,7 @@ import { Archive, CloudCog, Info, LogOut, Smartphone, Tags, UserRound, WashingMa
 import { toast } from 'sonner'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useProfile } from '@/features/profile/useProfile'
-import { ListGroup, ListRowButton, ListRowLink, ListRowStatic, PageHeader, SegmentedControl } from '@/components/common'
+import { ListGroup, ListRowButton, ListRowLink, ListRowStatic, PageHeader, SegmentedControl, Switch } from '@/components/common'
 import { useTheme } from '@/app/providers/ThemeProvider'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import type { ThemePreference } from '@/utils/theme'
@@ -47,38 +47,40 @@ export function SettingsPage() {
       <PageHeader title="Settings" back="/" />
       <div className="px-5 lg:px-10">
         <section className="mb-7">
-          <h2 className="mb-2 px-1 text-sm text-muted">Appearance</h2>
+          <h2 className="mb-2 px-4 text-[15px] font-semibold text-muted">Appearance</h2>
           <SegmentedControl label="Theme" value={preference} options={THEME_OPTIONS} onChange={setPreference} />
         </section>
 
         <ListGroup title="Wardrobe">
-          <ListRowLink to="/settings/types" icon={<Tags />} label="Clothing types" description="Add your own types, like Kurta sets" />
+          <ListRowLink to="/settings/types" icon={<Tags />} color="bg-[#ff9500]" label="Clothing types" description="Add your own types, like Kurta sets" />
         </ListGroup>
 
         <LaundrySettings />
 
         <ListGroup title="Data">
-          <ListRowLink to="/settings/data" icon={<Archive />} label="Export & backup" description="Keep a copy of your wardrobe, or restore one" />
+          <ListRowLink to="/settings/data" icon={<Archive />} color="bg-[#34c759]" label="Export & backup" description="Keep a copy of your wardrobe, or restore one" />
           <ListRowLink
             to="/settings/offline"
             icon={<CloudCog />}
+            color="bg-[#007aff]"
             label="Offline & sync"
             description={outbox.length ? `${outbox.length} ${outbox.length === 1 ? 'change' : 'changes'} not synced yet` : 'What works offline, and space used'}
           />
         </ListGroup>
 
         <ListGroup title="Account">
-          <ListRowStatic icon={<UserRound />} label={profile?.display_name ?? "Signed in"} description={user?.email} />
+          <ListRowStatic icon={<UserRound />} color="bg-[#8e8e93]" label={profile?.display_name ?? "Signed in"} description={user?.email} />
           <ListRowButton
             icon={<LogOut />}
+            color="bg-[#ff3b30]"
             label={signingOut ? "Signing out…" : "Sign out"}
             onClick={() => void handleSignOut()}
           />
         </ListGroup>
 
         <ListGroup title="App">
-          <ListRowLink to="/install" icon={<Smartphone />} label="Install on iPhone" />
-          <ListRowStatic icon={<Info />} label="About NoDrobe" description="Your wardrobe, figured out." trailing={`v${__APP_VERSION__}`} />
+          <ListRowLink to="/install" icon={<Smartphone />} color="bg-[#5856d6]" label="Install on iPhone" />
+          <ListRowStatic icon={<Info />} color="bg-[#8e8e93]" label="About NoDrobe" description="Your wardrobe, figured out." trailing={`v${__APP_VERSION__}`} />
         </ListGroup>
       </div>
     </>
@@ -91,20 +93,18 @@ function LaundrySettings() {
   const reminder = data ?? DEFAULT_REMINDER
   return (
     <ListGroup title="Laundry">
-      <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5">
-        <WashingMachine className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px]">Laundry reminder</span>
-          <span className="block text-[13px] text-muted">A note on Home when the laundry piles up. No notifications.</span>
+      <label className="flex min-h-14 cursor-pointer items-center gap-3.5 px-4 py-2.5">
+        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[#30b0c7] text-white">
+          <WashingMachine className="size-[18px]" strokeWidth={2} aria-hidden />
         </span>
-        <input
-          type="checkbox"
-          role="switch"
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] leading-snug tracking-[-0.01em]">Laundry reminder</span>
+          <span className="mt-0.5 block text-[14px] leading-snug text-muted">A note on Home when the laundry piles up. No notifications.</span>
+        </span>
+        <Switch
           checked={reminder.enabled}
           disabled={!data}
-          onChange={(e) => save.mutate({ ...reminder, enabled: e.target.checked })}
-          className="size-5 accent-[var(--c-ink)]"
-        />
+          onChange={(e) => save.mutate({ ...reminder, enabled: e.target.checked })} />
       </label>
       {reminder.enabled && (
         <div className="px-4 py-3">

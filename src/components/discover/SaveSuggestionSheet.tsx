@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Heart } from 'lucide-react'
-import { BottomSheet, Button, TextField } from '@/components/common'
+import { BottomSheet, Button, TextField, Switch } from '@/components/common'
 import { cn } from '@/utils/cn'
 
 interface Props {
@@ -38,12 +38,12 @@ export function SaveSuggestionSheet({ open, onClose, defaultName, defaultFavouri
         }}
       >
         <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} error={name ? error : undefined} data-autofocus maxLength={90} />
-        <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line bg-surface px-4">
+        <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl bg-field px-4">
           <span className="flex items-center gap-3 text-[15px]">
             <Heart className={cn('size-5', favourite && 'fill-current')} strokeWidth={1.5} aria-hidden />
             Favourite
           </span>
-          <input type="checkbox" checked={favourite} onChange={(e) => setFavourite(e.target.checked)} className="size-5 accent-[var(--c-ink)]" />
+          <Switch checked={favourite} onChange={(e) => setFavourite(e.target.checked)} />
         </label>
       </form>
     </BottomSheet>
