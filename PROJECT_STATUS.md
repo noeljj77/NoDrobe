@@ -1,6 +1,6 @@
 # NoDrobe project status
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 ## Current phase
 
@@ -10,6 +10,7 @@ _Last updated: 2026-12-11_
 - **Background removal on the phone**: after cropping, U²-Net-p + MobileSAM (WebAssembly, in a worker; ~30 MB of models downloaded once, then cached) cut the garment out; the mask is cleaned up (stripes bridged, specks dropped, holes filled), the garment straightened (up to ±20°) and centred on the oat backing. A *Cut out / Original* switch per photo; the uncut original is stored so a saved cut-out can be switched back from Edit. Older pieces can be cut out from Edit. Offline the first time, an error or over 40 s: the plain photo stays, with a calm note.
 - **Patterned bedsheets**: benchmarked on 4 decorated-sheet prints × 10 garment colours: mean overlap 96.5%; plain backgrounds 98.8%, dresses 98.7%, trousers 94.8%. Clean on the owner's real photo down to 20% brightness. A **touch-up brush** (erase / restore, brush size, undo) fixes anything left by hand.
 - **iPhone fix** (2026-12-12): adding a piece failed on the owner's iPhone. The previous models needed ~2.5 GB, so the phone closed the page, and the restored draft started the same work again. Replaced with light models (~330 MB, ~8 s per photo on a PC), saving no longer waits for anything, and a crash is never repeated automatically. Checked with the real models in WebKit; a check on the real iPhone is pending.
+- **Back photo crop screen fixed** (2026-12-12): with the form already on the page, the crop screen stretched to the whole form and the page's bars covered it, so *Use photo* was out of reach (also when replacing a photo, editing, and in the wishlist). It now sits on top of everything; the E2E test checks it fills exactly the screen.
 - **Quality checked** with the real model: 10 garment colours (white, black, navy, red, beige, grey, olive, pink, yellow, stripes) × 6 backgrounds (white, light, dark, wood, checked sheet, floor) plus trousers and dresses: mean overlap 99.6%, no case under 96%; tilt corrected to within 0.3° for shirts.
 - **Optional back photo** on Add and Edit, shown on the detail screen with a swipe and a Front/Back toggle. Removing it deletes its files.
 - **Migration** `20261211100000_item_back_photo` (back photo, back thumbnail, originals; length checks; column grants). Applied locally; **hosted needs the owner's approval**.

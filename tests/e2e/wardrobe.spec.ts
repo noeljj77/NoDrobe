@@ -126,6 +126,12 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
   // Back photo, kept as the original
   await page.getByTestId('back-photo-library-input').setInputFiles({ name: 'tee-back.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
   await expect(page.getByRole('dialog', { name: 'Crop photo' })).toContainText('Frame the back')
+  // The crop screen fills exactly the screen, with its button in reach (clicking alone would scroll to it)
+  const screen = page.viewportSize()!
+  await expect
+    .poll(() => page.getByRole('dialog', { name: 'Crop photo' }).boundingBox())
+    .toEqual({ x: 0, y: 0, width: screen.width, height: screen.height })
+  await expect(page.getByRole('button', { name: 'Use photo' })).toBeInViewport({ ratio: 1 })
   await page.getByRole('button', { name: 'Use photo' }).click()
   await expect(page.getByText('Cutting out…')).toBeHidden()
   const backSwitch = page.getByRole('group', { name: 'Back photo background' })

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import Cropper, { type Area } from 'react-easy-crop'
 import { RotateCw } from 'lucide-react'
 import { Button } from '@/components/common'
@@ -24,7 +25,8 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
   const [rotation, setRotation] = useState(0)
   const [pixels, setPixels] = useState<Area | null>(null)
 
-  return (
+  // On <body>: inside the page's animated area it would stretch to the whole form and sit under its bars.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label="Crop photo">
       <div className="pt-safe flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between px-4">
         <button type="button" onClick={onCancel} className="h-11 px-2 text-[15px] text-white/80 active:text-white" disabled={busy}>
@@ -85,6 +87,7 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
           {busy ? 'Preparing photo…' : 'Use photo'}
         </Button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
