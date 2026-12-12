@@ -56,17 +56,19 @@ export function EditItemPage() {
   }
 
   const onSubmit = async (values: ItemFormValues) => {
+    const front = photoStep.settle()
+    const back = backStep.settle()
     setProgress(0)
     try {
       const updated = await saveClothingItemEdits({
         item,
         values: toItemPayload(values),
-        photo: photoStep.photo ?? (removePhoto ? 'remove' : null),
-        backPhoto: backStep.photo ?? (removeBack ? 'remove' : null),
+        photo: front ?? (removePhoto ? 'remove' : null),
+        backPhoto: back ?? (removeBack ? 'remove' : null),
         onProgress: setProgress,
       })
       cacheItem(updated)
-      await draft.clear()
+      void draft.clear() // saved: never wait for the phone's own storage
       toast.success('Changes saved')
       navigate(`/wardrobe/${item.id}`, { replace: true })
     } catch (e) {

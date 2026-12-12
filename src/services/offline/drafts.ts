@@ -31,7 +31,9 @@ export const draftKey = (userId: string, form: string) => `${userId}:${form}`
 export async function loadDraft<T>(key: string): Promise<Draft<T> | null> {
   if (!isOfflineStorageAvailable()) return null
   try {
-    return (await idbGet<Draft<T>>('drafts', key)) ?? null
+    // iPhones sometimes leave storage hanging after the app was closed abruptly: open the form anyway.
+    const tooLong = new Promise<undefined>((resolve) => setTimeout(resolve, 3000))
+    return (await Promise.race([idbGet<Draft<T>>('drafts', key), tooLong])) ?? null
   } catch {
     return null
   }

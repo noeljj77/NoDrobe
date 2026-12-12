@@ -1,6 +1,6 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch, type FieldErrors } from 'react-hook-form'
 import { useReportChanges } from '@/hooks/useReportChanges'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ChevronDown, Heart, Plus } from 'lucide-react'
@@ -81,12 +81,22 @@ export function ItemForm({
     if (suggestion) setValue('name', suggestion, { shouldValidate: formState.isSubmitted })
   }, [suggestName, primaryColour, subcategoryId, categories, setValue, getFieldState, formState.isSubmitted])
 
+  // The save button is always on screen but the field at fault may not be: say what's missing and go there.
+  const showProblem = (problems: FieldErrors<ItemFormValues>) => {
+    const first = (Object.keys(itemFormSchema.shape) as (keyof ItemFormValues)[])
+      .filter((name) => problems[name])
+      .sort((a, b) => Number(b === 'category_id') - Number(a === 'category_id') || Number(b === 'subcategory_id') - Number(a === 'subcategory_id'))[0]
+    if (!first) return
+    toast.error(String(problems[first]?.message ?? 'Check the details and try again.'))
+    requestAnimationFrame(() => document.getElementById(id)?.querySelector('[role="alert"], [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+  }
+
   const datalistId = `${id}-brands`
   const materialListId = `${id}-materials`
 
   return (
     <>
-      <form id={id} onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-7">
+      <form id={id} onSubmit={handleSubmit(onSubmit, showProblem)} noValidate className="flex flex-col gap-7">
         {header}
 
         <Controller

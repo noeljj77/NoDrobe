@@ -172,3 +172,34 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
   await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Original' })).toBeChecked()
   await expect(page.getByRole('button', { name: 'Save to wardrobe' })).toBeEnabled()
 })
+
+test('saving never waits for background removal, and a crash is not repeated', async ({ page }) => {
+  await signIn(page, user)
+  await page.addInitScript("window.__NODROBE_CUTOUT__ = 'hang'")
+  await page.goto('/wardrobe/new')
+  await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
+  await page.getByRole('button', { name: 'Use photo' }).click()
+  await expect(page.getByText('Cutting out…')).toBeVisible()
+
+  // Something is missing: the app says what, even when the field is off screen
+  await page.getByRole('button', { name: 'Save to wardrobe' }).click()
+  await expect(page.locator('[data-sonner-toast]').getByText('Choose a category')).toBeVisible()
+
+  // The phone closed the app in the middle: the next photo doesn't start the same work by itself
+  await page.addInitScript("localStorage.setItem('nodrobe.cutout.running', '1')")
+  await page.goto('/wardrobe/new')
+  await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
+  await page.getByRole('button', { name: 'Use photo' }).click()
+  await expect(page.getByText(/closed the app last time/).first()).toBeVisible()
+  await expect(page.getByText('Cutting out…')).toBeHidden()
+
+  // Asked for by hand it tries again, and saving goes through while it's still working
+  await page.getByRole('group', { name: 'Front photo background' }).getByText('Cut out').click()
+  await expect(page.getByText('Cutting out…')).toBeVisible()
+  await page.getByRole('radio', { name: 'Tops', exact: true }).click()
+  await page.getByRole('radio', { name: 'T-shirts', exact: true }).click()
+  await page.getByLabel('Name').fill('Quick tee')
+  await page.getByRole('button', { name: 'Save to wardrobe' }).dispatchEvent('click')
+  await expect(page).toHaveURL(/\/wardrobe$/)
+  await expect(page.getByRole('link', { name: /Quick tee/ })).toBeVisible()
+})

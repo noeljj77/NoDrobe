@@ -21,7 +21,7 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 | Wishlist (photo, link, price, priority) that moves bought pieces into the wardrobe; wardrobe statistics (value, categories, colours, brands, outfit trend) | ✅ Phase 7 |
 | Offline: browse what's loaded (with photo thumbnails), quick changes queued and synced with conflict review, unfinished forms kept; export (backup .zip with photos, JSON, CSV spreadsheets) and checked restore | ✅ Phase 8 |
 | Sign in with Google, deployment on Vercel (https://no-drobe.vercel.app), tested on a real iPhone | ✅ Phase 9 |
-| Background removal on the phone (RMBG-1.4 + SlimSAM, no paid API, works on patterned bedsheets, touch-up brush): garment cut out, straightened and centred on the oat backing, original kept; optional back photo with a Front/Back swipe | ✅ After launch |
+| Background removal on the phone (U²-Net-p + MobileSAM, no paid API, works on patterned bedsheets, touch-up brush): garment cut out, straightened and centred on the oat backing, original kept; optional back photo with a Front/Back swipe | ✅ After launch |
 
 ## Tech stack
 

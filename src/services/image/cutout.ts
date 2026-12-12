@@ -5,7 +5,7 @@
 /** The photo backing every cut-out is placed on (design token `--c-well`, light theme). */
 export const CUTOUT_BACKING = '#ECEBE8'
 
-/** Longest edge sent to the model. RMBG-1.4 works at 1024 px; anything larger only costs memory. */
+/** Longest edge sent to the model. MobileSAM works at 1024 px; anything larger only costs memory. */
 export const MODEL_LONG_EDGE = 1024
 
 /** Share of the image the mask marks as garment (alpha of at least half). */
@@ -25,7 +25,7 @@ export function isUsableMask(mask: ArrayLike<number>): boolean {
   return coverage >= 0.03 && coverage <= 0.97
 }
 
-export type CutoutFailure = 'offline' | 'unavailable' | 'too-slow' | 'no-garment'
+export type CutoutFailure = 'offline' | 'unavailable' | 'too-slow' | 'no-garment' | 'crashed' | 'cancelled'
 
 /** Why a cut-out didn't happen, in calm words. The original photo is always kept. */
 export function cutoutFailureMessage(reason: CutoutFailure): string {
@@ -36,13 +36,15 @@ export function cutoutFailureMessage(reason: CutoutFailure): string {
       return 'Kept your original photo. Removing the background took too long on this phone.'
     case 'no-garment':
       return "Kept your original photo. The piece couldn't be told apart from the background."
+    case 'crashed':
+      return 'Kept your original photo. Removing the background closed the app last time. Tap Cut out to try again.'
     default:
       return "Kept your original photo. Background removal isn't available right now."
   }
 }
 
 /**
- * Stand-in segmentation for automated tests (no 44 MB model download): every pixel that
+ * Stand-in segmentation for automated tests (no model download): every pixel that
  * differs clearly from the top-left corner's colour is treated as garment.
  */
 export function stubSegment(rgba: ArrayLike<number>, width: number, height: number): Uint8Array {

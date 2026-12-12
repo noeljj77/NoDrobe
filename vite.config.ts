@@ -51,10 +51,10 @@ export default defineConfig({
         ],
         runtimeCaching: [
           {
-            // Background-removal code and ONNX Runtime (~15 MB): kept after first use so it
-            // works offline later. Hashed file names, so a cached copy is never stale.
+            // Background-removal code, ONNX Runtime and models (~44 MB): kept after first use so it
+            // works offline later. Hashed or versioned names, so a cached copy is never stale.
             urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && /^\/assets\/(backgroundRemoval\.worker|ort-wasm)[^/]*$/.test(url.pathname),
+              sameOrigin && /^\/(assets\/(backgroundRemoval\.worker|ort-wasm)|models\/)[^/]*$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'nodrobe-cutout',
@@ -70,7 +70,7 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
-  // The background-removal worker imports transformers.js, which needs ES module workers.
+  // The background-removal worker imports ONNX Runtime, which needs ES module workers.
   worker: { format: 'es' },
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
