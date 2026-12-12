@@ -46,6 +46,8 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
   const [loadingStored, setLoadingStored] = useState(false)
   const [touchingUp, setTouchingUp] = useState(false)
   const [savingTouchUp, setSavingTouchUp] = useState(false)
+  /** The photo being touched up was opened from the saved one: cancelling goes back to it. */
+  const [openedSaved, setOpenedSaved] = useState(false)
   const status = step.cutoutStatus
   const hasNew = !!step.choice
   const hasStored = !hasNew && !removed && !!stored?.full
@@ -56,21 +58,33 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
   const cutOut = hasNew ? step.choice!.useCutout : hasStored ? !!stored?.original : false
   const working = status.state === 'working' || loadingStored || step.processing
   const choice = step.choice
-  const canTouchUp = !!choice?.useCutout && !!choice.cutout && !!choice.outline && !working
+  // A saved cut-out can be touched up too.
+  const canTouchUp = !working && (hasNew ? !!choice?.useCutout && !!choice.cutout && !!choice.outline : hasStored && cutOut)
 
-  const choose = async (wantCutout: boolean) => {
-    if (hasNew) return step.setUseCutout(wantCutout)
-    if (!stored?.full || wantCutout === cutOut) return
-    // Switching a saved photo: start again from its original (or from the photo itself).
+  /** Work on the saved photo: start from its original (or from the photo itself if it was never cut out). */
+  const openSaved = async (wantCutout: boolean) => {
+    if (!stored?.full) return false
     setLoadingStored(true)
     try {
-      const blob = await fetchPhoto(wantCutout ? stored.full : (stored.original ?? stored.full))
-      await step.fromBlob(blob, { cutout: wantCutout })
+      const file = await fetchPhoto(stored.original ?? stored.full)
+      return await step.openSaved(file, { cutout: wantCutout })
     } catch {
       toast.error("Couldn't load the saved photo. Check your connection and try again.")
+      return false
     } finally {
       setLoadingStored(false)
     }
+  }
+
+  const choose = async (wantCutout: boolean) => {
+    if (hasNew) return step.setUseCutout(wantCutout)
+    if (wantCutout !== cutOut) await openSaved(wantCutout)
+  }
+
+  const touchUp = async () => {
+    if (!hasNew && !(await openSaved(true))) return
+    setOpenedSaved(!hasNew)
+    setTouchingUp(true)
   }
 
   return (
@@ -107,7 +121,9 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
             <Sparkles className="size-3.5 animate-pulse" strokeWidth={1.5} aria-hidden />
             {status.state === 'working' && status.download !== null && status.download < 1
               ? `Getting ready… ${Math.round(status.download * 100)}%`
-              : 'Cutting out…'}
+              : loadingStored && status.state !== 'working'
+                ? 'Opening…'
+                : 'Cutting out…'}
           </span>
         )}
 
@@ -156,7 +172,7 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
       {canTouchUp && (
         <button
           type="button"
-          onClick={() => setTouchingUp(true)}
+          onClick={() => void touchUp()}
           className="mt-1.5 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] text-text transition-opacity active:opacity-50"
         >
           <Brush className="size-4" strokeWidth={1.75} aria-hidden />
@@ -169,7 +185,10 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
           outline={choice.outline}
           title={`Touch up the ${label.toLowerCase()}`}
           busy={savingTouchUp}
-          onCancel={() => setTouchingUp(false)}
+          onCancel={() => {
+            setTouchingUp(false)
+            if (openedSaved) step.clear()
+          }}
           onDone={async (outline) => {
             setSavingTouchUp(true)
             const saved = await step.retouch(outline)
@@ -178,7 +197,7 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
           }}
         />
       )}
-      {status.state === 'working' && <p className="mt-1.5 text-[12px] leading-snug text-muted">No need to wait. Save now and the original photo is kept.</p>}
+      {status.state === 'working' && <p className="mt-1.5 text-[12px] leading-snug text-muted">No need to wait. {stored?.full ? 'Save now and the saved photo stays as it is.' : 'Save now and the original photo is kept.'}</p>}
       {status.state === 'failed' && hasNew && !step.choice!.useCutout && (
         <p className="mt-1.5 text-[12px] leading-snug text-muted">{status.message}</p>
       )}

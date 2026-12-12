@@ -3,6 +3,7 @@ import { CUTOUT_BACKING, MODEL_LONG_EDGE, isUsableMask, stubSegment, type Cutout
 import { closedAppLastTime, markRunning } from './crashGuard'
 import { findPlacement, fitScale, refineMask } from './maskTools'
 import { THUMB_LONG_EDGE, canvas2d, encodeCanvas, loadImage, resizeTo, type ProcessedPhoto } from './processPhoto'
+import { withOutline } from './outlineFile'
 import type { WorkerRequest, WorkerResponse } from './backgroundRemoval.worker'
 
 export class CutoutError extends Error {
@@ -163,7 +164,14 @@ export async function composeCutout(plain: ProcessedPhoto, outline: CutoutMask):
     const thumb = resizeTo(full, THUMB_LONG_EDGE)
 
     const [fullBlob, thumbBlob] = await Promise.all([encodeCanvas(full, 0.86), encodeCanvas(thumb.canvas, 0.8)])
-    return { full: fullBlob, thumb: thumbBlob, width, height, colours: colours.length ? colours : plain.colours }
+    return {
+      full: fullBlob,
+      thumb: thumbBlob,
+      width,
+      height,
+      colours: colours.length ? colours : plain.colours,
+      original: withOutline(plain.full, outline), // so it can be touched up again once saved
+    }
   } catch (e) {
     if (e instanceof CutoutError) throw e
     throw new CutoutError(navigator.onLine ? 'unavailable' : 'offline')

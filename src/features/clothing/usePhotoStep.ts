@@ -20,7 +20,7 @@ export interface PhotoChoice {
 /** What gets uploaded: the cut-out (carrying the uncut original along) or the plain photo. */
 export function chosenPhoto(choice: PhotoChoice | null): ProcessedPhoto | null {
   if (!choice) return null
-  return choice.useCutout && choice.cutout ? { ...choice.cutout, original: choice.plain.full } : choice.plain
+  return choice.useCutout && choice.cutout ? { ...choice.cutout, original: choice.cutout.original ?? choice.plain.full } : choice.plain
 }
 
 /** Drafts saved before background removal kept a bare photo; accept both. */
@@ -49,6 +49,8 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
   const [choice, setChoice] = useState<PhotoChoice | null>(null)
   const [cutoutStatus, setCutoutStatus] = useState<CutoutStatus>({ state: 'idle' })
   const run = useRef<AbortController | null>(null)
+  /** The choice was opened from a photo that's already saved: until it's ready, the saved one stands. */
+  const fromSaved = useRef(false)
   const photo = useMemo(() => chosenPhoto(choice), [choice])
   const previewUrl = useObjectUrl(photo?.full)
 
@@ -59,7 +61,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
   }, [])
   useEffect(() => stop, [stop])
 
-  const startCutout = useCallback(async (plain: ProcessedPhoto, { asked = false } = {}) => {
+  const startCutout = useCallback(async (plain: ProcessedPhoto, { asked = false } = {}): Promise<'ready' | 'failed' | 'stopped'> => {
     stop()
     const controller = new AbortController()
     const { signal } = controller
@@ -73,23 +75,32 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
         onDownload: (loaded, total) =>
           !signal.aborted && setCutoutStatus({ state: 'working', download: total ? loaded / total : null }),
       })
-      if (signal.aborted) return
+      if (signal.aborted) return 'stopped'
       setChoice((c) => (c && c.plain === plain ? { ...c, cutout, outline } : c))
       setCutoutStatus({ state: 'ready' })
+      return 'ready'
     } catch (e) {
-      if (signal.aborted) return
+      if (signal.aborted) return 'stopped'
       const reason: CutoutFailure = e && typeof e === 'object' && 'reason' in e ? (e.reason as CutoutFailure) : 'unavailable'
       const message = cutoutFailureMessage(reason)
       setChoice((c) => (c && c.plain === plain ? { ...c, useCutout: false } : c))
       setCutoutStatus({ state: 'failed', message })
       toast(message)
+      return 'failed'
     }
+  }, [stop])
+
+  const clear = useCallback(() => {
+    stop()
+    setChoice(null)
+    setCutoutStatus({ state: 'idle' })
   }, [stop])
 
   /** A new plain photo replaces whatever was chosen; the cut-out follows if wanted. */
   const setPlain = useCallback(
     (plain: ProcessedPhoto, { cutout = autoCutout }: { cutout?: boolean } = {}) => {
       stop()
+      fromSaved.current = false
       setChoice({ plain, cutout: null, useCutout: cutout })
       setCutoutStatus({ state: 'idle' })
       if (cutout) void startCutout(plain)
@@ -131,6 +142,39 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     [setPlain],
   )
 
+  /**
+   * Open a photo that's already saved (the uncut original, or a photo never cut out). An outline
+   * kept with it is used again, hand edits included; otherwise the background is removed now.
+   * Resolves to true once the cut-out can be touched up. If it can't be made, the saved photo stays.
+   */
+  const openSaved = useCallback(
+    async (file: Blob, { cutout: wantCutout }: { cutout: boolean }) => {
+      setProcessing(true)
+      let plain: ProcessedPhoto
+      try {
+        stop()
+        const { splitOutline } = await import('@/services/image/outlineFile')
+        const { photo: picture, outline } = await splitOutline(file)
+        // Already the right size: keep its bytes rather than compressing it again.
+        plain = { ...(await processPhoto(picture, null)), full: picture }
+        const cutout = outline && (await (await loadCutout()).composeCutout(plain, outline))
+        fromSaved.current = true
+        setChoice({ plain, cutout, outline, useCutout: wantCutout })
+        setCutoutStatus({ state: cutout ? 'ready' : 'idle' })
+        if (cutout || !wantCutout) return !!cutout
+      } catch (e) {
+        toast.error(e instanceof Error && e.message.includes(' ') ? e.message : "This photo couldn't be opened. Try again.")
+        return false
+      } finally {
+        setProcessing(false)
+      }
+      const result = await startCutout(plain, { asked: true })
+      if (result === 'failed') clear()
+      return result === 'ready'
+    },
+    [clear, startCutout, stop],
+  )
+
   /** The before/after switch. Asking for the cut-out makes it if there isn't one yet. */
   const setUseCutout = useCallback(
     (use: boolean) => {
@@ -159,26 +203,25 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     [choice],
   )
 
-  const clear = useCallback(() => {
-    stop()
-    setChoice(null)
-    setCutoutStatus({ state: 'idle' })
-  }, [stop])
-
   /** Saving never waits for a cut-out: stop one that's still being made and keep the plain photo. */
   const settle = useCallback(() => {
     if (cutoutStatus.state === 'working') {
+      if (fromSaved.current) {
+        clear()
+        return null
+      }
       stop()
       setChoice((c) => c && { ...c, useCutout: false })
       setCutoutStatus({ state: 'idle' })
     }
     return photo
-  }, [cutoutStatus.state, photo, stop])
+  }, [clear, cutoutStatus.state, photo, stop])
 
   /** Put back a photo kept in a draft. */
   const restore = useCallback(
     (saved: PhotoChoice | ProcessedPhoto) => {
       stop()
+      fromSaved.current = false
       const next = toPhotoChoice(saved)
       // The app was closed while the cut-out was being made: make it again.
       const redo = 'plain' in saved && saved.useCutout && !saved.cutout
@@ -200,6 +243,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
         }
       : null,
     fromBlob,
+    openSaved,
     /** File waiting to be cropped (show the cropper while set). */
     file,
     pick: setFile,

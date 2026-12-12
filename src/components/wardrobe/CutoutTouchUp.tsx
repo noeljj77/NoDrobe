@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Undo2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/common'
 import { paintStroke } from '@/services/image/maskTools'
 import type { CutoutMask } from '@/services/image/removeBackground'
@@ -17,28 +18,41 @@ interface CutoutTouchUpProps {
 }
 
 const MAX_UNDO = 20
-/** Removed parts show dimmed, so the owner can still see what to bring back. */
-const DIM = 0.28
+const MAX_ZOOM = 6
+const NO_ZOOM = { k: 1, x: 0, y: 0 }
+/** Removed parts show as a faint ghost on a light checkerboard: clear against any garment, black ones included. */
+const GHOST = 0.22
+
+interface Point {
+  x: number
+  y: number
+}
 
 /**
  * Touch up a cut-out by hand: paint with a finger to erase bits of background the model kept,
- * or to restore parts of the garment it dropped. Works on the outline at the model's size; the
+ * or to restore parts of the garment it dropped; two fingers zoom in and move around. Works on the outline at the model's size; the
  * cut-out is composed again from it afterwards.
  */
 export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCancel, onDone }: CutoutTouchUpProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const photo = useRef<ImageData | null>(null)
-  const mask = useRef<Uint8Array>(new Uint8Array(outline.data))
+  const areaRef = useRef<HTMLDivElement>(null)
+  const [copy] = useState(() => new Uint8Array(outline.data)) // once, not on every render
+  const mask = useRef<Uint8Array>(copy)
   const view = useRef<ImageData | null>(null)
   const undo = useRef<Uint8Array[]>([])
-  const last = useRef<{ x: number; y: number } | null>(null)
+  const last = useRef<Point | null>(null)
+  const fingers = useRef(new Map<number, Point>())
+  const pinch = useRef<(Point & { distance: number; zoom: typeof NO_ZOOM; left: number; top: number; w: number; h: number }) | null>(null)
+  const [zoom, setZoom] = useState(NO_ZOOM)
+  const [ready, setReady] = useState(false)
   const [keep, setKeep] = useState(false)
   const [size, setSize] = useState(28)
   const [canUndo, setCanUndo] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number; r: number } | null>(null)
   const { width, height } = outline
 
-  /** Redraw part of the view: garment as it is, removed parts dimmed. */
+  /** Redraw part of the view: garment as it is, removed parts on a checkerboard. */
   const draw = useCallback(
     (x = 0, y = 0, w = width, h = height) => {
       const ctx = canvasRef.current?.getContext('2d')
@@ -49,10 +63,11 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
         for (let xx = x; xx < x + w; xx++) {
           const i = yy * width + xx
           const a = mask.current[i]! / 255
-          const k = a + (1 - a) * DIM
-          out.data[i * 4] = src.data[i * 4]! * k
-          out.data[i * 4 + 1] = src.data[i * 4 + 1]! * k
-          out.data[i * 4 + 2] = src.data[i * 4 + 2]! * k
+          const k = a + (1 - a) * GHOST
+          const board = (((xx >> 5) + (yy >> 5)) & 1 ? 212 : 238) * (1 - k)
+          out.data[i * 4] = src.data[i * 4]! * k + board
+          out.data[i * 4 + 1] = src.data[i * 4 + 1]! * k + board
+          out.data[i * 4 + 2] = src.data[i * 4 + 2]! * k + board
           out.data[i * 4 + 3] = 255
         }
       }
@@ -61,9 +76,13 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
     [width, height],
   )
 
+  const cancel = useRef(onCancel)
+  useEffect(() => {
+    cancel.current = onCancel
+  })
   useEffect(() => {
     let cancelled = false
-    void (async () => {
+    const load = async () => {
       const { photoPixels } = await import('@/services/image/removeBackground')
       const pixels = await photoPixels(plain.full)
       if (cancelled) return
@@ -71,34 +90,54 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
       photo.current = pixels
       view.current = new ImageData(width, height)
       draw()
-    })()
+      setReady(true)
+    }
+    load().catch(() => {
+      if (cancelled) return
+      toast.error("This photo couldn't be opened. Try again.")
+      cancel.current()
+    })
     return () => {
       cancelled = true
     }
   }, [plain.full, width, height, draw])
 
-  const toMask = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
+  /** Where the finger is on the outline. The brush is sized on screen, so zooming in makes it finer. */
+  const toMask = (e: React.PointerEvent) => {
+    const rect = canvasRef.current!.getBoundingClientRect()
     const scale = width / rect.width
-    return {
-      x: (e.clientX - rect.left) * scale,
-      y: (e.clientY - rect.top) * scale,
-      radius: (size / 2) * scale,
-      css: { x: e.clientX - rect.left, y: e.clientY - rect.top },
-    }
+    return { x: (e.clientX - rect.left) * scale, y: (e.clientY - rect.top) * scale, radius: (size / 2) * scale }
   }
 
-  const paint = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const paint = (e: React.PointerEvent) => {
     const p = toMask(e)
-    setCursor({ ...p.css, r: size / 2 })
+    const area = areaRef.current!.getBoundingClientRect()
+    setCursor({ x: e.clientX - area.left, y: e.clientY - area.top, r: size / 2 })
     if (!last.current) return
     const box = paintStroke(mask.current, width, height, last.current, p, p.radius, keep)
     last.current = { x: p.x, y: p.y }
-    draw(box.x, box.y, box.w, box.h)
+    if (box.w > 0 && box.h > 0) draw(box.x, box.y, box.w, box.h)
   }
 
-  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  /** The two fingers' distance and midpoint, relative to where the photo sits unzoomed. */
+  const twoFingers = () => {
+    const [a, b] = [...fingers.current.values()] as [Point, Point]
+    return { distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  }
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!ready) return
     e.currentTarget.setPointerCapture(e.pointerId)
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (fingers.current.size === 2) {
+      // A second finger means zooming: take back the dab the first one made.
+      if (last.current) stepBack()
+      last.current = null
+      setCursor(null)
+      const rect = canvasRef.current!.getBoundingClientRect()
+      pinch.current = { ...twoFingers(), zoom, left: rect.left - zoom.x, top: rect.top - zoom.y, w: rect.width / zoom.k, h: rect.height / zoom.k }
+    }
+    if (fingers.current.size > 1 || pinch.current) return
     undo.current = [...undo.current.slice(-(MAX_UNDO - 1)), new Uint8Array(mask.current)]
     setCanUndo(true)
     const p = toMask(e)
@@ -106,7 +145,22 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
     paint(e)
   }
 
-  const onPointerUp = () => {
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const start = pinch.current
+    if (!start) return paint(e)
+    if (fingers.current.size < 2) return
+    const now = twoFingers()
+    const k = Math.min(MAX_ZOOM, Math.max(1, (start.zoom.k * now.distance) / start.distance))
+    // Keep the spot between the fingers under them, and the photo's edges outside its frame.
+    const x = now.x - start.left - ((start.x - start.left - start.zoom.x) / start.zoom.k) * k
+    const y = now.y - start.top - ((start.y - start.top - start.zoom.y) / start.zoom.k) * k
+    setZoom({ k, x: Math.min(0, Math.max(start.w * (1 - k), x)), y: Math.min(0, Math.max(start.h * (1 - k), y)) })
+  }
+
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    fingers.current.delete(e.pointerId)
+    if (fingers.current.size === 0) pinch.current = null
     last.current = null
     setCursor(null)
   }
@@ -138,33 +192,48 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
         </button>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4">
-        <div className="relative max-h-full" style={{ aspectRatio: `${width} / ${height}` }}>
+      <div
+        ref={areaRef}
+        className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden px-4 select-none"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onPointerLeave={() => !last.current && setCursor(null)}
+      >
+        <div
+          className="relative max-h-full origin-top-left"
+          style={{ aspectRatio: `${width} / ${height}`, transform: zoom.k > 1 ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})` : undefined }}
+        >
           <canvas
             ref={canvasRef}
             width={width}
             height={height}
             aria-label={keep ? 'Photo: drag over the garment to bring parts back' : 'Photo: drag over the background to erase it'}
-            className="block h-full max-h-[calc(100dvh-15rem)] w-auto max-w-full touch-none rounded-[var(--radius-photo)]"
-            onPointerDown={onPointerDown}
-            onPointerMove={paint}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onPointerLeave={() => !last.current && setCursor(null)}
+            className="block h-full max-h-[calc(100dvh-15rem)] w-auto max-w-full rounded-[var(--radius-photo)]"
           />
-          {cursor && (
-            <span
-              aria-hidden
-              className={cn('pointer-events-none absolute rounded-full border-2', keep ? 'border-emerald-300' : 'border-white')}
-              style={{ left: cursor.x - cursor.r, top: cursor.y - cursor.r, width: cursor.r * 2, height: cursor.r * 2 }}
-            />
-          )}
         </div>
+        {cursor && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute rounded-full border-2 border-white shadow-[0_0_0_1.5px_rgb(0_0_0/0.7)]"
+            style={{ left: cursor.x - cursor.r, top: cursor.y - cursor.r, width: cursor.r * 2, height: cursor.r * 2 }}
+          />
+        )}
       </div>
 
-      <div className="pb-safe px-5 pt-4">
+      <div className="pb-safe relative px-5 pt-4">
+        {zoom.k > 1 && (
+          <button
+            type="button"
+            onClick={() => setZoom(NO_ZOOM)}
+            className="absolute right-4 bottom-full mb-3 h-9 rounded-full bg-black/70 px-4 text-[13px] text-white backdrop-blur active:bg-black"
+          >
+            Whole photo
+          </button>
+        )}
         <p className="mb-3 text-center text-[13px] text-white/60">
-          {keep ? 'Paint over parts of the garment that went missing.' : 'Paint over bits of background to remove them.'}
+          {keep ? 'Paint over missing parts to bring them back.' : 'Paint over anything to remove it.'} Pinch to zoom in.
         </p>
         <fieldset className="mx-auto mb-4 flex max-w-xs rounded-[10px] bg-white/15 p-[3px]">
           <legend className="sr-only">Brush</legend>
@@ -193,6 +262,7 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
           fullWidth
           size="lg"
           loading={busy}
+          disabled={!ready}
           className="mb-3 bg-white! text-black!"
           onClick={() => onDone({ data: mask.current, width, height })}
         >

@@ -56,5 +56,5 @@ The app's export covers one user's wardrobe. For the whole Supabase project:
 
 ## Format versions
 
-- **Version 2** (current) adds a piece's back photo and the uncut originals of cut-out photos (`back_image_path`, `back_thumbnail_path`, `original_image_path`, `back_original_image_path`).
+- **Version 2** (current) adds a piece's back photo and the uncut originals of cut-out photos (`back_image_path`, `back_thumbnail_path`, `original_image_path`, `back_original_image_path`). An original's file may also carry the garment's outline after the picture, for touching it up later; image viewers ignore it.
 - **Version 1** files still restore: the new fields are simply empty.

@@ -9,6 +9,9 @@ import { garmentPng } from './png'
  */
 test.describe.configure({ mode: 'serial' })
 
+/** The bit of a canvas the tests read (they're typed without the browser's own types). */
+type Pixels = { width: number; height: number; getContext: (kind: '2d') => { getImageData: (x: number, y: number, w: number, h: number) => { data: number[] } } }
+
 let user: E2EUser
 
 test.beforeAll(async () => {
@@ -119,6 +122,11 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
   await touchUp.getByText('Restore').click()
   await touchUp.getByText('Erase').click()
   await stroke()
+  // Erased parts turn light straight away (the garment is dark red there)
+  const blueAt = (view: typeof canvas, fx: number, fy: number) =>
+    view.evaluate((c: unknown, [x, y]) => (c as Pixels).getContext('2d').getImageData((c as Pixels).width * x!, (c as Pixels).height * y!, 1, 1).data[2]!, [fx, fy])
+  expect(await blueAt(canvas, 0.45, 0.19)).toBeGreaterThan(150)
+  expect(await blueAt(canvas, 0.5, 0.5)).toBeLessThan(60)
   await touchUp.getByRole('button', { name: 'Done' }).click()
   await expect(touchUp).toBeHidden()
   await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Cut out' })).toBeChecked()
@@ -161,8 +169,40 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
   const files = await admin.storage.from('wardrobe').list(`${user.id}/items/${itemId}`)
   expect(files.data).toHaveLength(5)
 
-  // Edit: remove the back photo; its files go too
+  // Edit: the saved cut-out can be touched up again, from where it was left (the erased stroke is still there)
   await page.getByRole('link', { name: 'Edit item' }).click()
+  await page.getByRole('button', { name: 'Touch up front' }).click()
+  await expect(canvas).toBeVisible()
+  await expect(touchUp.getByRole('button', { name: 'Done' })).toBeEnabled()
+  expect(await blueAt(canvas, 0.45, 0.19)).toBeGreaterThan(150)
+  expect(await blueAt(canvas, 0.5, 0.5)).toBeLessThan(60)
+  await touchUp.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Touch up front' }).click()
+  await expect(touchUp.getByRole('button', { name: 'Done' })).toBeEnabled()
+  const middle = (await canvas.boundingBox())!
+  await page.mouse.move(middle.x + middle.width * 0.4, middle.y + middle.height * 0.5)
+  await page.mouse.down()
+  await page.mouse.move(middle.x + middle.width * 0.6, middle.y + middle.height * 0.5, { steps: 5 })
+  await page.mouse.up()
+  await touchUp.getByRole('button', { name: 'Done' }).click()
+  await expect(touchUp).toBeHidden()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Red tee' })).toBeVisible()
+  const { data: touched } = await admin.from('clothing_items').select('*').eq('id', itemId).single()
+  expect(touched!.image_path).not.toBe(row!.image_path)
+  expect(touched!.original_image_path).toMatch(/-original\.\w+$/)
+  expect(touched!.back_image_path).toBe(row!.back_image_path)
+
+  // A piece saved before outlines were kept: the cut-out is made again, then opens for touching up
+  const older = await admin.storage.from('wardrobe').update(touched!.original_image_path!, garmentPng(400, 500, '#b3261e'), { contentType: 'image/png' })
+  expect(older.error).toBeNull()
+  await page.getByRole('link', { name: 'Edit item' }).click()
+  await page.getByRole('button', { name: 'Touch up front' }).click()
+  await expect(touchUp.getByRole('button', { name: 'Done' })).toBeEnabled()
+  expect(await blueAt(canvas, 0.45, 0.19)).toBeLessThan(60)
+  await touchUp.getByRole('button', { name: 'Cancel' }).click()
+
+  // Edit: remove the back photo; its files go too
   await page.getByRole('button', { name: 'Remove back photo' }).click()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Red tee' })).toBeVisible()
