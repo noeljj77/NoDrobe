@@ -118,19 +118,21 @@ export function AddItemPage() {
   }
 
   const onSubmit = async (values: ItemFormValues) => {
-    if (!user || !photoStep.photo) return
+    const front = photoStep.settle()
+    const back = backStep.settle()
+    if (!user || !front) return
     setProgress(0)
     try {
       const item = await createClothingItem({
         userId: user.id,
         values: toItemPayload(values),
-        photo: photoStep.photo,
-        backPhoto: backStep.photo,
+        photo: front,
+        backPhoto: back,
         onProgress: setProgress,
       })
       cacheItem(item)
       void qc.invalidateQueries({ queryKey: clothingKeys.list() })
-      await draft.clear()
+      void draft.clear() // saved: never wait for the phone's own storage
       if (fromWishlist) {
         try {
           cacheWishlistItem(await linkConvertedItem(fromWishlist, item.id))

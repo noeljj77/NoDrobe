@@ -1,6 +1,9 @@
 import { getSupabase, supabaseConfig } from '@/services/supabase/client'
 import { PHOTO_BUCKET } from './paths'
 
+/** A stuck upload becomes an error the owner can retry, not an endless spinner. */
+const UPLOAD_TIMEOUT_MS = 90_000
+
 export interface UploadOptions {
   onProgress?: (loaded: number, total: number) => void
   signal?: AbortSignal
@@ -22,6 +25,8 @@ export async function uploadPhoto(path: string, blob: Blob, { onProgress, signal
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', url)
+    xhr.timeout = UPLOAD_TIMEOUT_MS
+    xhr.ontimeout = () => reject(new Error('The upload took too long. Check your connection and try again.'))
     xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     xhr.setRequestHeader('apikey', supabaseConfig.ok ? supabaseConfig.config.anonKey : '')
     xhr.setRequestHeader('Content-Type', blob.type || 'application/octet-stream')

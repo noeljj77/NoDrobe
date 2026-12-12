@@ -1,8 +1,9 @@
 import { dominantPaletteColours } from '@/services/colour/dominantColour'
 import { CUTOUT_BACKING, MODEL_LONG_EDGE, isUsableMask, stubSegment, type CutoutFailure } from './cutout'
-import { chooseOutline, findPlacement, fitScale, refineMask, type MaskCandidate } from './maskTools'
-import { THUMB_LONG_EDGE, canvas2d, encodeCanvas, fitWithin, loadImage, resizeTo, type ProcessedPhoto } from './processPhoto'
-import type { WorkerRequest, WorkerResponse, WorkerStage } from './backgroundRemoval.worker'
+import { closedAppLastTime, markRunning } from './crashGuard'
+import { findPlacement, fitScale, refineMask } from './maskTools'
+import { THUMB_LONG_EDGE, canvas2d, encodeCanvas, loadImage, resizeTo, type ProcessedPhoto } from './processPhoto'
+import type { WorkerRequest, WorkerResponse } from './backgroundRemoval.worker'
 
 export class CutoutError extends Error {
   constructor(readonly reason: CutoutFailure) {
@@ -10,146 +11,70 @@ export class CutoutError extends Error {
   }
 }
 
-/** Once the model is ready, one photo must not take longer than this (old phones fall back). */
-const INFERENCE_TIMEOUT_MS = 60_000
-
-/** Set on a device where running both models in one worker failed (e.g. an iPhone short of memory). */
-const FINE_ONLY_KEY = 'nodrobe.cutout.fineOnly'
-const fineOnlyDevice = () => {
-  try {
-    return localStorage.getItem(FINE_ONLY_KEY) === '1'
-  } catch {
-    return false
-  }
-}
+/** Once everything is downloaded, one photo must not take longer than this. */
+const WORK_TIMEOUT_MS = 40_000
+/** Give up on a download that has stood still for this long. */
+const STALLED_MS = 25_000
 
 export interface CutoutOptions {
   /** One-time model download progress, in bytes. */
   onDownload?: (loaded: number, total: number) => void
+  /** Stops the work and frees its memory (the photo was replaced, or is being saved). */
+  signal?: AbortSignal
+  /** Asked for by the owner, so try even if it closed the app last time. */
+  asked?: boolean
 }
 
 type Segment = (rgba: Uint8ClampedArray, width: number, height: number, options: CutoutOptions) => Promise<Uint8Array>
 
-// Automated tests set this (never in production builds) to skip the 44 MB model.
+// Automated tests set this (never in production builds) to skip the models.
 declare global {
   interface Window {
-    __NODROBE_CUTOUT__?: 'stub' | 'fail'
+    __NODROBE_CUTOUT__?: 'stub' | 'fail' | 'hang'
   }
 }
 const testMode = () =>
-  import.meta.env.PROD ? undefined : (window.__NODROBE_CUTOUT__ ?? (import.meta.env.VITE_CUTOUT as 'stub' | 'fail' | undefined))
+  import.meta.env.PROD ? undefined : (window.__NODROBE_CUTOUT__ ?? (import.meta.env.VITE_CUTOUT as 'stub' | 'fail' | 'hang' | undefined))
 
-let worker: Worker | null = null
-let modelReady = false
-let nextId = 1
-
-function getWorker(): Worker {
-  worker ??= new Worker(new URL('./backgroundRemoval.worker.ts', import.meta.url), { type: 'module' })
-  return worker
-}
-
-/** Free the model's memory (it is reloaded from the browser cache next time). */
-export function stopBackgroundRemoval() {
-  worker?.terminate()
-  worker = null
-  modelReady = false
-}
-
-type WorkerResult = { mask: Uint8Array } | { candidates: MaskCandidate[] }
-
-const runWorker = (
-  rgba: Uint8ClampedArray,
-  width: number,
-  height: number,
-  { onDownload }: CutoutOptions,
-  stage: WorkerStage,
-  guide?: Uint8Array,
-) =>
-  new Promise<WorkerResult>((resolve, reject) => {
-    const w = getWorker()
-    const id = nextId++
-    let timer: ReturnType<typeof setTimeout> | null = null
-    const startTimer = () => {
-      timer ??= setTimeout(() => {
-        cleanup()
-        stopBackgroundRemoval() // an old phone may be out of memory; start fresh next time
-        reject(new CutoutError('too-slow'))
-      }, INFERENCE_TIMEOUT_MS)
+const segmentWithModel: Segment = (rgba, width, height, { onDownload, signal }) =>
+  new Promise<Uint8Array>((resolve, reject) => {
+    const worker = new Worker(new URL('./backgroundRemoval.worker.ts', import.meta.url), { type: 'module' })
+    let timer: ReturnType<typeof setTimeout>
+    const finish = (settle: () => void) => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
+      worker.terminate() // hands all of its memory back
+      settle()
     }
-    const cleanup = () => {
-      if (timer) clearTimeout(timer)
-      w.removeEventListener('message', onMessage)
-      w.removeEventListener('error', onError)
+    const fail = (reason: CutoutFailure) => finish(() => reject(new CutoutError(reason)))
+    const unavailable = () => fail(navigator.onLine ? 'unavailable' : 'offline')
+    const giveUpAfter = (ms: number, reason: CutoutFailure) => {
+      clearTimeout(timer)
+      timer = setTimeout(() => (reason === 'unavailable' ? unavailable() : fail(reason)), ms)
     }
-    const onMessage = (e: MessageEvent<WorkerResponse>) => {
-      const msg = e.data
-      if (msg.type === 'progress') onDownload?.(msg.loaded, msg.total)
-      else if (msg.type === 'ready') {
-        modelReady = true
-        startTimer()
-      } else if (msg.id === id) {
-        cleanup()
-        if (msg.type === 'result') resolve({ mask: new Uint8Array(msg.mask) })
-        else if (msg.type === 'candidates') resolve({ candidates: msg.masks.map((m, k) => ({ mask: new Uint8Array(m), score: msg.scores[k]! })) })
-        else reject(new CutoutError(navigator.onLine ? 'unavailable' : 'offline'))
+    const onAbort = () => fail('cancelled')
+    if (signal?.aborted) return onAbort()
+    signal?.addEventListener('abort', onAbort, { once: true })
+    worker.onerror = unavailable
+    worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
+      if (data.type === 'progress') {
+        giveUpAfter(STALLED_MS, 'unavailable')
+        onDownload?.(data.loaded, data.total)
+      } else if (data.type === 'ready') giveUpAfter(WORK_TIMEOUT_MS, 'too-slow')
+      else if (data.type === 'result') finish(() => resolve(new Uint8Array(data.mask)))
+      else {
+        console.warn('Background removal failed:', data.message)
+        unavailable()
       }
     }
-    const onError = () => {
-      cleanup()
-      stopBackgroundRemoval()
-      reject(new CutoutError(navigator.onLine ? 'unavailable' : 'offline'))
-    }
-    w.addEventListener('message', onMessage)
-    w.addEventListener('error', onError)
-    if (modelReady) startTimer()
-    const request: WorkerRequest = { id, rgba: rgba.buffer as ArrayBuffer, width, height, stage, guide: guide?.slice().buffer as ArrayBuffer | undefined }
-    w.postMessage(request, request.guide ? [request.rgba, request.guide] : [request.rgba])
+    giveUpAfter(STALLED_MS, 'unavailable')
+    const request: WorkerRequest = { rgba: rgba.buffer as ArrayBuffer, width, height }
+    worker.postMessage(request, [request.rgba])
   })
 
-const maskOf = (r: WorkerResult) => ('mask' in r ? r.mask : r.candidates[0]!.mask)
-
-/**
- * The models one at a time, each in its own short-lived worker, so a phone only ever holds one
- * in memory. If SlimSAM fails, RMBG-1.4's outline is used alone.
- */
-async function segmentInTurns(rgba: Uint8ClampedArray, width: number, height: number, options: CutoutOptions) {
-  const copy = new Uint8ClampedArray(rgba)
-  const fine = maskOf(await runWorker(rgba, width, height, options, 'fine'))
-  stopBackgroundRemoval()
-  try {
-    const result = await runWorker(copy, width, height, options, 'sam', fine)
-    return chooseOutline({ mask: fine, score: 1, fine: true }, 'candidates' in result ? result.candidates : [], width, height)
-  } catch {
-    return fine
-  } finally {
-    stopBackgroundRemoval()
-  }
-}
-
-/**
- * Both models in one worker first; if that fails (an error, or the worker crashing, as an iPhone
- * short of memory can), run them in turns instead, and remember that for this device.
- */
-const segmentWithModel: Segment = async (rgba, width, height, options) => {
-  if (fineOnlyDevice()) return segmentInTurns(rgba, width, height, options)
-  const copy = new Uint8ClampedArray(rgba) // the first try hands its pixels to the worker
-  try {
-    return maskOf(await runWorker(rgba, width, height, options, 'both'))
-  } catch (e) {
-    if (!navigator.onLine) throw e
-    stopBackgroundRemoval()
-    const mask = await segmentInTurns(copy, width, height, options)
-    try {
-      localStorage.setItem(FINE_ONLY_KEY, '1')
-    } catch {
-      // private browsing: just try both again next time
-    }
-    return mask
-  }
-}
-
-const segmentStub: Segment = async (rgba, width, height) => {
+const segmentStub: Segment = async (rgba, width, height, { signal }) => {
   if (testMode() === 'fail') throw new CutoutError('unavailable')
+  if (testMode() === 'hang') await new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new CutoutError('cancelled'))))
   return stubSegment(rgba, width, height)
 }
 
@@ -160,13 +85,14 @@ export interface CutoutMask {
   height: number
 }
 
-/** The photo, at most 1024 px on its long edge, as RGBA pixels. */
+/** The photo, 1024 px on its long edge (the size the model works at), as RGBA pixels. */
 export async function photoPixels(blob: Blob): Promise<ImageData> {
   const source = await loadImage(blob)
   try {
     const width = 'naturalWidth' in source ? source.naturalWidth : source.width
     const height = 'naturalHeight' in source ? source.naturalHeight : source.height
-    const small = fitWithin(width, height, MODEL_LONG_EDGE)
+    const k = MODEL_LONG_EDGE / Math.max(width, height)
+    const small = { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) }
     const { ctx } = canvas2d(small.width, small.height)
     ctx.drawImage(source, 0, 0, small.width, small.height)
     return ctx.getImageData(0, 0, small.width, small.height)
@@ -246,8 +172,24 @@ export async function composeCutout(plain: ProcessedPhoto, outline: CutoutMask):
   }
 }
 
-/** Remove the background: find the garment, then compose the cut-out. Throws a CutoutError when the original should be kept. */
-export async function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions = {}): Promise<{ cutout: ProcessedPhoto; outline: CutoutMask }> {
-  const outline = await findGarment(plain, options)
-  return { cutout: await composeCutout(plain, outline), outline }
+let queue: Promise<unknown> = Promise.resolve()
+
+/**
+ * Remove the background: find the garment, then compose the cut-out. Photos wait their turn, so
+ * the phone only ever works on one. Throws a CutoutError when the original should be kept.
+ */
+export function cutOutPhoto(plain: ProcessedPhoto, options: CutoutOptions = {}): Promise<{ cutout: ProcessedPhoto; outline: CutoutMask }> {
+  const turn = queue.then(async () => {
+    if (options.signal?.aborted) throw new CutoutError('cancelled')
+    if (!options.asked && closedAppLastTime()) throw new CutoutError('crashed')
+    const finished = markRunning()
+    try {
+      const outline = await findGarment(plain, options)
+      return { cutout: await composeCutout(plain, outline), outline }
+    } finally {
+      finished()
+    }
+  })
+  queue = turn.catch(() => {})
+  return turn
 }

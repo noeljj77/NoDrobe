@@ -178,6 +178,7 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
           }}
         />
       )}
+      {status.state === 'working' && <p className="mt-1.5 text-[12px] leading-snug text-muted">No need to wait. Save now and the original photo is kept.</p>}
       {status.state === 'failed' && hasNew && !step.choice!.useCutout && (
         <p className="mt-1.5 text-[12px] leading-snug text-muted">{status.message}</p>
       )}

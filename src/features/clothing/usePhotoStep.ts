@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useObjectUrl } from '@/hooks/useObjectUrl'
 import { toast } from 'sonner'
 import { processPhoto, type PixelCrop, type ProcessedPhoto } from '@/services/image/processPhoto'
@@ -48,41 +48,53 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
   const [processing, setProcessing] = useState(false)
   const [choice, setChoice] = useState<PhotoChoice | null>(null)
   const [cutoutStatus, setCutoutStatus] = useState<CutoutStatus>({ state: 'idle' })
-  const run = useRef(0)
+  const run = useRef<AbortController | null>(null)
   const photo = useMemo(() => chosenPhoto(choice), [choice])
   const previewUrl = useObjectUrl(photo?.full)
 
-  const startCutout = useCallback(async (plain: ProcessedPhoto) => {
-    const token = ++run.current
+  /** Stop any cut-out being made, and hand its memory back. */
+  const stop = useCallback(() => {
+    run.current?.abort()
+    run.current = null
+  }, [])
+  useEffect(() => stop, [stop])
+
+  const startCutout = useCallback(async (plain: ProcessedPhoto, { asked = false } = {}) => {
+    stop()
+    const controller = new AbortController()
+    const { signal } = controller
+    run.current = controller
     setCutoutStatus({ state: 'working', download: null })
     try {
       const { cutOutPhoto } = await loadCutout()
       const { cutout, outline } = await cutOutPhoto(plain, {
+        signal,
+        asked,
         onDownload: (loaded, total) =>
-          token === run.current && setCutoutStatus({ state: 'working', download: total ? loaded / total : null }),
+          !signal.aborted && setCutoutStatus({ state: 'working', download: total ? loaded / total : null }),
       })
-      if (token !== run.current) return
+      if (signal.aborted) return
       setChoice((c) => (c && c.plain === plain ? { ...c, cutout, outline } : c))
       setCutoutStatus({ state: 'ready' })
     } catch (e) {
-      if (token !== run.current) return
+      if (signal.aborted) return
       const reason: CutoutFailure = e && typeof e === 'object' && 'reason' in e ? (e.reason as CutoutFailure) : 'unavailable'
       const message = cutoutFailureMessage(reason)
       setChoice((c) => (c && c.plain === plain ? { ...c, useCutout: false } : c))
       setCutoutStatus({ state: 'failed', message })
       toast(message)
     }
-  }, [])
+  }, [stop])
 
   /** A new plain photo replaces whatever was chosen; the cut-out follows if wanted. */
   const setPlain = useCallback(
     (plain: ProcessedPhoto, { cutout = autoCutout }: { cutout?: boolean } = {}) => {
-      run.current++
+      stop()
       setChoice({ plain, cutout: null, useCutout: cutout })
       setCutoutStatus({ state: 'idle' })
       if (cutout) void startCutout(plain)
     },
-    [autoCutout, startCutout],
+    [autoCutout, startCutout, stop],
   )
 
   const confirmCrop = useCallback(
@@ -124,7 +136,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     (use: boolean) => {
       if (!choice) return
       setChoice({ ...choice, useCutout: use })
-      if (use && !choice.cutout && cutoutStatus.state !== 'working') void startCutout(choice.plain)
+      if (use && !choice.cutout && cutoutStatus.state !== 'working') void startCutout(choice.plain, { asked: true })
     },
     [choice, cutoutStatus.state, startCutout],
   )
@@ -148,15 +160,25 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
   )
 
   const clear = useCallback(() => {
-    run.current++
+    stop()
     setChoice(null)
     setCutoutStatus({ state: 'idle' })
-  }, [])
+  }, [stop])
+
+  /** Saving never waits for a cut-out: stop one that's still being made and keep the plain photo. */
+  const settle = useCallback(() => {
+    if (cutoutStatus.state === 'working') {
+      stop()
+      setChoice((c) => c && { ...c, useCutout: false })
+      setCutoutStatus({ state: 'idle' })
+    }
+    return photo
+  }, [cutoutStatus.state, photo, stop])
 
   /** Put back a photo kept in a draft. */
   const restore = useCallback(
     (saved: PhotoChoice | ProcessedPhoto) => {
-      run.current++
+      stop()
       const next = toPhotoChoice(saved)
       // The app was closed while the cut-out was being made: make it again.
       const redo = 'plain' in saved && saved.useCutout && !saved.cutout
@@ -164,7 +186,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
       setCutoutStatus(next.cutout ? { state: 'ready' } : { state: 'idle' })
       if (redo) void startCutout(next.plain)
     },
-    [startCutout],
+    [startCutout, stop],
   )
 
   return {
@@ -192,6 +214,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     cutoutStatus,
     setUseCutout,
     retouch,
+    settle,
     clear,
     restore,
   }

@@ -282,14 +282,12 @@ export interface MaskCandidate {
   mask: Uint8Array
   /** The model's own confidence, 0–1 (1 for a model that gives none). */
   score: number
-  /** From the model with the finer, softer edges (RMBG-1.4): preferred when it agrees with the winner. */
-  fine?: boolean
 }
 
 /**
  * How clean a candidate outline looks: confident, one solid piece, smooth edge, clear of the
- * photo's edges (the owner frames the garment). On patterned bedsheets the background removal
- * model keeps bits of the pattern; those outlines are ragged, less solid or run to the photo's
+ * photo's edges (the owner frames the garment). On patterned bedsheets the segmentation
+ * model can keep bits of the pattern; those outlines are ragged, less solid or run to the photo's
  * edge, so they lose to a clean one.
  */
 export function maskQuality(candidate: MaskCandidate, width: number, height: number): number {
@@ -311,40 +309,18 @@ export function maskOverlap(a: Uint8Array, b: Uint8Array): number {
   return either ? both / either : 0
 }
 
-/** Share of mask `a` that lies inside mask `b`. */
-function shareInside(a: Uint8Array, b: Uint8Array): number {
-  let inA = 0
-  let inBoth = 0
-  for (let i = 0; i < a.length; i++) {
-    if (a[i]! < INSIDE) continue
-    inA++
-    if (b[i]! >= INSIDE) inBoth++
-  }
-  return inA ? inBoth / inA : 0
-}
-
 /** The cleanest of several candidate masks (null when none looks like a garment). */
 export function pickCleanest(candidates: readonly MaskCandidate[], width: number, height: number): Uint8Array | null {
-  let best: MaskCandidate | null = null
+  let best: Uint8Array | null = null
   let bestQuality = 0
   for (const c of candidates) {
     const q = maskQuality(c, width, height)
     if (q > bestQuality) {
       bestQuality = q
-      best = c
+      best = c.mask
     }
   }
-  if (!best) return null
-  const fine = candidates.find((c) => c.fine)
-  if (!fine || fine === best) return best.mask
-  // Same garment either way: keep the finer edges.
-  if (maskOverlap(fine.mask, best.mask) > 0.9) return fine.mask
-  // The fine model errs towards keeping too much, never too little: a winner that swallows its
-  // whole outline and adds more has filled a real gap (between trouser legs, say).
-  if (shareInside(fine.mask, best.mask) >= 0.95 && maskShape(best.mask, width, height).coverage > maskShape(fine.mask, width, height).coverage * 1.05) {
-    return fine.mask
-  }
-  return best.mask
+  return best
 }
 
 /**
@@ -440,12 +416,68 @@ export function featherMask(mask: Uint8Array, width: number, height: number, rad
   return pass(pass(mask, true), false)
 }
 
+/** RGB samples of an RGBA image shrunk by averaging (no canvas needed, so it runs in any worker). */
+export function shrinkRgb(rgba: ArrayLike<number>, width: number, height: number, toWidth: number, toHeight: number): Float32Array {
+  const out = new Float32Array(toWidth * toHeight * 3)
+  for (let y = 0; y < toHeight; y++) {
+    const y0 = Math.floor((y * height) / toHeight)
+    const y1 = Math.max(y0 + 1, Math.floor(((y + 1) * height) / toHeight))
+    for (let x = 0; x < toWidth; x++) {
+      const x0 = Math.floor((x * width) / toWidth)
+      const x1 = Math.max(x0 + 1, Math.floor(((x + 1) * width) / toWidth))
+      let r = 0
+      let g = 0
+      let b = 0
+      for (let sy = y0; sy < y1; sy++) {
+        for (let sx = x0; sx < x1; sx++) {
+          const i = (sy * width + sx) * 4
+          r += rgba[i]!
+          g += rgba[i + 1]!
+          b += rgba[i + 2]!
+        }
+      }
+      const count = (y1 - y0) * (x1 - x0)
+      out.set([r / count, g / count, b / count], (y * toWidth + x) * 3)
+    }
+  }
+  return out
+}
+
+/** A mask at another size, blending between neighbours. */
+export function resizeMask(mask: Uint8Array, width: number, height: number, toWidth: number, toHeight: number): Uint8Array {
+  const out = new Uint8Array(toWidth * toHeight)
+  for (let y = 0; y < toHeight; y++) {
+    const fy = Math.min(height - 1, Math.max(0, ((y + 0.5) * height) / toHeight - 0.5))
+    const y0 = Math.floor(fy)
+    const y1 = Math.min(height - 1, y0 + 1)
+    for (let x = 0; x < toWidth; x++) {
+      const fx = Math.min(width - 1, Math.max(0, ((x + 0.5) * width) / toWidth - 0.5))
+      const x0 = Math.floor(fx)
+      const x1 = Math.min(width - 1, x0 + 1)
+      const top = mask[y0 * width + x0]! * (1 - fx + x0) + mask[y0 * width + x1]! * (fx - x0)
+      const bottom = mask[y1 * width + x0]! * (1 - fx + x0) + mask[y1 * width + x1]! * (fx - x0)
+      out[y * toWidth + x] = Math.round(top * (1 - fy + y0) + bottom * (fy - y0))
+    }
+  }
+  return out
+}
+
 /**
- * The final outline from RMBG-1.4's cleaned-up outline (`fine`) and SlimSAM's candidates: the
- * cleanest wins; a SlimSAM outline gets its stepped edge softened.
+ * The final outline from MobileSAM's candidates. On a plain background the rough outline is
+ * right about which part is the garment, so the candidate that agrees with it wins (the whole
+ * shirt, not just its print). On a patterned sheet it agrees with none, and the cleanest wins.
+ * The winner's stepped edge is softened. The rough outline itself is only a last resort.
  */
-export function chooseOutline(fine: MaskCandidate, others: readonly MaskCandidate[], width: number, height: number): Uint8Array {
-  const picked = pickCleanest([fine, ...others], width, height) ?? fine.mask
-  if (picked === fine.mask) return picked
-  return featherMask(picked, width, height, Math.max(1, Math.round(Math.max(width, height) / 512)))
+export function chooseOutline(rough: Uint8Array, candidates: readonly MaskCandidate[], width: number, height: number): Uint8Array {
+  let picked: Uint8Array | null = null
+  let overlap = 0.8
+  for (const { mask } of candidates) {
+    const o = maskOverlap(mask, rough)
+    if (o > overlap && maskShape(mask, width, height).border < 0.3) {
+      overlap = o
+      picked = mask
+    }
+  }
+  picked ??= pickCleanest(candidates, width, height)
+  return picked ? featherMask(picked, width, height, Math.max(1, Math.round(Math.max(width, height) / 512))) : rough
 }

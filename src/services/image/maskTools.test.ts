@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bridgeGaps, convexHull, featherMask, findPlacement, fitScale, guidePoints, maskShape, paintStroke, pickCleanest, refineMask } from './maskTools'
+import { bridgeGaps, chooseOutline, convexHull, featherMask, findPlacement, fitScale, guidePoints, maskShape, paintStroke, pickCleanest, refineMask, resizeMask, shrinkRgb } from './maskTools'
 
 /** A mask drawn by a predicate over (x, y). */
 function draw(width: number, height: number, inside: (x: number, y: number) => boolean) {
@@ -122,17 +122,24 @@ describe('picking the cleanest outline', () => {
     expect(pickCleanest([{ mask: background, score: 1 }, { mask: clean, score: 0.8 }], W, H)).toBe(clean)
   })
 
-  it('keeps the finer outline when both models see the same garment', () => {
-    const coarse = draw(W, H, shirt)
-    const fine = draw(W, H, (x, y) => shirt(x, y) && !(x === 60 && y === 100))
-    expect(pickCleanest([{ mask: coarse, score: 1 }, { mask: fine, score: 0.5, fine: true }], W, H)).toBe(fine)
+  it('takes the whole garment, not just its print, when the rough outline agrees', () => {
+    const print = draw(W, H, (x, y) => (x - 100) ** 2 + (y - 110) ** 2 < 25 ** 2)
+    const whole = draw(W, H, shirt)
+    const outline = chooseOutline(whole, [{ mask: print, score: 1 }, { mask: whole, score: 0.7 }], W, H)
+    expect(at(outline, W, 45, 70)).toBe(255)
   })
 
   it('keeps the gap between trouser legs open when one outline fills it', () => {
-    const legs = (x: number, y: number) => (y >= 20 && y < 50 && x >= 50 && x < 150) || (y >= 50 && y < 190 && ((x >= 50 && x < 90) || (x >= 110 && x < 150)))
+    const legs = draw(W, H, (x, y) => (y >= 20 && y < 50 && x >= 50 && x < 150) || (y >= 50 && y < 190 && ((x >= 50 && x < 90) || (x >= 110 && x < 150))))
     const filled = draw(W, H, (x, y) => x >= 50 && x < 150 && y >= 20 && y < 190)
-    const fine = draw(W, H, legs)
-    expect(pickCleanest([{ mask: filled, score: 1 }, { mask: fine, score: 1, fine: true }], W, H)).toBe(fine)
+    expect(at(chooseOutline(legs, [{ mask: filled, score: 1 }, { mask: legs, score: 0.9 }], W, H), W, 100, 120)).toBe(0)
+  })
+
+  it('takes the cleanest outline when the rough one caught the whole bedsheet', () => {
+    const sheet = new Uint8Array(W * H).fill(255)
+    const outline = chooseOutline(sheet, [{ mask: sheet, score: 1 }, { mask: draw(W, H, shirt), score: 0.9 }], W, H)
+    expect(at(outline, W, 100, 100)).toBe(255)
+    expect(at(outline, W, 5, 5)).toBe(0)
   })
 
   it('ignores empty and whole-photo masks', () => {
@@ -188,5 +195,18 @@ describe('feathering', () => {
     const edge = at(soft, 40, 20, 20)!
     expect(edge).toBeGreaterThan(0)
     expect(edge).toBeLessThan(255)
+  })
+})
+
+describe('resizing without a canvas', () => {
+  it('shrinks a photo by averaging', () => {
+    const rgba = [0, 0, 0, 255, 100, 50, 20, 255, 0, 0, 0, 255, 100, 50, 20, 255]
+    expect([...shrinkRgb(rgba, 2, 2, 1, 1)]).toEqual([50, 25, 10])
+  })
+
+  it('enlarges a mask, keeping inside and outside', () => {
+    const big = resizeMask(Uint8Array.from([0, 255]), 2, 1, 20, 4)
+    expect(at(big, 20, 0, 2)).toBe(0)
+    expect(at(big, 20, 19, 2)).toBe(255)
   })
 })
