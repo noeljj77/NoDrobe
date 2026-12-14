@@ -21,9 +21,10 @@ Easier to use:
 - **Home** leads with the outfit *planned* for today (or a suggestion, with *Another*), *Wear today* in one tap, then four shortcuts.
 - **Undo** on the message after logging a wear or changing laundry, also offline.
 - **Discover** opens on a suggestion and updates as soon as you pick an occasion, colour, style or weather. Each piece has its own swap button; rarely used settings moved to a sheet.
+- Bigger buttons on messages (*Undo*, *Add another*), visible slider tracks on the photo screens.
 - The same card lists on every screen; plan buttons, photo slots, statistics and forms tidied up.
 
-Faster: first download about 13 KB gzipped smaller (Supabase's unused live-update client left out), tab screens load ahead in the background, photos already seen appear at once, and typing a search no longer redraws every tile.
+Faster: first download about 13 KB gzipped smaller (Supabase's unused live-update client left out), tab screens load ahead in the background, photos already seen appear at once, and typing a search no longer redraws every tile. Long lists draw as you scroll: with 400 pieces the Wardrobe tab opens in about 80 ms instead of 460 ms (production build, on a PC).
 
 **After launch: background removal and back photos** (2026-12-11, on branch `photos-wip` until the owner approves the hosted migration):
 - **Background removal on the phone**: after cropping, U²-Net-p + MobileSAM (WebAssembly, in a worker; ~30 MB of models downloaded once, then cached) cut the garment out; the mask is cleaned up (stripes bridged, specks dropped, holes filled), the garment straightened (up to ±20°) and centred on the oat backing. A *Cut out / Original* switch per photo; the uncut original is stored so a saved cut-out can be switched back from Edit. Older pieces can be cut out from Edit. Offline the first time, an error or over 40 s: the plain photo stays, with a calm note.

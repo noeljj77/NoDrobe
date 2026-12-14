@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useParams } from 'react-router'
 import { format, parseISO } from 'date-fns'
-import { ExternalLink, Pencil, Shirt, ShoppingBag, Trash2, Undo2 } from 'lucide-react'
-import { BottomSheet, Button, ButtonLink, EmptyState, IconLink, PageHeader, Skeleton } from '@/components/common'
+import { ExternalLink, Pencil, Shirt, ShoppingBag, Undo2 } from 'lucide-react'
+import { BottomSheet, Button, ButtonLink, EmptyState, IconLink, ListGroup, ListRowButton, PageHeader, Skeleton } from '@/components/common'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { formatPrice } from '@/constants/currency'
 import { useCategories } from '@/features/clothing/hooks'
@@ -128,7 +128,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
                 href={entry.product_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-field text-[15px] active:bg-well"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-fill text-[15px] font-semibold text-tint active:opacity-60"
               >
                 <ExternalLink className="size-4" aria-hidden />
                 Open {shop ?? 'shop page'}
@@ -153,8 +153,8 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
             </dl>
             {entry.notes && (
               <div className="mt-6">
-                <h2 className="mb-1.5 text-[15px] font-medium">Notes</h2>
-                <p className="text-[15px] leading-relaxed whitespace-pre-line">{entry.notes}</p>
+                <h2 className="mb-2 px-4 text-[15px] font-semibold text-muted">Notes</h2>
+                <p className="rounded-[20px] bg-field p-4 text-[17px] leading-relaxed whitespace-pre-line">{entry.notes}</p>
               </div>
             )}
           </section>
@@ -171,9 +171,11 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
               Not bought after all
             </Button>
           )}
-          <Button variant="danger" fullWidth className="mt-3" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
-            Remove from wishlist
-          </Button>
+          <div className="mt-8">
+            <ListGroup>
+              <ListRowButton label="Remove from wishlist" className="text-danger" onClick={() => setConfirmDelete(true)} />
+            </ListGroup>
+          </div>
         </div>
       </div>
 
@@ -187,7 +189,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
               Keep it
             </Button>
             <Button
-              className="flex-1 bg-danger! text-white!"
+              className="flex-1 bg-danger-fill! text-white!"
               loading={del.isPending}
               onClick={() => del.mutate(entry, { onSuccess: goBack })}
             >
@@ -207,9 +209,9 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-6 py-3.5">
-      <dt className="shrink-0 text-[14px] text-muted">{label}</dt>
-      <dd className="text-right text-[14px]">{children}</dd>
+    <div className="flex items-start justify-between gap-6 py-3">
+      <dt className="shrink-0 text-[17px]">{label}</dt>
+      <dd className="text-right text-[17px] text-muted">{children}</dd>
     </div>
   )
 }

@@ -217,8 +217,8 @@ function Details({ item }: { item: ClothingItem }) {
 function Paragraph({ title, text }: { title: string; text: string }) {
   return (
     <div className="mt-6">
-      <h2 className="mb-1.5 text-[15px] font-medium">{title}</h2>
-      <p className="text-[15px] leading-relaxed whitespace-pre-line text-text">{text}</p>
+      <h2 className="mb-2 px-4 text-[15px] font-semibold text-muted">{title}</h2>
+      <p className="rounded-[20px] bg-field p-4 text-[17px] leading-relaxed whitespace-pre-line">{text}</p>
     </div>
   )
 }
@@ -258,7 +258,7 @@ function DeleteSheet({ item, open, onClose, onDeleted }: { item: ClothingItem; o
             Keep it
           </Button>
           <Button
-            className="flex-1 bg-danger! text-white!"
+            className="flex-1 bg-danger-fill! text-white!"
             loading={del.isPending}
             disabled={isPending}
             onClick={() =>

@@ -241,7 +241,7 @@ function StorageSettings() {
             <Button variant="secondary" className="flex-1" onClick={() => setConfirmClear(false)}>
               Keep it
             </Button>
-            <Button className="flex-1 bg-danger! text-white!" disabled={outbox.length > 0} onClick={() => void clear()}>
+            <Button className="flex-1 bg-danger-fill! text-white!" disabled={outbox.length > 0} onClick={() => void clear()}>
               Clear
             </Button>
           </div>

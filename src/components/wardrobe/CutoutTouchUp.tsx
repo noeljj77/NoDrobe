@@ -256,7 +256,7 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
         </fieldset>
         <label className="flex items-center gap-4 pb-4 text-sm text-white/70">
           Brush
-          <input type="range" min={10} max={70} value={size} onChange={(e) => setSize(Number(e.target.value))} className="h-11 flex-1 accent-white" aria-label="Brush size" />
+          <input type="range" min={10} max={70} value={size} onChange={(e) => setSize(Number(e.target.value))} className="slider flex-1" aria-label="Brush size" />
         </label>
         <Button
           fullWidth

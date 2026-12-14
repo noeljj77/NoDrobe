@@ -245,7 +245,6 @@ export function ItemForm({
           if (!user || !categoryId) return
           const created = await createType.mutateAsync({ parentId: categoryId, name, userId: user.id })
           setValue('subcategory_id', created.id, { shouldValidate: formState.isSubmitted })
-          toast.success(`Added “${created.name}”`)
         }}
       />
     </>

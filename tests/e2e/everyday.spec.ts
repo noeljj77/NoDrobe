@@ -91,3 +91,30 @@ test('add, rename and delete a clothing type', async ({ page }) => {
   await expect(page.getByText('Deleted “Cropped tees”')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Delete Cropped tees' })).toBeHidden()
 })
+
+test('a long wardrobe loads more as you scroll, and Back returns to the same place', async ({ page }) => {
+  const collector = await createE2EUser('collector')
+  try {
+    await seedItems(
+      collector,
+      Array.from({ length: 130 }, (_, i) => ({ name: `Shirt ${String(i).padStart(3, '0')}`, section: 'tops', type: 'shirts', colour: 'white' })),
+    )
+    await signIn(page, collector)
+    await page.goto('/wardrobe?sort=name')
+    const cards = page.getByRole('link', { name: /^Shirt \d/ })
+    await expect(page.getByText('130 pieces · Alphabetical')).toBeVisible()
+    expect(await cards.count()).toBeLessThan(130)
+    const last = page.getByRole('link', { name: /Shirt 129/ })
+    await expect(async () => {
+      await cards.last().scrollIntoViewIfNeeded()
+      await expect(last).toBeInViewport({ timeout: 300 })
+    }).toPass()
+
+    await last.click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Shirt 129' })).toBeVisible()
+    await page.getByRole('button', { name: 'Back' }).click()
+    await expect(last).toBeInViewport()
+  } finally {
+    await deleteE2EUser(collector)
+  }
+})

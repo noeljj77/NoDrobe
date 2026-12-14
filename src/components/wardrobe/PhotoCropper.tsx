@@ -72,7 +72,7 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
             step={0.01}
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
-            className="h-11 flex-1 accent-white"
+            className="slider flex-1"
             aria-label="Zoom"
           />
         </label>
