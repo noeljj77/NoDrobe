@@ -10,6 +10,7 @@ import { useCategories, useClothingItems } from '@/features/clothing/hooks'
 import { useWardrobeFilters } from '@/features/clothing/useWardrobeFilters'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useDraftQuery } from '@/hooks/useDraftQuery'
+import { useGrowingList } from '@/hooks/useGrowingList'
 import { cn } from '@/utils/cn'
 
 export function WardrobePage() {
@@ -25,6 +26,7 @@ export function WardrobePage() {
   const all = useMemo(() => items ?? [], [items])
   const facets = useMemo(() => facetValues(all), [all])
   const visible = useMemo(() => applyWardrobeFilters(all, { ...filters, q }, categories), [all, filters, q, categories])
+  const { shown, more } = useGrowingList(visible)
   const refinements = countActiveFilters(filters)
   const sortLabel = SORT_OPTIONS.find((o) => o.value === filters.sort)?.label
   const loading = isPending || categoriesPending
@@ -125,7 +127,7 @@ export function WardrobePage() {
               {filters.sort !== 'recent' && ` · ${sortLabel}`}
             </p>
             <Grid>
-              {visible.map((item) => (
+              {shown.map((item) => (
                 <ItemCard
                   key={item.id}
                   item={item}
@@ -134,6 +136,7 @@ export function WardrobePage() {
                 />
               ))}
             </Grid>
+            {more}
           </>
         )}
       </div>

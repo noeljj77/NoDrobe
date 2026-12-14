@@ -28,6 +28,7 @@
   --c-worn: #ff9500; /* systemOrange */
   --c-laundry: #30b0c7; /* systemTeal */
   --c-danger: #d70015; /* systemRed, accessible shade */
+  --c-danger-fill: #d70015; /* behind white text */
   --c-bar: rgb(249 249 251 / 0.88); /* translucent navigation and tab bars */
   --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.12);
   --shadow-float: 0 8px 28px rgb(0 0 0 / 0.1);
@@ -39,7 +40,7 @@
   --c-surface: #1c1c1e;
   --c-well: #2c2c2e;
   --c-line: #38383a;
-  --c-muted: #98989f;
+  --c-muted: #a1a1a8;
   --c-text: #f2f2f7;
   --c-ink: #0071e3;
   --c-tint: #4aa5ff;
@@ -48,7 +49,8 @@
   --c-clean: #30d158;
   --c-worn: #ff9f0a;
   --c-laundry: #40c8e0;
-  --c-danger: #ff453a;
+  --c-danger: #ff7b72;
+  --c-danger-fill: #d70015;
   --c-bar: rgb(30 30 32 / 0.88);
   --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.6);
   --shadow-float: 0 8px 28px rgb(0 0 0 / 0.5);
@@ -72,6 +74,7 @@
   --color-worn: var(--c-worn);
   --color-laundry: var(--c-laundry);
   --color-danger: var(--c-danger);
+  --color-danger-fill: var(--c-danger-fill);
   --color-bar: var(--c-bar);
   --shadow-sheet: var(--shadow-sheet);
   --shadow-float: var(--shadow-float);
@@ -126,6 +129,28 @@
 }
 
 /* A card holding a list of picture-and-text rows (pieces, outfits, plans), with inset separators. */
+/* A slider on the dark photo screens, with its whole track visible (Safari hides the unfilled part on black). */
+@utility slider {
+  height: 44px;
+  appearance: none;
+  background: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.3)) center / 100% 4px no-repeat;
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  }
+  &::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+  }
+}
+
 @utility list-card {
   overflow: hidden;
   border-radius: 20px;

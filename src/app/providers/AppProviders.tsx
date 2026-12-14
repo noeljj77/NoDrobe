@@ -17,9 +17,10 @@ function ThemedToaster() {
       mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}
       toastOptions={{
         classNames: {
-          toast: '!rounded-2xl !border-line !bg-surface !text-text !shadow-float !font-sans',
+          title: '!text-[14px]',
+          toast: '!rounded-[20px] !border-line !bg-surface !text-text !shadow-float !font-sans',
           description: '!text-muted',
-          actionButton: '!rounded-full !bg-ink !text-on-ink',
+          actionButton: '!h-9 !rounded-full !bg-ink !px-4 !text-[14px] !font-semibold !text-on-ink',
         },
       }}
     />

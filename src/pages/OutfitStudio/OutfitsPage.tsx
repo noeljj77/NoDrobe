@@ -10,6 +10,7 @@ import { useItemMap, useOutfits } from '@/features/outfits/hooks'
 import { useOutfitFilters } from '@/features/outfits/useOutfitFilters'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useDraftQuery } from '@/hooks/useDraftQuery'
+import { useGrowingList } from '@/hooks/useGrowingList'
 import { cn } from '@/utils/cn'
 
 export function OutfitsPage() {
@@ -24,6 +25,7 @@ export function OutfitsPage() {
 
   const all = useMemo(() => outfits ?? [], [outfits])
   const visible = useMemo(() => applyOutfitFilters(all, { ...filters, q }, items), [all, filters, q, items])
+  const { shown, more } = useGrowingList(visible)
   const refinements = countOutfitRefinements(filters)
   // Quick occasion chips: only occasions that some outfit actually uses.
   const usedOccasions = useMemo(() => OCCASIONS.filter((o) => all.some((x) => x.occasion === o.value)), [all])
@@ -122,10 +124,11 @@ export function OutfitsPage() {
               {filters.sort !== 'recent' && ` · ${OUTFIT_SORTS.find((s) => s.value === filters.sort)?.label}`}
             </p>
             <Grid>
-              {visible.map((o) => (
+              {shown.map((o) => (
                 <OutfitCard key={o.id} outfit={o} items={items} from={location.search} />
               ))}
             </Grid>
+            {more}
           </>
         )}
       </div>

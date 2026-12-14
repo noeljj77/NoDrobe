@@ -241,7 +241,7 @@ function DeleteOutfitSheet({ outfit, open, onClose, onDeleted }: { outfit: Outfi
             Keep it
           </Button>
           <Button
-            className="flex-1 bg-danger! text-white!"
+            className="flex-1 bg-danger-fill! text-white!"
             loading={del.isPending}
             onClick={() =>
               del.mutate(outfit.id, {
