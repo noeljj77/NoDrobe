@@ -57,7 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearRecovery: () => setIsRecovery(false),
       signOut: async () => {
         const userId = session?.user.id
-        const { error } = await getSupabase().auth.signOut()
+        // Only this device: the owner stays signed in on their other ones.
+        const { error } = await getSupabase().auth.signOut({ scope: 'local' })
         if (error) throw error
         // This device shouldn't keep a signed-out user's wardrobe.
         if (userId) await clearOfflineData(userId)

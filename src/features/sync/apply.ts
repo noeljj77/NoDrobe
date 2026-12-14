@@ -55,6 +55,11 @@ async function applyField(change: FieldChange, force: boolean): Promise<ApplyRes
 
 async function applyWear(change: Exclude<OutboxChange, FieldChange>): Promise<ApplyResult> {
   const supabase = getSupabase()
+  if (change.kind === 'unwear') {
+    const { error } = await supabase.from('wear_history').delete().eq('worn_on', change.wornOn).in('clothing_item_id', change.itemIds)
+    if (error && isNetworkError(error)) throw new OfflineError()
+    return error ? { status: 'failed', error: `Couldn't undo wearing ${change.label}: ${error.message}` } : { status: 'done' }
+  }
   const status = change.setStatus ? { p_set_status: change.setStatus } : {}
   const { error } =
     change.kind === 'wear-items'

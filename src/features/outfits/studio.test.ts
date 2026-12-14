@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { indexCategories, type Category, type ClothingItem } from '@/features/clothing/types'
-import { addRow, loadLayout, optionsFor, rowsFromSelection, saveLayout, selectionOf, shuffleRows, startRows } from './studio'
+import { addRow, loadLayout, optionsFor, rowsFromSelection, saveLayout, selectionOf, shuffleRows, startRows, suggestPieces } from './studio'
 
 const cat = (id: string): Category => ({ id, slug: id, name: id, parent_id: null, sort_order: 0, user_id: null, created_at: '' })
 const categories = indexCategories([cat('tops'), cat('bottoms'), cat('footwear'), cat('accessories'), cat('traditional')])
@@ -54,5 +54,24 @@ describe('the outfit editor rows', () => {
     expect(loadLayout()).toEqual(['top', 'bottom', 'accessory'])
     localStorage.setItem('nodrobe.outfit.rows', '["hat", 3]')
     expect(loadLayout()).toEqual(['top', 'bottom', 'footwear'])
+  })
+})
+
+describe('a new outfit opens on pieces that go together', () => {
+  const cats = indexCategories([cat('tops'), cat('bottoms'), cat('footwear'), cat('traditional')])
+  const piece = (id: string, category_id: string, over: Partial<ClothingItem> = {}) =>
+    ({ ...item(id, category_id), primary_colour: 'white', secondary_colour: null, occasions: [], style_tags: [], seasons: [], thumbnail_path: `${id}.webp`, last_worn_on: null, wear_count: 0, ...over }) as unknown as ClothingItem
+  const clothes = [piece('no-photo', 'tops', { thumbnail_path: null }), piece('tee', 'tops'), piece('jeans', 'bottoms', { primary_colour: 'navy' }), piece('shoes', 'footwear'), piece('saree', 'traditional')]
+  const roles = ['top', 'bottom', 'footwear'] as const
+
+  it('suggests a clean, photographed piece for each row', () => {
+    const suggested = suggestPieces(roles, clothes, cats, '2026-12-14', 1)
+    expect(Object.fromEntries(suggested)).toEqual({ top: 'tee', bottom: 'jeans', footwear: 'shoes' })
+    expect(worn(startRows(roles, clothes, cats, undefined, suggested))).toEqual(['tee', 'jeans', 'shoes'])
+  })
+
+  it('keeps the piece it is built around', () => {
+    expect(suggestPieces(roles, clothes, cats, '2026-12-14', 1, clothes[0]).get('top')).toBe('no-photo')
+    expect([...suggestPieces(roles, clothes, cats, '2026-12-14', 1, clothes[4]).values()].sort()).toEqual(['saree', 'shoes'])
   })
 })

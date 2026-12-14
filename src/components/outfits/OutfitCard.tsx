@@ -21,11 +21,9 @@ export function OutfitCard({ outfit, items, from }: { outfit: OutfitWithItems; i
       </div>
       <div className="mt-2 px-0.5">
         <p className="truncate text-[14px] leading-snug">{outfit.name}</p>
-        <p className="mt-0.5 flex items-center gap-2 truncate text-[12.5px] text-muted">
-          <span className="truncate">
-            {[outfit.occasion && labelFor(OCCASIONS, outfit.occasion), `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}`].filter(Boolean).join(' · ')}
-          </span>
-          <RatingStars value={outfit.rating} className="shrink-0 text-text" />
+        <p className="mt-0.5 flex items-center justify-between gap-2 text-[12.5px] text-muted">
+          <span className="truncate">{outfit.occasion ? labelFor(OCCASIONS, outfit.occasion) : `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}`}</span>
+          <RatingStars value={outfit.rating} className="shrink-0" />
         </p>
       </div>
     </Link>

@@ -1,5 +1,5 @@
 import type { ClothingItem } from '@/features/clothing/types'
-import { normaliseText } from '@/features/clothing/filters'
+import { matchesWords } from '@/utils/search'
 import type { OutfitWithItems } from './types'
 
 export const OUTFIT_SORTS = [
@@ -47,26 +47,18 @@ export const countOutfitRefinements = (f: OutfitFilters) => f.occasions.length +
 
 /** Search covers the outfit's own text and the names/brands of its pieces. */
 export function matchesOutfitSearch(o: OutfitWithItems, q: string, items: ReadonlyMap<string, ClothingItem>): boolean {
-  const tokens = normaliseText(q).replace(/-/g, ' ').split(/\s+/).filter(Boolean)
-  if (!tokens.length) return true
-  const hay = normaliseText(
-    [
-      o.name,
-      o.description,
-      o.occasion,
-      o.style,
-      ...o.tags,
-      ...o.colour_palette,
-      ...o.outfit_items.flatMap((r) => {
-        const i = items.get(r.clothing_item_id)
-        return i ? [i.name, i.brand] : []
-      }),
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .replace(/-/g, ' '),
-  )
-  return tokens.every((t) => hay.includes(t))
+  return matchesWords(q, [
+    o.name,
+    o.description,
+    o.occasion,
+    o.style,
+    ...o.tags,
+    ...o.colour_palette,
+    ...o.outfit_items.flatMap((r) => {
+      const i = items.get(r.clothing_item_id)
+      return i ? [i.name, i.brand] : []
+    }),
+  ])
 }
 
 export function applyOutfitFilters(

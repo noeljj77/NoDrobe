@@ -4,12 +4,12 @@ import { HARMONIES } from '@/services/recommendation/colour'
 import type { DiscoverMode, Preferences, TargetHarmony } from '@/services/recommendation/engine'
 import { WEATHER_OPTIONS, type WeatherCondition } from '@/services/recommendation/weather'
 
-export const MODES: readonly { value: DiscoverMode; label: string; hint: string }[] = [
-  { value: 'random', label: 'Surprise me', hint: 'Any combination that works' },
-  { value: 'occasion', label: 'Occasion', hint: 'Dressed right for where you are going' },
-  { value: 'colour', label: 'Colour', hint: 'Built on colours that go together' },
-  { value: 'style', label: 'Style', hint: 'A consistent look' },
-  { value: 'weather', label: 'Weather', hint: 'Pieces that suit the day' },
+export const MODES: readonly { value: DiscoverMode; label: string }[] = [
+  { value: 'random', label: 'Surprise me' },
+  { value: 'occasion', label: 'Occasion' },
+  { value: 'colour', label: 'Colour' },
+  { value: 'style', label: 'Style' },
+  { value: 'weather', label: 'Weather' },
 ]
 
 /** What the user picked on Discover; lives in the URL so it survives Back and can be linked to. */

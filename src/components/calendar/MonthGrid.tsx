@@ -44,21 +44,21 @@ export function MonthGrid({ month, selectedKey, onSelect, markers }: MonthGridPr
               aria-current={day.isToday ? 'date' : undefined}
               aria-label={format(day.date, 'EEEE d MMMM') + (m?.planned ? ', outfit planned' : '') + (m?.worn ? ', outfit worn' : '')}
               onClick={() => onSelect(day.date)}
-              className="group flex min-h-[3.9rem] flex-col items-center pt-1"
+              className="group flex min-h-[4.4rem] flex-col items-center pt-1"
             >
               <span
                 className={cn(
                   'flex size-9 items-center justify-center rounded-full text-[15px] tabular-nums transition-colors',
-                  !day.inMonth && 'text-muted/50',
-                  day.isToday && !selected && 'font-semibold underline decoration-[1.5px] underline-offset-[5px]',
-                  selected ? 'bg-ink text-on-ink' : 'group-active:bg-well',
+                  !day.inMonth && 'text-muted',
+                  day.isToday && !selected && 'font-semibold text-tint',
+                  selected ? 'bg-ink font-semibold text-on-ink' : 'group-active:bg-well',
                 )}
               >
                 {format(day.date, 'd')}
               </span>
-              <span aria-hidden className="mt-0.5 flex h-5 items-center">
+              <span aria-hidden className="mt-0.5 flex h-7 items-center">
                 {m?.thumb !== undefined && (m.planned || m.worn) ? (
-                  <ItemPhoto path={m.thumb} alt="" className={cn('size-5 rounded-[5px]', !day.inMonth && 'opacity-50', !m.planned && 'opacity-60')} />
+                  <ItemPhoto path={m.thumb} alt="" className={cn('size-7 rounded-[7px]', !day.inMonth && 'opacity-50')} />
                 ) : m?.planned ? (
                   <span className="size-1.5 rounded-full bg-text" />
                 ) : m?.worn ? (

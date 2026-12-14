@@ -113,9 +113,9 @@ export function dayPhrase(key: string, today: string): string {
   return ['Today', 'Tomorrow', 'Yesterday'].includes(label) ? label.toLowerCase() : `on ${label}`
 }
 
-/** "College · Party" style detail line, without repeating an event named like its occasion. */
-export function planMeta(plan: Pick<Plan, 'event_name' | 'occasion'>, hasOutfit: boolean, occasionLabel: string | null, prefix?: string): string {
-  const event = hasOutfit ? plan.event_name : null
+/** "College · Party" style detail line, without repeating an event named like its outfit or occasion. */
+export function planMeta(plan: Pick<Plan, 'event_name' | 'occasion'>, outfitName: string | undefined, occasionLabel: string | null, prefix?: string): string {
+  const event = outfitName && plan.event_name?.trim().toLowerCase() !== outfitName.trim().toLowerCase() ? plan.event_name : null
   const occasion = occasionLabel && occasionLabel.toLowerCase() !== event?.trim().toLowerCase() ? occasionLabel : null
   return [prefix, event, occasion].filter(Boolean).join(' · ')
 }

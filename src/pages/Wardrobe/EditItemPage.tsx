@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, ButtonLink, EmptyState } from '@/components/common'
@@ -14,6 +14,8 @@ import { useCacheItem, useCategories, useClothingItem, useClothingItems } from '
 import { itemToFormValues, toItemPayload, type ItemFormValues } from '@/features/clothing/schema'
 import { usePhotoStep } from '@/features/clothing/usePhotoStep'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useGoBack } from '@/hooks/useGoBack'
+import { sameValues } from '@/utils/sameValues'
 import { useRestorableDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
@@ -22,6 +24,7 @@ const FORM_ID = 'edit-item-form'
 export function EditItemPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const goBack = useGoBack(`/wardrobe/${id}`)
   const { data: item, isPending } = useClothingItem(id)
   useDocumentTitle(item ? `Edit ${item.name}` : 'Edit item')
   const { index: categories, isPending: categoriesPending } = useCategories()
@@ -40,8 +43,12 @@ export function EditItemPage() {
   const { save: saveDraft } = draft
   const newPhoto = photoStep.choice
   const newBack = backStep.choice
+  const latest = useRef<ItemFormValues | null>(null)
   const onValuesChange = useCallback(
-    (values: ItemFormValues) => saveDraft({ values, photo: newPhoto, backPhoto: newBack }),
+    (values: ItemFormValues) => {
+      latest.current = values
+      saveDraft({ values, photo: newPhoto, backPhoto: newBack })
+    },
     [saveDraft, newPhoto, newBack],
   )
   const defaults = useMemo(() => (item ? itemToFormValues(item) : null), [item])
@@ -70,7 +77,7 @@ export function EditItemPage() {
       cacheItem(updated)
       void draft.clear() // saved: never wait for the phone's own storage
       toast.success('Changes saved')
-      navigate(`/wardrobe/${item.id}`, { replace: true })
+      goBack()
     } catch (e) {
       setProgress(null)
       toast.error(e instanceof Error ? e.message : "Couldn't save changes. Try again.")
@@ -84,8 +91,10 @@ export function EditItemPage() {
     <FocusScreen
       title="Edit item"
       onClose={() => {
+        const changed = !!newPhoto || !!newBack || removePhoto || removeBack || !sameValues(latest.current ?? draft.values ?? defaults, defaults)
+        if (changed && !window.confirm('Discard your changes?')) return
         void draft.clear()
-        navigate(-1)
+        goBack()
       }}
       closeLabel="Cancel"
       footer={

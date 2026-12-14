@@ -10,7 +10,7 @@ export interface StyleOptions {
 }
 
 const base =
-  'inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.005em] ' +
+  'inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap tracking-[-0.005em] ' +
   'transition-[background-color,color,opacity,transform] duration-150 active:scale-[0.97] ' +
   'disabled:pointer-events-none disabled:opacity-40'
 
@@ -18,7 +18,7 @@ const variants: Record<ButtonVariant, string> = {
   primary: 'bg-ink text-on-ink',
   secondary: 'bg-fill text-tint active:opacity-60',
   ghost: 'text-tint active:opacity-50',
-  danger: 'bg-danger/10 text-danger active:bg-danger/20 dark:bg-danger/20',
+  danger: 'bg-field text-danger active:opacity-60',
 }
 
 const sizes: Record<ButtonSize, string> = {

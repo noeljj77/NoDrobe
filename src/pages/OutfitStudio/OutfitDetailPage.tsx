@@ -17,6 +17,7 @@ import { ROLE_BY_ID } from '@/features/outfits/roles'
 import { outfitToFormValues } from '@/features/outfits/schema'
 import type { OutfitWithItems } from '@/features/outfits/types'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useGoBack } from '@/hooks/useGoBack'
 import { getColour } from '@/services/colour/palette'
 
 export function OutfitDetailPage() {
@@ -56,6 +57,7 @@ export function OutfitDetailPage() {
 
 function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; items: ReadonlyMap<string, ClothingItem>; backTo: string }) {
   const navigate = useNavigate()
+  const goBack = useGoBack(backTo)
   const quick = useOutfitQuickUpdate()
   const markWorn = useMarkOutfitWorn()
   const save = useSaveOutfit()
@@ -121,7 +123,7 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
             <h1 className="font-display text-[28px] leading-[1.15] tracking-[-0.015em]">{outfit.name}</h1>
             {(outfit.occasion || outfit.style) && (
               <p className="mt-1 text-[15px] text-muted">
-                {[outfit.occasion && labelFor(OCCASIONS, outfit.occasion), outfit.style && labelFor(STYLES, outfit.style)].filter(Boolean).join(' · ')}
+                {[...new Set([outfit.occasion && labelFor(OCCASIONS, outfit.occasion), outfit.style && labelFor(STYLES, outfit.style)].filter(Boolean))].join(' · ')}
               </p>
             )}
           </header>
@@ -157,10 +159,10 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
 
           <section className="mt-8" aria-labelledby="outfit-pieces">
             <h2 id="outfit-pieces" className="mb-2 px-4 text-[15px] font-semibold text-muted">Pieces</h2>
-            <ul className="divide-y divide-line overflow-hidden rounded-[20px] bg-field px-4">
+            <ul className="list-card">
               {pieces.map((p) => (
                 <li key={p.id}>
-                  <Link to={`/wardrobe/${p.id}`} className="flex items-center gap-3 py-2.5 active:bg-well">
+                  <Link to={`/wardrobe/${p.id}`} className="flex items-center gap-3 py-2.5 active:opacity-60">
                     <ItemPhoto path={p.thumbnail_path} alt="" className="aspect-[4/5] w-12 shrink-0 rounded-lg" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[12px] text-muted">{ROLE_BY_ID.get(roles.get(p.id) ?? 'other')?.short}</span>
@@ -209,7 +211,7 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
         onClose={() => setConfirmDelete(false)}
         onDeleted={() => {
           toast.success(`${outfit.name} deleted`)
-          navigate(backTo, { replace: true })
+          goBack()
         }}
       />
     </>

@@ -16,7 +16,7 @@ NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressiv
 | Supabase auth (sign in, owner account, password reset), database, row-level security, private photo storage | ✅ Phase 2 |
 | Digital wardrobe: camera/library photos, crop, compression, colour suggestion, search, filters, sorting, favourites, laundry status, custom clothing types, real Home dashboard | ✅ Phase 3 |
 | Outfit Studio: visual builder with photo collage, swap any piece, ratings, favourites, tags, search, filters, duplicate, wear an outfit | ✅ Phase 4 |
-| Discover: outfit ideas from your own clothes by occasion, colour, style or weather, with a score and plain explanation; swap any piece, save, wear; Today's outfit on Home | ✅ Phase 5 |
+| Discover: outfit ideas from your own clothes by occasion, colour, style or weather, with a score and plain explanation; swap any piece, save, wear; today's planned or suggested outfit on Home | ✅ Phase 5 |
 | Calendar (month, week, list) to plan outfits for events, wear history, laundry with an optional reminder, usage statistics | ✅ Phase 6 |
 | Wishlist (photo, link, price, priority) that moves bought pieces into the wardrobe; wardrobe statistics (value, categories, colours, brands, outfit trend) | ✅ Phase 7 |
 | Offline: browse what's loaded (with photo thumbnails), quick changes queued and synced with conflict review, unfinished forms kept; export (backup .zip with photos, JSON, CSV spreadsheets) and checked restore | ✅ Phase 8 |
@@ -89,7 +89,7 @@ To open the dev server on your iPhone, connect it to the same Wi-Fi and visit `h
 | `npm run icons` | Regenerate PWA icons from `public/favicon.svg` |
 | `npm run dev:localdb` | Dev server (port 5174) against the local Supabase stack |
 | `npm run test:db` | Database integration tests (needs `npx supabase start`) |
-| `npm run test:e2e` | End-to-end wardrobe, outfit, Discover, calendar and wishlist journeys in iPhone WebKit (needs `npx supabase start`) |
+| `npm run test:e2e` | End-to-end everyday, wardrobe, outfit, Discover, calendar and wishlist journeys in iPhone WebKit (needs `npx supabase start`) |
 | `npm run db:reset` | Re-apply all migrations to the local database |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the local schema |
 

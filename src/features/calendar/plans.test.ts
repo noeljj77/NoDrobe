@@ -61,9 +61,10 @@ describe('formatDayLabel', () => {
 
 describe('planMeta', () => {
   it("doesn't repeat an event named like its occasion", () => {
-    expect(planMeta({ event_name: 'College', occasion: 'college' }, true, 'College')).toBe('College')
-    expect(planMeta({ event_name: 'Dinner', occasion: 'date' }, true, 'Date', 'Fri 11 Dec')).toBe('Fri 11 Dec · Dinner · Date')
+    expect(planMeta({ event_name: 'College', occasion: 'college' }, 'White tee look', 'College')).toBe('College')
+    expect(planMeta({ event_name: 'Dinner', occasion: 'date' }, 'White tee look', 'Date', 'Fri 11 Dec')).toBe('Fri 11 Dec · Dinner · Date')
     // Without an outfit the event is the title, so it isn't repeated below it
-    expect(planMeta({ event_name: 'Dinner', occasion: null }, false, null)).toBe('')
+    expect(planMeta({ event_name: 'Dinner', occasion: null }, undefined, null)).toBe('')
+    expect(planMeta({ event_name: 'Movie', occasion: null }, 'Movie', null)).toBe('')
   })
 })

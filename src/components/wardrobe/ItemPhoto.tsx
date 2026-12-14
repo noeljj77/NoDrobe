@@ -13,6 +13,9 @@ interface ItemPhotoProps {
   fallbackPath?: string | null
 }
 
+/** Links already shown since the app opened: the browser has them, so they appear at once instead of fading in again. */
+const shown = new Set<string>()
+
 /** A private wardrobe photo on its oat backing, with loading and missing states. */
 export function ItemPhoto({ path, alt, className, priority, fallbackPath }: ItemPhotoProps) {
   const main = usePhotoUrl(path)
@@ -21,6 +24,7 @@ export function ItemPhoto({ path, alt, className, priority, fallbackPath }: Item
   const fallback = usePhotoUrl(needFallback ? fallbackPath : null)
   const url = needFallback ? fallback.data : main.data
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
+  const ready = !!url && (loadedUrl === url || shown.has(url))
 
   const unavailable = needFallback ? fallback.isError || fallback.data === null : main.isError || main.data === null || failed
   const showPlaceholder = !path || unavailable
@@ -37,16 +41,19 @@ export function ItemPhoto({ path, alt, className, priority, fallbackPath }: Item
         </div>
       ) : (
         <>
-          {loadedUrl !== url && <div className="absolute inset-0 animate-shimmer bg-well" aria-hidden />}
+          {!ready && <div className="absolute inset-0 animate-shimmer bg-well" aria-hidden />}
           {url && (
             <img
               src={url}
               alt={alt}
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
-              onLoad={() => setLoadedUrl(url)}
+              onLoad={() => {
+                shown.add(url)
+                setLoadedUrl(url)
+              }}
               onError={() => setFailed(true)}
-              className={cn('size-full object-cover transition-opacity duration-300', loadedUrl === url ? 'opacity-100' : 'opacity-0')}
+              className={cn('size-full object-cover transition-opacity duration-300', ready ? 'opacity-100' : 'opacity-0')}
             />
           )}
         </>

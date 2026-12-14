@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { confirmChange, findItem, patchItems, queueFieldChange } from '@/features/sync/changes'
+import { confirmChange, setLaundry } from '@/features/sync/changes'
 import { getSetting, saveSetting } from '@/features/settings/api'
 import type { Database } from '@/types/database'
 import { LAUNDRY_REMINDER_KEY, parseReminder, type LaundryReminder } from './laundry'
@@ -18,13 +18,8 @@ export function useSetLaundry() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ ids, status }: { ids: string[]; status: LaundryStatus }) => {
-      for (const id of ids) {
-        const item = findItem(qc, id)
-        if (item) await queueFieldChange({ table: 'clothing_items', id, label: item.name }, 'laundry_status', item.laundry_status, status)
-      }
-      patchItems(qc, ids, () => ({ laundry_status: status }))
+      confirmChange(MESSAGES[status](ids.length), await setLaundry(qc, ids, status))
     },
-    onSuccess: (_d, { ids, status }) => confirmChange(MESSAGES[status](ids.length)),
     onError: (e) => toast.error(e.message),
   })
 }

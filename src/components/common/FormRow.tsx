@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react'
+import { useId, type ComponentPropsWithRef, type ReactNode } from 'react'
 import { ChevronsUpDown } from 'lucide-react'
 
 /** A field as a row of a <ListGroup>: label on the left, its control on the right. */
@@ -41,5 +41,32 @@ export function MenuSelect({ options, none = 'None', ...rest }: MenuSelectProps)
       </select>
       <ChevronsUpDown className="pointer-events-none absolute right-0 size-4" strokeWidth={2} aria-hidden />
     </span>
+  )
+}
+
+/** A labelled select shaped like a TextField, for forms whose fields sit side by side. */
+export function SelectField({ label, options, none = 'None', ...rest }: MenuSelectProps & { label: string }) {
+  const id = useId()
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="text-[15px] font-medium">
+        {label}
+      </label>
+      <span className="relative flex items-center">
+        <select
+          id={id}
+          className="h-12 w-full cursor-pointer appearance-none truncate rounded-[14px] bg-field pr-9 pl-4 text-text outline-none focus:shadow-[0_0_0_2px_var(--c-ink)]"
+          {...rest}
+        >
+          <option value="">{none}</option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <ChevronsUpDown className="pointer-events-none absolute right-3 size-4 text-muted" strokeWidth={2} aria-hidden />
+      </span>
+    </div>
   )
 }

@@ -23,6 +23,8 @@ export type FieldChange = {
 export type WearChange =
   | { kind: 'wear-items'; itemIds: string[]; wornOn: string; setStatus: 'worn' | null; label: string }
   | { kind: 'wear-outfit'; outfitId: string; wornOn: string; setStatus: 'worn' | null; label: string }
+  /** Take back a wear logged by mistake. */
+  | { kind: 'unwear'; itemIds: string[]; wornOn: string; label: string }
 
 export type OutboxChange = FieldChange | WearChange
 

@@ -44,7 +44,7 @@ export function OutfitCollage({ pieces, className, label, max = 4 }: OutfitColla
         <div key={piece.id} className={cn('relative min-h-0', i === 0 && (n === 3 || n === 5) && 'row-span-2')}>
           <ItemPhoto path={piece.thumbnail_path} alt="" className="size-full [&_img]:bg-[#ecebe8] [&_img]:object-contain" />
           {extra > 0 && i === n - 1 && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-lg font-medium text-white">+{extra}</span>
+            <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-lg font-semibold text-white">+{extra}</span>
           )}
         </div>
       ))}

@@ -33,7 +33,7 @@ export function LaundryPage() {
               items={inLaundry}
               empty="Nothing in the laundry."
               bulk={inLaundry.length > 1 ? { label: 'All washed', onClick: () => set.mutate({ ids: inLaundry.map((i) => i.id), status: 'clean' }) } : undefined}
-              actions={(i) => [{ label: 'Clean', primary: true, onClick: () => set.mutate({ ids: [i.id], status: 'clean' }) }]}
+              actions={(i) => [{ label: 'Clean', onClick: () => set.mutate({ ids: [i.id], status: 'clean' }) }]}
             />
             <Group
               title="Worn since washing"
@@ -42,7 +42,7 @@ export function LaundryPage() {
               bulk={worn.length > 1 ? { label: 'All to laundry', onClick: () => set.mutate({ ids: worn.map((i) => i.id), status: 'in_laundry' }) } : undefined}
               actions={(i) => [
                 { label: 'Laundry', onClick: () => set.mutate({ ids: [i.id], status: 'in_laundry' }) },
-                { label: 'Clean', primary: true, onClick: () => set.mutate({ ids: [i.id], status: 'clean' }) },
+                { label: 'Clean', onClick: () => set.mutate({ ids: [i.id], status: 'clean' }) },
               ]}
             />
           </div>
@@ -54,7 +54,6 @@ export function LaundryPage() {
 
 interface Action {
   label: string
-  primary?: boolean
   onClick: () => void
 }
 
@@ -62,20 +61,20 @@ function Group({ title, items, empty, bulk, actions }: { title: string; items: C
   const id = title.toLowerCase().replace(/\W+/g, '-')
   return (
     <section aria-labelledby={id}>
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 id={id} className="text-sm font-medium">
-          {title} <span className="font-normal text-muted">· {items.length}</span>
+      <div className="mb-1 flex items-center justify-between gap-3 px-4">
+        <h2 id={id} className="text-[15px] font-semibold text-muted">
+          {title} <span className="font-normal">· {items.length}</span>
         </h2>
         {bulk && (
-          <Button variant="ghost" size="sm" icon={<WashingMachine className="size-4" />} onClick={bulk.onClick}>
+          <Button variant="ghost" size="sm" className="-mr-4" icon={<WashingMachine className="size-4" />} onClick={bulk.onClick}>
             {bulk.label}
           </Button>
         )}
       </div>
       {items.length === 0 ? (
-        <p className="text-[15px] text-muted">{empty}</p>
+        <p className="px-4 text-[15px] text-muted">{empty}</p>
       ) : (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="list-card">
           {items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 py-2">
               <Link to={`/wardrobe/${i.id}`} className="flex min-w-0 flex-1 items-center gap-3 active:opacity-80">
@@ -92,7 +91,7 @@ function Group({ title, items, empty, bulk, actions }: { title: string; items: C
                     type="button"
                     onClick={a.onClick}
                     aria-label={`${a.label}: ${i.name}`}
-                    className={a.primary ? 'h-9 rounded-full bg-ink px-3.5 text-[13px] text-on-ink' : 'h-9 rounded-full bg-fill px-3.5 text-[14px] text-tint active:opacity-60'}
+                    className="h-9 rounded-full bg-fill px-3.5 text-[14px] font-medium text-tint active:opacity-60"
                   >
                     {a.label}
                   </button>

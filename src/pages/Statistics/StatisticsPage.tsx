@@ -109,16 +109,19 @@ function WardrobeTab() {
       </dl>
 
       <Section title="By category">
+        <div className={CHART}>
         <BarList
           label="Pieces per category"
           rows={stats.sections.map((s) => ({ key: s.key, label: s.label, value: s.count, display: `${s.count} · ${percent(s.count, stats.size)}` }))}
         />
+        </div>
       </Section>
 
       <Section title="By colour" hint={stats.noColour ? `Main colour of each piece; ${plural(stats.noColour, 'piece')} without one` : 'Main colour of each piece'}>
         {stats.colours.length === 0 ? (
           <p className="text-[15px] text-muted">Set a main colour on your pieces to see this.</p>
         ) : (
+          <div className={CHART}>
           <BarList
             label="Pieces per main colour"
             rows={stats.colours.slice(0, 8).map((c) => ({
@@ -129,6 +132,7 @@ function WardrobeTab() {
               marker: <span className="size-3.5 shrink-0 rounded-full border border-black/10 dark:border-white/25" style={{ backgroundColor: getColour(c.key)?.hex }} aria-hidden />,
             }))}
           />
+          </div>
         )}
         {stats.colours.length > 8 && <p className="mt-3 text-[13px] text-muted">and {plural(stats.colours.length - 8, 'more colour')}</p>}
       </Section>
@@ -137,16 +141,17 @@ function WardrobeTab() {
         {stats.brands.length === 0 ? (
           <p className="text-[15px] text-muted">Add a brand to your pieces to see which you buy most.</p>
         ) : (
-          <table className="w-full text-[14px]">
+          <div className={CHART}>
+          <table className="w-full table-fixed text-[15px]">
             <caption className="sr-only">Brands by number of pieces</caption>
             <thead className="text-[12px] text-muted">
               <tr className="border-b border-line">
-                <th scope="col" className="py-2 text-left font-normal">Brand</th>
-                <th scope="col" className="py-2 text-right font-normal">Pieces</th>
-                <th scope="col" className="py-2 text-right font-normal">Spent</th>
+                <th scope="col" className="w-1/2 pb-2 text-left font-normal">Brand</th>
+                <th scope="col" className="pb-2 text-right font-normal">Pieces</th>
+                <th scope="col" className="pb-2 text-right font-normal">Spent</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line border-b border-line">
+            <tbody className="divide-y divide-line">
               {stats.brands.map((b) => (
                 <tr key={b.brand}>
                   <th scope="row" className="truncate py-3 text-left font-normal">{b.brand}</th>
@@ -156,12 +161,15 @@ function WardrobeTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Section>
 
       {stats.outfitMonths.length > 1 && (
         <Section title="Outfits created" hint="Per month, over the last year">
+          <div className={CHART}>
           <MonthlyBars data={stats.outfitMonths.map((m) => ({ month: m.month, value: m.count }))} caption="Outfits created per month" valueLabel="Outfits created" />
+          </div>
         </Section>
       )}
     </>
@@ -220,18 +228,21 @@ function WearingTab() {
       <dl className="mb-10 grid grid-cols-2 gap-3">
         <Tile label="Days logged" value={stats.daysLogged} note={`${stats.wearsPerWeek} per week`} />
         <Tile label="Pieces worn" value={`${stats.piecesWorn}`} note={`${Math.round(stats.wardrobeShare * 100)}% of ${total} pieces`} />
-        <Tile label="Times pieces were worn" value={stats.wears} />
-        <Tile label="Never worn" value={stats.neverWorn.length} note={range === 'all' ? 'since added' : 'in this period'} />
+        <Tile label="Total wears" value={stats.wears} />
+        <Tile label={range === 'all' ? 'Never worn' : 'Not worn'} value={stats.neverWorn.length} note={range === 'all' ? 'since added' : 'owned all that time'} />
       </dl>
 
       {stats.months.length > 1 && (
         <Section title="Days logged per month">
+          <div className={CHART}>
           <MonthlyBars data={stats.months.map((m) => ({ month: m.month, value: m.days }))} caption="Days with clothes logged, per month" valueLabel="Days logged" />
+          </div>
         </Section>
       )}
 
       {stats.sectionWears.length > 0 && (
         <Section title="Most worn categories" hint="Share of everything worn in this period">
+          <div className={CHART}>
           <BarList
             label="Wears per category"
             rows={stats.sectionWears.map((s) => ({
@@ -241,6 +252,7 @@ function WearingTab() {
               display: `${percent(s.wears, stats.wears)} · ${s.wears}×`,
             }))}
           />
+          </div>
         </Section>
       )}
 
@@ -254,14 +266,14 @@ function WearingTab() {
         </Section>
       )}
 
-      <Section title="Never worn" hint={range === 'all' ? undefined : 'Owned for the whole period'}>
+      <Section title={range === 'all' ? 'Never worn' : 'Not worn'} hint={range === 'all' ? undefined : 'Owned for the whole period'}>
         <ItemList
           rows={stats.neverWorn.slice(0, 8).map((item) => ({ item, trailing: `added ${formatDistanceToNowStrict(parseISO(item.created_at))} ago` }))}
           empty="Everything you own was worn in this period."
         />
         {stats.neverWorn.length > 8 && <p className="mt-2 text-[13px] text-muted">and {stats.neverWorn.length - 8} more</p>}
         {stats.neverWorn.length > 0 && (
-          <Link to="/discover" className="mt-3 inline-block text-sm underline underline-offset-4">
+          <Link to="/discover" className="mt-1 inline-flex h-11 items-center text-[17px] text-tint active:opacity-50">
             Get outfit ideas
           </Link>
         )}
@@ -271,7 +283,7 @@ function WearingTab() {
         {stats.combinations.length === 0 ? (
           <p className="text-[15px] text-muted">Wear the same combination twice to see it here.</p>
         ) : (
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className="list-card">
             {stats.combinations.map((c) => {
               const pieces = c.itemIds.map((id) => items.get(id)).filter((i): i is ClothingItem => !!i)
               const body = (
@@ -287,7 +299,7 @@ function WearingTab() {
               return (
                 <li key={c.itemIds.join('+')}>
                   {c.outfit ? (
-                    <Link to={`/outfits/${c.outfit.id}`} className="flex items-center gap-3 py-2 active:bg-well">{body}</Link>
+                    <Link to={`/outfits/${c.outfit.id}`} className="flex items-center gap-3 py-2.5 active:opacity-60">{body}</Link>
                   ) : (
                     <div className="flex items-center gap-3 py-2">{body}</div>
                   )}
@@ -302,10 +314,10 @@ function WearingTab() {
         {stats.favourites.length === 0 ? (
           <p className="text-[15px] text-muted">Tap the heart on an outfit to see how often you wear your favourites.</p>
         ) : (
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className="list-card">
             {stats.favourites.map(({ outfit, days }) => (
               <li key={outfit.id}>
-                <Link to={`/outfits/${outfit.id}`} className="flex items-center gap-3 py-2 active:bg-well">
+                <Link to={`/outfits/${outfit.id}`} className="flex items-center gap-3 py-2.5 active:opacity-60">
                   <OutfitCollage pieces={outfitPieces(outfit, items)} label="" className="size-12 shrink-0 rounded-lg" />
                   <span className="min-w-0 flex-1 truncate text-[15px]">{outfit.name}</span>
                   <span className="shrink-0 text-[13px] text-muted">{days ? `worn ${plural(days, 'day')}` : 'not worn'}</span>
@@ -321,13 +333,16 @@ function WearingTab() {
 
 function Tile({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
   return (
-    <div className="rounded-2xl bg-field p-4">
+    <div className="rounded-[20px] bg-field p-4">
       <dt className="text-[13px] text-muted">{label}</dt>
-      <dd className="mt-1 truncate font-display text-[2rem] leading-none tracking-[-0.02em] tabular-nums">{value}</dd>
+      <dd className="mt-1 truncate font-display text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{value}</dd>
       {note && <dd className="mt-1.5 text-[12px] text-muted">{note}</dd>}
     </div>
   )
 }
+
+/** Charts sit on a card; lists bring their own. */
+const CHART = 'rounded-[20px] bg-field p-4'
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -342,10 +357,10 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 function ItemList({ rows, empty }: { rows: { item: ClothingItem; trailing: string }[]; empty?: string }) {
   if (rows.length === 0) return <p className="text-[15px] text-muted">{empty}</p>
   return (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul className="list-card">
       {rows.map(({ item, trailing }) => (
         <li key={item.id}>
-          <Link to={`/wardrobe/${item.id}`} className="flex items-center gap-3 py-2 active:bg-well">
+          <Link to={`/wardrobe/${item.id}`} className="flex items-center gap-3 py-2.5 active:opacity-60">
             <ItemPhoto path={item.thumbnail_path} alt="" className="aspect-[4/5] w-10 shrink-0 rounded-md" />
             <span className="min-w-0 flex-1 truncate text-[15px]">{item.name}</span>
             <span className="shrink-0 text-[13px] text-muted tabular-nums">{trailing}</span>

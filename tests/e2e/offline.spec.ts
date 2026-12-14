@@ -61,8 +61,9 @@ test('quick changes work offline and sync later; conflicts wait for a decision',
   await page.getByLabel('Name').fill('Navy chinos (slim)')
   await page.getByRole('button', { name: 'Cancel' }).click()
 
-  // A screen never opened before says so instead of breaking
-  await page.getByRole('link', { name: 'Discover' }).click()
+  // The tabs load ahead of time; another screen never opened before says so instead of breaking
+  await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('link', { name: /Statistics/ }).click()
   await expect(page.getByRole('heading', { name: "This screen isn't on this phone yet." })).toBeVisible()
   await page.getByRole('button', { name: 'Go back' }).click()
 

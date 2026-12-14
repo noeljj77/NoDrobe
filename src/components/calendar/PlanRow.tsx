@@ -10,9 +10,9 @@ import type { OutfitWithItems } from '@/features/outfits/types'
 
 /** Compact plan row (lists, Home): opens the day in the calendar. */
 export function PlanRow({ plan, outfit, items, today }: { plan: Plan; outfit: OutfitWithItems | undefined; items: ReadonlyMap<string, ClothingItem>; today: string }) {
-  const meta = planMeta(plan, !!outfit, plan.occasion ? labelFor(OCCASIONS, plan.occasion) : null)
+  const meta = planMeta(plan, outfit?.name, plan.occasion ? labelFor(OCCASIONS, plan.occasion) : null)
   return (
-    <Link to={`/calendar?date=${plan.scheduled_date}`} className="flex items-center gap-3 py-2.5 active:bg-well">
+    <Link to={`/calendar?date=${plan.scheduled_date}`} className="flex items-center gap-3 py-2.5 active:opacity-60">
       {outfit ? (
         <OutfitCollage pieces={outfitPieces(outfit, items)} label="" className="size-14 shrink-0 rounded-xl" />
       ) : (

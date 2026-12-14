@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ChevronDown, Heart, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/app/providers/AuthProvider'
-import { Chip, SegmentedControl, TextArea, TextField, Switch } from '@/components/common'
+import { Chip, SegmentedControl, SelectField, TextArea, TextField, Switch } from '@/components/common'
 import { useCategoryMutations } from '@/features/clothing/hooks'
 import { currencySymbol } from '@/constants/currency'
 import { suggestItemName } from '@/features/clothing/naming'
@@ -158,9 +158,9 @@ export function ItemForm({
           control={control}
           name="is_favourite"
           render={({ field }) => (
-            <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl bg-field px-4">
-              <span className="flex items-center gap-3 text-[15px]">
-                <Heart className={cn('size-5', field.value && 'fill-current')} strokeWidth={1.5} aria-hidden />
+            <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-[20px] bg-field px-4">
+              <span className="flex items-center gap-3 text-[17px]">
+                <Heart className={cn('size-5 text-tint', field.value && 'fill-current')} strokeWidth={1.75} aria-hidden />
                 Favourite
               </span>
               <Switch checked={field.value} onChange={(e) => field.onChange(e.target.checked)} />
@@ -168,15 +168,15 @@ export function ItemForm({
           )}
         />
 
-        <details open={expanded} className="group rounded-[var(--radius-photo)] bg-field">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+        <details open={expanded} className="group rounded-[20px] bg-field">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-[17px] [&::-webkit-details-marker]:hidden">
             More details
-            <span className="flex items-center gap-2 text-sm font-normal text-muted">
+            <span className="flex items-center gap-2 text-[15px] text-muted">
               Optional
-              <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+              <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden />
             </span>
           </summary>
-          <div className="flex flex-col gap-7 border-t border-line px-4 pt-5 pb-6">
+          <div className="flex flex-col gap-7 px-4 pt-2 pb-6 [--c-field:var(--c-fill)]">
             <Controller
               control={control}
               name="secondary_colour"
@@ -195,23 +195,7 @@ export function ItemForm({
 
             <div className="grid grid-cols-2 gap-3">
               <TextField label="Material" list={materialListId} error={errors.material?.message} {...register('material')} />
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor={`${id}-pattern`} className="text-sm font-medium">
-                  Pattern
-                </label>
-                <select
-                  id={`${id}-pattern`}
-                  className="h-12 w-full rounded-xl bg-field px-3 text-text outline-none focus-visible:shadow-[0_0_0_2px_var(--c-ink)]"
-                  {...register('pattern')}
-                >
-                  <option value="">Not set</option>
-                  {PATTERNS.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField label="Pattern" none="Not set" options={PATTERNS} {...register('pattern')} />
             </div>
             <datalist id={materialListId}>
               {MATERIAL_SUGGESTIONS.map((m) => (

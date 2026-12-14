@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Link } from 'react-router'
 import { Heart } from 'lucide-react'
 import type { ClothingItem } from '@/features/clothing/types'
@@ -11,8 +12,8 @@ interface ItemCardProps {
   from?: string
 }
 
-/** A wardrobe grid tile: photo first, quiet caption below. */
-export function ItemCard({ item, subtitle, from }: ItemCardProps) {
+/** A wardrobe grid tile: photo first, quiet caption below. Memoised so typing a search doesn't redraw every tile. */
+export const ItemCard = memo(function ItemCard({ item, subtitle, from }: ItemCardProps) {
   const dimmed = item.laundry_status === 'in_laundry'
   return (
     <Link to={`/wardrobe/${item.id}`} state={from ? { from } : undefined} className="group block active:opacity-80">
@@ -37,4 +38,4 @@ export function ItemCard({ item, subtitle, from }: ItemCardProps) {
       </div>
     </Link>
   )
-}
+})

@@ -21,6 +21,7 @@ import { useCacheWishlistItem, useWishlistItem } from '@/features/wishlist/hooks
 import { toItemPrefill } from '@/features/wishlist/wishlist'
 import { getSignedUrl } from '@/services/storage/signedUrls'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useGoBack } from '@/hooks/useGoBack'
 import { useFormDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
@@ -29,6 +30,7 @@ const FORM_ID = 'add-item-form'
 export function AddItemPage() {
   useDocumentTitle('Add clothing')
   const navigate = useNavigate()
+  const goBack = useGoBack('/wardrobe')
   const [params] = useSearchParams()
   const { user } = useAuth()
   const qc = useQueryClient()
@@ -114,7 +116,7 @@ export function AddItemPage() {
   const close = () => {
     if (photoStep.photo && !window.confirm('Discard this item? The photo and details will be lost.')) return
     void draft.clear()
-    navigate(-1)
+    goBack()
   }
 
   const onSubmit = async (values: ItemFormValues) => {

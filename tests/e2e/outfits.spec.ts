@@ -90,7 +90,9 @@ test('build, wear, duplicate, edit and delete an outfit', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'White & black casual (copy)' })).toBeVisible()
   await page.getByRole('button', { name: 'Delete outfit' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(page).toHaveURL(/\/outfits$/)
+  // Back to where the copy was made from
+  await expect(page).toHaveURL(new RegExp(`/outfits/${outfitId}$`))
+  await page.getByRole('button', { name: 'Back' }).click()
   await expect(page.getByText('1 outfit', { exact: true })).toBeVisible()
 
   // Edit: swap the top without rebuilding

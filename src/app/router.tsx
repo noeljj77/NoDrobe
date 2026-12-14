@@ -79,3 +79,16 @@ export const router = createBrowserRouter([
 ])
 
 installNavTransitions(router)
+
+/** Load the tab screens quietly once the first one is up, so the first tap on a tab doesn't wait for code. */
+export function preloadTabs() {
+  void Promise.allSettled([
+    import('@/pages/Home/HomePage'),
+    import('@/pages/Wardrobe/WardrobePage'),
+    import('@/pages/Wardrobe/ItemDetailPage'),
+    import('@/pages/OutfitStudio/OutfitsPage'),
+    import('@/pages/OutfitStudio/OutfitDetailPage'),
+    import('@/pages/Discover/DiscoverPage'),
+    import('@/pages/Calendar/CalendarPage'),
+  ])
+}

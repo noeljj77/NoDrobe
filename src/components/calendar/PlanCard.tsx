@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { Check, Pencil, Repeat, Shirt, Trash2 } from 'lucide-react'
+import { Check, Shirt } from 'lucide-react'
+import { Button } from '@/components/common'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { labelFor, OCCASIONS } from '@/features/clothing/options'
 import type { ClothingItem } from '@/features/clothing/types'
@@ -21,14 +22,16 @@ interface Props {
   onRemove?: () => void
 }
 
+const action = 'flex h-10 items-center justify-center rounded-full bg-fill px-1 text-[15px] font-medium whitespace-nowrap text-tint active:opacity-60'
+
 /** One planned outfit: what, when, why, and what you can do with it. */
 export function PlanCard({ plan, outfit, items, today, showDate, worn, wearing, onWear, onRemove }: Props) {
   const title = planTitle(plan, outfit)
-  const meta = planMeta(plan, !!outfit, plan.occasion ? labelFor(OCCASIONS, plan.occasion) : null, showDate ? formatDayLabel(plan.scheduled_date, today) : undefined)
+  const meta = planMeta(plan, outfit?.name, plan.occasion ? labelFor(OCCASIONS, plan.occasion) : null, showDate ? formatDayLabel(plan.scheduled_date, today) : undefined)
   const actions = !!(onWear || onRemove)
 
   return (
-    <article className="rounded-2xl bg-field p-3" aria-label={`${title}${showDate ? `, ${formatDayLabel(plan.scheduled_date, today)}` : ''}`}>
+    <article className="rounded-[20px] bg-field p-3" aria-label={`${title}${showDate ? `, ${formatDayLabel(plan.scheduled_date, today)}` : ''}`}>
       <div className="flex gap-3">
         {outfit ? (
           <Link to={`/outfits/${outfit.id}`} className="shrink-0 active:opacity-80" aria-label={`Open ${outfit.name}`}>
@@ -51,26 +54,27 @@ export function PlanCard({ plan, outfit, items, today, showDate, worn, wearing, 
         </div>
       </div>
       {actions && (
-        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">
+        <div className="mt-3 space-y-2">
           {onWear && !worn && canWearPlan(plan, today) && outfit && (
-            <button type="button" onClick={onWear} disabled={wearing} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] text-on-ink disabled:opacity-60">
-              <Shirt className="size-3.5" aria-hidden />
+            <Button fullWidth onClick={onWear} loading={wearing} icon={<Shirt className="size-4" aria-hidden />}>
               {plan.scheduled_date === today ? 'Wear today' : 'Log as worn'}
-            </button>
+            </Button>
           )}
-          <Link to={`/calendar/plans/${plan.id}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-fill px-3.5 text-[14px] text-tint active:opacity-60">
-            <Pencil className="size-3.5" aria-hidden /> Edit
-          </Link>
-          {outfit && (
-            <Link to={`/calendar/plan?outfit=${outfit.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-fill px-3.5 text-[14px] text-tint active:opacity-60">
-              <Repeat className="size-3.5" aria-hidden /> Plan again
+          <div className="grid auto-cols-fr grid-flow-col gap-2">
+            <Link to={`/calendar/plans/${plan.id}/edit`} className={action}>
+              Edit
             </Link>
-          )}
-          {onRemove && (
-            <button type="button" onClick={onRemove} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-fill px-3.5 text-[14px] text-tint active:opacity-60" aria-label={`Remove plan: ${title}`}>
-              <Trash2 className="size-3.5" aria-hidden /> Remove
-            </button>
-          )}
+            {outfit && (
+              <Link to={`/calendar/plan?outfit=${outfit.id}`} className={action}>
+                Plan again
+              </Link>
+            )}
+            {onRemove && (
+              <button type="button" onClick={onRemove} className={action} aria-label={`Remove plan: ${title}`}>
+                Remove
+              </button>
+            )}
+          </div>
         </div>
       )}
     </article>

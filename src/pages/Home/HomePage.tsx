@@ -1,6 +1,6 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
-import { BarChart3, Camera, Heart, Layers, Settings, Smartphone, Sparkles, SwatchBook, WashingMachine } from 'lucide-react'
+import { BarChart3, Camera, Heart, Layers, Plus, Settings, Smartphone, SwatchBook, WashingMachine } from 'lucide-react'
 import { ButtonLink, EmptyState, IconLink, ListGroup, ListRowLink, SectionHeader, Skeleton } from '@/components/common'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { useClothingItems } from '@/features/clothing/hooks'
@@ -68,10 +68,22 @@ export function HomePage() {
         <>
           <LaundryReminderBanner />
           <TodayCard />
+          <QuickActions />
           <ComingUp />
 
+          <ItemStrip title="Recently added" items={added} action={{ label: 'See all', to: '/wardrobe' }} />
+          {wornOutfits.length > 0 ? (
+            <OutfitStrip title="Recently worn" outfits={wornOutfits} items={itemMap} />
+          ) : worn.length > 0 && (
+            <ItemStrip
+              title="Recently worn"
+              items={worn}
+              action={{ label: 'See all', to: '/wardrobe?sort=recently-worn' }}
+            />
+          )}
+
           <section className="mb-10" aria-label="Wardrobe overview">
-            <Link to="/wardrobe" className="block rounded-[var(--radius-photo)] bg-field p-5 active:bg-well">
+            <Link to="/wardrobe" className="block rounded-[20px] bg-field p-5 active:opacity-70">
               <p className="flex items-baseline gap-2">
                 <span className="font-display text-[3.25rem] leading-none tracking-[-0.03em]">{overview.total}</span>
                 <span className="text-[15px] text-muted">{overview.total === 1 ? 'piece' : 'pieces'} in your wardrobe</span>
@@ -84,33 +96,12 @@ export function HomePage() {
               </dl>
             </Link>
           </section>
-
-          <ItemStrip title="Recently added" items={added} action={{ label: 'See all', to: '/wardrobe' }} />
-          {wornOutfits.length > 0 ? (
-            <OutfitStrip title="Recently worn" outfits={wornOutfits} items={itemMap} />
-          ) : worn.length > 0 && (
-            <ItemStrip
-              title="Recently worn"
-              items={worn}
-              action={{ label: 'See all', to: '/wardrobe?sort=recently-worn' }}
-            />
-          )}
         </>
       )}
 
-      <section className="mb-10" aria-label="Quick actions">
-        <SectionHeader title="Quick actions" />
-        <div className="grid grid-cols-2 gap-3">
-          <QuickAction to="/wardrobe/new" icon={<Camera />} label="Add clothing" />
-          <QuickAction to="/outfits/new" icon={<Layers />} label="Create outfit" />
-          <QuickAction to="/discover" icon={<Sparkles />} label="Generate outfit" />
-          <QuickAction to="/wishlist" icon={<Heart />} label="Wishlist" />
-        </div>
-      </section>
-
       <ListGroup title="More">
         <ListRowLink to="/statistics" icon={<BarChart3 />} color="bg-[#5856d6]" label="Statistics" description="What you wear and what you don't" />
-          <ListRowLink to="/laundry" icon={<WashingMachine />} color="bg-[#30b0c7]" label="Laundry" description={overview.inLaundry ? `${overview.inLaundry} in the laundry` : 'Worn pieces and washing'} />
+        {all.length === 0 && !isPending && <ListRowLink to="/wishlist" icon={<Heart />} color="bg-[#ff375f]" label="Wishlist" description="Things you'd like to buy" />}
         {!installed && (
           <ListRowLink to="/install" icon={<Smartphone />} color="bg-[#007aff]" label="Install on iPhone" description="Add NoDrobe to your Home Screen" />
         )}
@@ -167,14 +158,23 @@ function OutfitStrip({ title, outfits, items }: { title: string; outfits: Outfit
   )
 }
 
-function QuickAction({ to, icon, label }: { to: string; icon: ReactNode; label: string }) {
+const ACTIONS = [
+  { to: '/wardrobe/new', icon: Plus, label: 'Add piece' },
+  { to: '/outfits/new', icon: Layers, label: 'New outfit' },
+  { to: '/laundry', icon: WashingMachine, label: 'Laundry' },
+  { to: '/wishlist', icon: Heart, label: 'Wishlist' },
+] as const
+
+/** The things done most, one tap from Home. */
+function QuickActions() {
   return (
-    <Link
-      to={to}
-      className="flex h-14 items-center gap-2.5 rounded-[var(--radius-photo)] bg-field px-3.5 text-[15px] whitespace-nowrap active:bg-well [&_svg]:size-5 [&_svg]:stroke-[1.5]"
-    >
-      <span className="text-tint">{icon}</span>
-      {label}
-    </Link>
+    <nav aria-label="Quick actions" className="mb-10 grid grid-cols-4 gap-2">
+      {ACTIONS.map(({ to, icon: Icon, label }) => (
+        <Link key={to} to={to} className="flex flex-col items-center gap-1.5 rounded-[20px] bg-field px-1 pt-3.5 pb-3 active:opacity-60">
+          <Icon className="size-6 text-tint" strokeWidth={1.75} aria-hidden />
+          <span className="text-[13px] leading-tight">{label}</span>
+        </Link>
+      ))}
+    </nav>
   )
 }

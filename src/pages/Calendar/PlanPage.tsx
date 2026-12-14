@@ -19,6 +19,7 @@ import { outfitPieces, suggestOutfitName, uniqueOutfitName } from '@/features/ou
 import { useItemMap, useOutfits, useSaveOutfit } from '@/features/outfits/hooks'
 import { EMPTY_OUTFIT_FORM } from '@/features/outfits/schema'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useGoBack } from '@/hooks/useGoBack'
 import { useRestorableDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { newSeed, recommend, type Recommendation } from '@/services/recommendation'
@@ -76,11 +77,12 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
   const errors: PlanErrors = validatePlan({ ...values, outfitId: generated ? 'new' : values.outfitId })
   const shown = submitted ? errors : {}
   const busy = savePlan.isPending || saveOutfit.isPending
+  const goBack = useGoBack(`/calendar?date=${initial.date}`)
   const dirty = JSON.stringify(values) !== JSON.stringify(initial) || !!generated
 
   const close = () => {
     void draft.clear()
-    navigate(`/calendar?date=${initial.date}`, { replace: true })
+    goBack()
   }
 
   async function submit() {
@@ -179,7 +181,7 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 [&>*]:px-2">
               <Button variant="secondary" icon={<Layers className="size-4" />} onClick={() => setPicker(true)} disabled={!outfits.data?.length}>
                 Choose outfit
               </Button>
