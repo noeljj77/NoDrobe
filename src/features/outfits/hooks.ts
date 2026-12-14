@@ -5,7 +5,7 @@ import { useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
 import { countUpcomingPlans, deleteOutfit, getOutfit, getOutfitWearDates, listOutfits, listRecentlyWornOutfitIds, saveOutfit } from './api'
 import { toDateKey } from '@/features/calendar/calendarGrid'
-import { confirmChange, findOutfit, patchOutfit, queueChange, queueFieldChange, showWear } from '@/features/sync/changes'
+import { confirmChange, findOutfit, logWornToday, patchOutfit, queueFieldChange } from '@/features/sync/changes'
 import type { OutfitWithItems } from './types'
 
 export const outfitKeys = {
@@ -119,11 +119,15 @@ export function useMarkOutfitWorn() {
       const outfit = findOutfit(qc, id)
       if (!outfit) throw new Error("This outfit isn't loaded yet. Try again in a moment.")
       // Pieces only become "worn" for today's outfit (logging an earlier day keeps a wash since).
-      const setWorn = wornOn === toDateKey(new Date())
-      await queueChange({ kind: 'wear-outfit', outfitId: id, wornOn, setStatus: setWorn ? 'worn' : null, label: outfit.name })
-      showWear(qc, outfit.outfit_items.map((i) => i.clothing_item_id), wornOn, id, setWorn)
+      const isToday = wornOn === toDateKey(new Date())
+      const undo = await logWornToday(
+        qc,
+        { kind: 'wear-outfit', outfitId: id, wornOn, setStatus: isToday ? 'worn' : null, label: outfit.name },
+        outfit.outfit_items.map((i) => i.clothing_item_id),
+      )
+      // An earlier day is logged from the calendar, which has its own remove button.
+      confirmChange(isToday ? 'Logged as worn today' : 'Logged as worn', isToday ? undo : undefined)
     },
-    onSuccess: () => confirmChange('Logged as worn'),
     onError: (error) => toast.error(error.message),
   })
 }

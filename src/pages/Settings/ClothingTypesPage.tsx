@@ -58,15 +58,15 @@ export function ClothingTypesPage() {
                       <h2 id={`cat-${parent.id}`} className="font-display text-xl tracking-[-0.01em]">
                         {parent.name}
                       </h2>
-                      <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setSheet({ mode: 'create', parent })}>
+                      <Button size="sm" variant="ghost" className="-mr-4" icon={<Plus className="size-4" />} onClick={() => setSheet({ mode: 'create', parent })}>
                         Add type
                       </Button>
                     </div>
 
                     {custom.length > 0 && (
-                      <ul className="mb-3 divide-y divide-line overflow-hidden rounded-[var(--radius-photo)] bg-field">
+                      <ul className="list-card mb-3">
                         {custom.map((c) => (
-                          <li key={c.id} className="flex min-h-14 items-center gap-2 pr-2 pl-4">
+                          <li key={c.id} className="flex min-h-14 items-center gap-1">
                             <span className="flex-1 text-[15px]">
                               {c.name}
                               <span className="ml-2 text-sm text-muted">{usage.get(c.id) ? `${usage.get(c.id)} ${usage.get(c.id) === 1 ? 'piece' : 'pieces'}` : 'Unused'}</span>
@@ -74,7 +74,7 @@ export function ClothingTypesPage() {
                             <IconButton label={`Rename ${c.name}`} onClick={() => setSheet({ mode: 'rename', category: c })}>
                               <Pencil className="size-4" strokeWidth={1.5} />
                             </IconButton>
-                            <IconButton label={`Delete ${c.name}`} onClick={() => onDelete(c)} className="text-danger">
+                            <IconButton label={`Delete ${c.name}`} onClick={() => onDelete(c)} className="-mr-3 text-danger">
                               <Trash2 className="size-4" strokeWidth={1.5} />
                             </IconButton>
                           </li>

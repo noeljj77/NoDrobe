@@ -17,6 +17,8 @@ import { createWishlistItem, saveWishlistEdits } from '@/features/wishlist/api'
 import { useCacheWishlistItem, useWishlist, useWishlistItem } from '@/features/wishlist/hooks'
 import { EMPTY_WISHLIST_FORM, toWishlistPayload, wishlistToFormValues, type WishlistFormValues } from '@/features/wishlist/wishlist'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useGoBack } from '@/hooks/useGoBack'
+import { sameValues } from '@/utils/sameValues'
 import { useRestorableDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
@@ -37,6 +39,8 @@ export function WishlistFormPage() {
   const photoStep = usePhotoStep()
   const [removePhoto, setRemovePhoto] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
+
+  const goBack = useGoBack(id ? `/wishlist/${id}` : '/wishlist')
 
   const brands = useMemo(
     () => [...new Set([...facetValues(items).brands, ...wishlist.flatMap((e) => (e.brand ? [e.brand] : []))])].sort(),
@@ -70,9 +74,10 @@ export function WishlistFormPage() {
   }
 
   const close = () => {
-    if (!editing && photoStep.photo && !window.confirm('Discard this wishlist item?')) return
+    const changed = !!photoStep.photo || removePhoto || !sameValues(latest.current ?? draft.values ?? defaults, defaults)
+    if (changed && !window.confirm(editing ? 'Discard your changes?' : 'Discard this wishlist item?')) return
     void draft.clear()
-    navigate(-1)
+    goBack()
   }
 
   const onSubmit = async (values: WishlistFormValues) => {
@@ -85,7 +90,7 @@ export function WishlistFormPage() {
       cache(saved)
       await draft.clear()
       toast.success(entry ? 'Changes saved' : `${saved.name} added to your wishlist`)
-      navigate(entry ? `/wishlist/${saved.id}` : '/wishlist', { replace: true })
+      goBack()
     } catch (e) {
       setProgress(null)
       toast.error(e instanceof Error ? e.message : "Couldn't save. Try again.")

@@ -45,12 +45,12 @@ export function DayPanel({ dateKey, today, info, outfits, items }: Props) {
   const nothing = info.plans.length === 0 && info.wornItemIds.length === 0
 
   return (
-    <section aria-label={format(parseISO(dateKey), 'EEEE d MMMM')} className="mt-6 border-t border-line pt-5">
+    <section aria-label={format(parseISO(dateKey), 'EEEE d MMMM')} className="mt-6 pb-6">
       <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h2 className="text-[15px] font-medium">
+        <h2 className="font-display text-[22px] leading-tight tracking-[-0.01em]">
           {label}
           {relative && (
-            <span className="ml-2 font-normal text-muted">{format(parseISO(dateKey), 'EEE d MMM')}</span>
+            <span className="ml-2 text-[15px] font-normal tracking-normal text-muted">{format(parseISO(dateKey), 'EEE d MMM')}</span>
           )}
         </h2>
       </div>
@@ -81,8 +81,8 @@ export function DayPanel({ dateKey, today, info, outfits, items }: Props) {
 
       {info.wornItemIds.length > 0 && (
         <div className="mb-5">
-          <h3 className="mb-2 text-[15px] font-medium">{dateKey === today ? 'Worn today' : 'Worn'}</h3>
-          <ul className="divide-y divide-line border-y border-line">
+          <h3 className="mb-2 px-4 text-[15px] font-semibold text-muted">{dateKey === today ? 'Worn today' : 'Worn'}</h3>
+          <ul className="list-card">
             {wornOutfits.map((o) => {
               const ids = o.outfit_items.map((i) => i.clothing_item_id).filter((id) => info.wornItemIds.includes(id))
               return (
@@ -98,7 +98,7 @@ export function DayPanel({ dateKey, today, info, outfits, items }: Props) {
             {loosePieces.map((i) => (
               <li key={i.id} className="flex items-center gap-3 py-2">
                 <Link to={`/wardrobe/${i.id}`} className="flex min-w-0 flex-1 items-center gap-3 active:opacity-80">
-                  <ItemPhoto path={i.thumbnail_path} alt="" className="aspect-[4/5] w-9 shrink-0 rounded-md" />
+                  <ItemPhoto path={i.thumbnail_path} alt="" className="aspect-[4/5] w-11 shrink-0 rounded-lg" />
                   <span className="truncate text-[15px]">{i.name}</span>
                 </Link>
                 <RemoveButton label={`Remove ${i.name} from this day`} onClick={() => setRemoval({ kind: 'wear', label: i.name, itemIds: [i.id] })} />
@@ -169,7 +169,7 @@ export function DayPanel({ dateKey, today, info, outfits, items }: Props) {
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted active:bg-well">
+    <button type="button" aria-label={label} onClick={onClick} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:opacity-50">
       <X className="size-4" aria-hidden />
     </button>
   )

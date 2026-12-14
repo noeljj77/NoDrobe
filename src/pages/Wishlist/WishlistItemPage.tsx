@@ -12,6 +12,7 @@ import type { WishlistItem } from '@/features/wishlist/types'
 import { PRIORITIES, shopName } from '@/features/wishlist/wishlist'
 import { getColour } from '@/services/colour/palette'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useGoBack } from '@/hooks/useGoBack'
 
 export function WishlistItemPage() {
   const { id = '' } = useParams()
@@ -58,6 +59,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
   const shop = shopName(entry.product_url)
   const colour = entry.colour ? getColour(entry.colour) : undefined
   const back = bought ? '/wishlist?show=bought' : '/wishlist'
+  const goBack = useGoBack(back)
 
   return (
     <>
@@ -135,8 +137,8 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
           </section>
 
           <section className="mt-8">
-            <h2 className="mb-1 text-sm font-medium">Details</h2>
-            <dl className="divide-y divide-line border-y border-line">
+            <h2 className="mb-2 px-4 text-[15px] font-semibold text-muted">Details</h2>
+            <dl className="list-card">
               {category && <Row label="Category">{parent ? `${parent.name} · ${category.name}` : category.name}</Row>}
               {colour && (
                 <Row label="Colour">
@@ -187,7 +189,7 @@ function WishlistDetail({ entry }: { entry: WishlistItem }) {
             <Button
               className="flex-1 bg-danger! text-white!"
               loading={del.isPending}
-              onClick={() => del.mutate(entry, { onSuccess: () => navigate(back, { replace: true }) })}
+              onClick={() => del.mutate(entry, { onSuccess: goBack })}
             >
               Remove
             </Button>

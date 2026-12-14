@@ -47,14 +47,14 @@ export function PhotoPicker({ onPick, variant = 'large', labelPrefix = 'Choose p
   )
 
   if (variant === 'icons') {
-    const icon = 'flex h-10 flex-1 items-center justify-center rounded-full bg-field text-text transition-colors active:bg-well'
+    const icon = 'flex h-10 flex-1 items-center justify-center rounded-full bg-fill text-tint transition-opacity active:opacity-60'
     return (
       <div className="flex gap-2">
         <button type="button" className={icon} onClick={() => cameraRef.current?.click()} aria-label={`${labelPrefix} with the camera`}>
-          <Camera className="size-4" strokeWidth={1.5} aria-hidden />
+          <Camera className="size-[18px]" strokeWidth={1.75} aria-hidden />
         </button>
         <button type="button" className={icon} onClick={() => libraryRef.current?.click()} aria-label={`${labelPrefix} from the photo library`}>
-          <Images className="size-4" strokeWidth={1.5} aria-hidden />
+          <Images className="size-[18px]" strokeWidth={1.75} aria-hidden />
         </button>
         {inputs}
       </div>
@@ -63,22 +63,22 @@ export function PhotoPicker({ onPick, variant = 'large', labelPrefix = 'Choose p
 
   const large = variant === 'large'
   const button = cn(
-    'flex items-center gap-3 rounded-[var(--radius-photo)] bg-field text-left transition-colors active:bg-well',
-    large ? 'flex-col items-start p-5' : 'h-11 justify-center gap-2 px-3 text-sm',
+    'flex items-center transition-opacity active:opacity-60',
+    large ? 'flex-col items-start gap-3 rounded-[20px] bg-field p-5 text-left [&_svg]:text-tint' : 'h-10 justify-center gap-1.5 rounded-full bg-fill px-2 text-[14px] font-medium text-tint',
     '[&_svg]:shrink-0',
   )
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className={cn('grid grid-cols-2', large ? 'gap-3' : 'gap-2')}>
       <button type="button" className={button} onClick={() => cameraRef.current?.click()}>
-        <Camera className={large ? 'size-7' : 'size-4'} strokeWidth={1.25} aria-hidden />
+        <Camera className={large ? 'size-7' : 'size-4'} strokeWidth={1.5} aria-hidden />
         <span>
           <span className={cn('block whitespace-nowrap', large && 'text-[15px] font-medium')}>{large ? 'Take photo' : 'Camera'}</span>
           {large && <span className="mt-0.5 block text-[13px] text-muted">Opens the camera</span>}
         </span>
       </button>
       <button type="button" className={button} onClick={() => libraryRef.current?.click()}>
-        <Images className={large ? 'size-7' : 'size-4'} strokeWidth={1.25} aria-hidden />
+        <Images className={large ? 'size-7' : 'size-4'} strokeWidth={1.5} aria-hidden />
         <span>
           <span className={cn('block', large && 'text-[15px] font-medium')}>{large ? 'Photo library' : 'Library'}</span>
           {large && <span className="mt-0.5 block text-[13px] text-muted">Pick an existing photo</span>}

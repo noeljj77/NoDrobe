@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { format, formatDistanceToNowStrict, isToday, parseISO } from 'date-fns'
 import { Check, Heart, Layers, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import { LAUNDRY_STATUSES, OCCASIONS, PATTERNS, SEASONS, STYLES, labelFor, type 
 import type { ClothingItem } from '@/features/clothing/types'
 import { getColour } from '@/services/colour/palette'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useGoBack } from '@/hooks/useGoBack'
 
 export function ItemDetailPage() {
   const { id = '' } = useParams()
@@ -48,7 +49,7 @@ export function ItemDetailPage() {
 }
 
 function ItemDetail({ item, backTo }: { item: ClothingItem; backTo: string }) {
-  const navigate = useNavigate()
+  const goBack = useGoBack(backTo)
   const { index: categories } = useCategories()
   const quick = useQuickUpdate()
   const logWear = useLogWear()
@@ -140,7 +141,7 @@ function ItemDetail({ item, backTo }: { item: ClothingItem; backTo: string }) {
         onClose={() => setConfirmDelete(false)}
         onDeleted={() => {
           toast.success(`${item.name} deleted`)
-          navigate(backTo, { replace: true })
+          goBack()
         }}
       />
     </>
@@ -200,7 +201,7 @@ function Details({ item }: { item: ClothingItem }) {
   return (
     <section className="mt-8">
       <h2 className="mb-2 px-4 text-[15px] font-semibold text-muted">Details</h2>
-      <dl className="divide-y divide-line rounded-[20px] bg-field px-4">
+      <dl className="list-card">
         {rows.map(([label, value]) => (
           <Row key={label} label={label}>
             {value}
@@ -227,7 +228,7 @@ function Usage({ itemId }: { itemId: string }) {
   if (!data || data.outfits.length === 0) return null
   return (
     <section className="mt-8">
-      <h2 className="mb-2 text-[15px] font-medium">In {data.outfits.length === 1 ? '1 outfit' : `${data.outfits.length} outfits`}</h2>
+      <h2 className="mb-2 px-4 text-[15px] font-semibold text-muted">In {data.outfits.length === 1 ? '1 outfit' : `${data.outfits.length} outfits`}</h2>
       <ul className="flex flex-wrap gap-2">
         {data.outfits.map((o) => (
           <li key={o.id}>

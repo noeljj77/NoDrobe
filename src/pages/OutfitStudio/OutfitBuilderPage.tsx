@@ -11,6 +11,7 @@ import { ItemPickerSheet } from '@/components/outfits/ItemPickerSheet'
 import { RatingInput } from '@/components/outfits/Rating'
 import { SwipeRow } from '@/components/outfits/SwipeRow'
 import { TagInput } from '@/components/outfits/TagInput'
+import { toDateKey } from '@/features/calendar/calendarGrid'
 import { OCCASIONS, STYLES } from '@/features/clothing/options'
 import { useCategories } from '@/features/clothing/hooks'
 import type { CategoryIndex, ClothingItem } from '@/features/clothing/types'
@@ -18,9 +19,11 @@ import { MAX_OUTFIT_ITEMS, paletteOf, selectionFromOutfit, suggestOutfitName } f
 import { useItemMap, useOutfit, useSaveOutfit } from '@/features/outfits/hooks'
 import { ROLE_BY_ID, roleForItem } from '@/features/outfits/roles'
 import { EMPTY_OUTFIT_FORM, outfitFormSchema, outfitToFormValues, type OutfitFormValues } from '@/features/outfits/schema'
-import { addRow, loadLayout, optionsFor, rowsFromSelection, saveLayout, selectionOf, shuffleRows, startRows, type StudioRow } from '@/features/outfits/studio'
+import { addRow, loadLayout, optionsFor, rowsFromSelection, saveLayout, selectionOf, shuffleRows, startRows, suggestPieces, type StudioRow } from '@/features/outfits/studio'
 import type { OutfitRole } from '@/features/outfits/types'
+import { newSeed } from '@/services/recommendation/random'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useGoBack } from '@/hooks/useGoBack'
 
 const FORM_ID = 'outfit-form'
 
@@ -44,6 +47,7 @@ export function OutfitBuilderPage() {
     )
   }
 
+  const layout = loadLayout()
   const startItem = params.get('item') ? map.get(params.get('item')!) : undefined
 
   return (
@@ -52,7 +56,7 @@ export function OutfitBuilderPage() {
       initialRows={() =>
         editing
           ? rowsFromSelection(selectionFromOutfit(outfit.data!.outfit_items).filter((s) => map.has(s.itemId)))
-          : startRows(loadLayout(), items ?? [], categories, startItem)
+          : startRows(layout, items ?? [], categories, startItem, suggestPieces(layout, items ?? [], categories, toDateKey(new Date()), newSeed(), startItem))
       }
       initialValues={editing ? outfitToFormValues(outfit.data!) : EMPTY_OUTFIT_FORM}
       items={items ?? []}
@@ -78,6 +82,7 @@ const EMPTY_TEXT: Partial<Record<OutfitRole, string>> = { top: 'No tops yet', bo
 
 function Builder({ outfitId, initialRows, initialValues, items, itemMap, categories }: BuilderProps) {
   const navigate = useNavigate()
+  const goBack = useGoBack(outfitId ? `/outfits/${outfitId}` : '/outfits')
   const save = useSaveOutfit()
   const [rows, setRows] = useState(initialRows)
   const [touched, setTouched] = useState(false)
@@ -150,7 +155,7 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
 
   const close = () => {
     if ((touched || formState.isDirty) && !window.confirm('Discard this outfit? Your changes will be lost.')) return
-    navigate(-1)
+    goBack()
   }
 
   const onSubmit = async (values: OutfitFormValues) => {
@@ -162,7 +167,8 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
       const saved = await save.mutateAsync({ id: outfitId, values, selection })
       if (!outfitId) saveLayout(rows)
       toast.success(outfitId ? 'Outfit saved' : `${saved.name} created`)
-      navigate(`/outfits/${saved.id}`, { replace: true })
+      if (outfitId) goBack()
+      else navigate(`/outfits/${saved.id}`, { replace: true })
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't save this outfit")
     }
@@ -245,7 +251,7 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
           <FormRow label="Style">
             <MenuSelect options={STYLES} {...register('style')} />
           </FormRow>
-          <Controller control={control} name="rating" render={({ field }) => <RatingInput inline value={field.value} onChange={field.onChange} label="Your rating" />} />
+          <Controller control={control} name="rating" render={({ field }) => <RatingInput inline value={field.value} onChange={field.onChange} label="Rating" />} />
           <Controller
             control={control}
             name="is_favourite"

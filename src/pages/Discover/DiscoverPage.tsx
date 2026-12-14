@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Check, Compass, Heart, History, Plus, RefreshCw, Shirt, Sparkles } from 'lucide-react'
+import { Check, Compass, History, Plus, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconButton, PageHeader } from '@/components/common'
 import { HistorySheet } from '@/components/discover/HistorySheet'
 import { ColourPicker } from '@/components/wardrobe/ColourPicker'
+import { OptionsSheet } from '@/components/discover/OptionsSheet'
 import { ExplanationSheet } from '@/components/discover/ExplanationSheet'
 import { SaveSuggestionSheet } from '@/components/discover/SaveSuggestionSheet'
 import { SuggestionCard } from '@/components/discover/SuggestionCard'
@@ -15,7 +16,7 @@ import { useDiscoverData, useLinkRecommendation, useLogRecommendation, useMarkIt
 import { EMPTY_SESSION, SESSION_KEY, type DiscoverSession } from '@/features/discover/session'
 import { choiceFromParams, choiceToParams, DEFAULT_OPTIONS, MODES, toPreferences, type DiscoverChoice, type DiscoverOptions } from '@/features/discover/params'
 import { suggestOutfitName, uniqueOutfitName } from '@/features/outfits/builder'
-import { useMarkOutfitWorn, useOutfitQuickUpdate, useOutfits, useSaveOutfit } from '@/features/outfits/hooks'
+import { useMarkOutfitWorn, useOutfits, useSaveOutfit } from '@/features/outfits/hooks'
 import { EMPTY_OUTFIT_FORM } from '@/features/outfits/schema'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useStoredState } from '@/hooks/useStoredState'
@@ -23,66 +24,77 @@ import { comboKey, newSeed, recommend, replacePiece, evaluate, type EngineInput,
 import { HARMONIES } from '@/services/recommendation/colour'
 import { WEATHER_OPTIONS } from '@/services/recommendation/weather'
 
-
-const SWAPS: { target: ReplaceTarget; label: string }[] = [
-  { target: 'top', label: 'Top' },
-  { target: 'full_body', label: 'Full outfit' },
-  { target: 'bottom', label: 'Bottom' },
-  { target: 'footwear', label: 'Shoes' },
-  { target: 'outerwear', label: 'Outerwear' },
-  { target: 'accessories', label: 'Accessories' },
-]
-
 export function DiscoverPage() {
   useDocumentTitle('Discover')
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const choice = useMemo(() => choiceFromParams(params), [params])
-  const setChoice = (patch: Partial<DiscoverChoice>) => setParams(choiceToParams({ ...choice, ...patch }), { replace: true })
   const [options, setOptions] = useStoredState<DiscoverOptions>('local', 'nodrobe.discover.options', DEFAULT_OPTIONS)
   const [session, setSession] = useStoredState<DiscoverSession>('session', SESSION_KEY, EMPTY_SESSION)
   const [explainOpen, setExplainOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [saveSheet, setSaveSheet] = useState<{ open: boolean; favourite: boolean; key: number }>({ open: false, favourite: false, key: 0 })
+  const [optionsOpen, setOptionsOpen] = useState(false)
+  const [saveSheet, setSaveSheet] = useState({ open: false, key: 0 })
 
   const data = useDiscoverData()
   const outfits = useOutfits()
   const log = useLogRecommendation()
   const link = useLinkRecommendation()
   const save = useSaveOutfit()
-  const quick = useOutfitQuickUpdate()
   const wearOutfit = useMarkOutfitWorn()
   const wearItems = useMarkItemsWorn()
   const today = toDateKey(new Date())
 
-  // Drop a remembered suggestion whose pieces were since deleted.
-  const known = useMemo(() => new Set(data.candidates.map((c) => c.item.id)), [data.candidates])
-  const rec = session.rec && !data.isPending && session.rec.pieces.every((p) => known.has(p.item.id)) ? session.rec : null
+  // Show a remembered suggestion's pieces as they are now; drop it if one was since deleted.
+  const known = useMemo(() => new Map(data.candidates.map((c) => [c.item.id, c.item])), [data.candidates])
+  const rec = useMemo(() => {
+    if (!session.rec || data.isPending || !session.rec.pieces.every((p) => known.has(p.item.id))) return null
+    return { ...session.rec, pieces: session.rec.pieces.map((p) => ({ ...p, item: known.get(p.item.id)! })) }
+  }, [session.rec, data.isPending, known])
   const saved = rec ? (outfits.data ?? []).find((o) => comboKey(o.outfit_items.map((i) => i.clothing_item_id)) === rec.key) : undefined
 
-  const input = (seed: number, exclude?: Set<string>): EngineInput => ({
+  const input = (seed: number, exclude?: Set<string>, forChoice = choice, forOptions = options): EngineInput => ({
     candidates: data.candidates,
-    prefs: toPreferences(choice, options),
+    prefs: toPreferences(forChoice, forOptions),
     history: data.history,
     today,
     seed,
     exclude,
   })
 
-  function show(result: RecommendResult, skip: DiscoverSession['skip'] = {}) {
+  function show(result: RecommendResult, skip: DiscoverSession['skip'] = {}, forChoice = choice) {
     if (!result.ok) {
       setSession((s) => ({ ...s, rec: null, failure: { message: result.message, missing: result.missing } }))
       return
     }
     const next = result.recommendation
-    setSession((s) => ({ rec: next, failure: null, shown: [...s.shown.filter((k) => k !== next.key), next.key].slice(-60), skip, historyId: null, wornToday: false }))
+    setSession((s) => ({ rec: next, failure: null, shown: [...s.shown.filter((k) => k !== next.key), next.key].slice(-60), skip, historyId: null }))
     log.mutate(
-      { key: next.key, itemIds: next.pieces.map((p) => p.item.id), mode: choice.mode, score: next.score },
+      { key: next.key, itemIds: next.pieces.map((p) => p.item.id), mode: forChoice.mode, score: next.score },
       { onSuccess: (id) => setSession((s) => (s.rec?.key === next.key ? { ...s, historyId: id } : s)) },
     )
   }
 
-  const generate = () => show(recommend(input(newSeed(), new Set(session.shown))))
+  const generate = (forChoice = choice, forOptions = options) => show(recommend(input(newSeed(), new Set(session.shown), forChoice, forOptions)), {}, forChoice)
+
+  // Changing what to suggest shows the result straight away.
+  const setChoice = (patch: Partial<DiscoverChoice>) => {
+    const next = { ...choice, ...patch }
+    setParams(choiceToParams(next), { replace: true })
+    generate(next)
+  }
+  const changeOptions = (next: DiscoverOptions) => {
+    setOptions(next)
+    generate(choice, next)
+  }
+
+  // Open on an idea rather than an empty page (once, when the clothes have loaded).
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current || !data.ready || data.items.length === 0) return
+    started.current = true
+    if (!rec) generate()
+  })
 
   function swap(target: ReplaceTarget) {
     if (!rec) return
@@ -121,41 +133,37 @@ export function DiscoverPage() {
     )
   }
 
-  function onFavourite() {
-    if (saved) quick.mutate({ id: saved.id, patch: { is_favourite: !saved.is_favourite } })
-    else setSaveSheet((s) => ({ open: true, favourite: true, key: s.key + 1 }))
-  }
-
   function onWear() {
     if (!rec) return
-    const done = { onSuccess: () => setSession((s) => ({ ...s, wornToday: true })) }
-    if (saved) wearOutfit.mutate({ id: saved.id, wornOn: today }, done)
-    else wearItems.mutate({ itemIds: rec.pieces.map((p) => p.item.id), wornOn: today }, done)
+    if (saved) wearOutfit.mutate({ id: saved.id, wornOn: today })
+    else wearItems.mutate({ itemIds: rec.pieces.map((p) => p.item.id), wornOn: today })
   }
 
   if (data.isPending) return <PageSkeleton />
 
   const hasCore = data.items.length > 0
-  const present = new Set(rec?.pieces.map((p) => (p.role === 'accessory' ? 'accessories' : p.role)))
-  const owns = (role: string) => data.candidates.some((c) => c.role === role)
-  const swaps = SWAPS.filter((s) =>
-    s.target === 'outerwear' ? owns('outerwear') : s.target === 'accessories' ? options.accessories && owns('accessory') : present.has(s.target),
-  )
+  const canAddOuterwear = !!rec && !rec.pieces.some((p) => p.role === 'outerwear') && data.candidates.some((c) => c.role === 'outerwear')
+  const wornToday = !!rec && rec.pieces.every((p) => p.item.last_worn_on === today)
   const palette = rec ? [...new Set(rec.pieces.map((p) => p.item.primary_colour).filter((c): c is string => !!c))] : []
 
   return (
     <>
       <PageHeader
         title="Discover"
-        subtitle="Outfit ideas made only from clothes you own."
         actions={
           hasCore && (
-            <IconButton label="Recent suggestions" onClick={() => setHistoryOpen(true)}>
-              <History className="size-[22px]" strokeWidth={1.5} />
-            </IconButton>
+            <>
+              <IconButton label="Recent suggestions" onClick={() => setHistoryOpen(true)}>
+                <History className="size-[22px]" strokeWidth={1.75} />
+              </IconButton>
+              <IconButton label="Suggestion options" onClick={() => setOptionsOpen(true)}>
+                <SlidersHorizontal className="size-[22px]" strokeWidth={1.75} />
+              </IconButton>
+            </>
           )
         }
       />
+      <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} options={options} onChange={changeOptions} />
       <HistorySheet
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
@@ -178,7 +186,7 @@ export function DiscoverPage() {
           />
         ) : (
           <div className="lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-10">
-            <section aria-label="What to suggest" className="space-y-5">
+            <section aria-label="What to suggest" className="space-y-3">
               <ChipRow label="Suggest by">
                 {MODES.map((m) => (
                   <Chip key={m.value} selected={choice.mode === m.value} onClick={() => setChoice({ mode: m.value })}>
@@ -188,25 +196,15 @@ export function DiscoverPage() {
               </ChipRow>
 
               <ModePanel choice={choice} setChoice={setChoice} />
-
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Options">
-                <Toggle label="Accessories" on={options.accessories} onChange={(v) => setOptions({ ...options, accessories: v })} />
-                <Toggle label="Allow partial outfits" on={options.allowPartial} onChange={(v) => setOptions({ ...options, allowPartial: v })} />
-                <Toggle label="Ignore wear history" on={options.ignoreHistory} onChange={(v) => setOptions({ ...options, ignoreHistory: v })} />
-              </div>
-
-              <Button fullWidth size="lg" onClick={generate} icon={rec ? <RefreshCw className="size-4" /> : <Sparkles className="size-4" />}>
-                {rec ? 'Regenerate' : 'Generate outfit'}
-              </Button>
             </section>
 
-            <section aria-live="polite" className="mt-8 lg:mt-0">
+            <section aria-live="polite" className="mt-5 lg:mt-0">
               {session.failure && (
-                <div role="alert" className="mb-6 rounded-2xl bg-field p-5">
+                <div role="alert" className="mb-6 rounded-[20px] bg-field p-5">
                   <p className="text-[15px]">{session.failure.message}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {session.failure.missing.length > 0 && !options.allowPartial && (
-                      <Button size="sm" variant="secondary" onClick={() => setOptions({ ...options, allowPartial: true })}>
+                      <Button size="sm" variant="secondary" onClick={() => changeOptions({ ...options, allowPartial: true })}>
                         Allow partial outfits
                       </Button>
                     )}
@@ -215,51 +213,33 @@ export function DiscoverPage() {
                 </div>
               )}
 
-              {rec ? (
+              {rec && (
                 <>
-                  <SuggestionCard rec={rec} onExplain={() => setExplainOpen(true)} />
-
-                  {swaps.length > 0 && (
-                    <div className="mt-5">
-                      <h3 className="mb-2 text-[15px] font-medium">Swap</h3>
-                      <ChipRow label="Swap a piece">
-                        {swaps.map((s) => (
-                          <Chip key={s.target} onClick={() => swap(s.target)}>
-                            {s.target === 'outerwear' && !present.has('outerwear') ? <Plus className="size-3.5" aria-hidden /> : <RefreshCw className="size-3.5" aria-hidden />}
-                            {s.target === 'outerwear' && !present.has('outerwear') ? 'Add outerwear' : s.label}
-                          </Chip>
-                        ))}
-                      </ChipRow>
-                    </div>
-                  )}
-
-                  <div className="mt-6 grid grid-cols-[1fr_auto] gap-2">
-                    {saved ? (
-                      <ButtonLink to={`/outfits/${saved.id}`} variant="secondary" icon={<Check className="size-4" />}>
-                        Saved as {saved.name}
-                      </ButtonLink>
-                    ) : (
-                      <Button onClick={() => setSaveSheet((s) => ({ open: true, favourite: false, key: s.key + 1 }))}>Save to My Outfits</Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      onClick={onFavourite}
-                      aria-pressed={saved ? saved.is_favourite : false}
-                      aria-label={saved?.is_favourite ? 'Remove from favourites' : 'Favourite'}
-                      icon={<Heart className={saved?.is_favourite ? 'size-4 fill-current' : 'size-4'} />}
-                    />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    fullWidth
-                    className="mt-2"
-                    disabled={session.wornToday}
-                    loading={wearOutfit.isPending || wearItems.isPending}
-                    onClick={onWear}
-                    icon={session.wornToday ? <Check className="size-4" /> : <Shirt className="size-4" />}
-                  >
-                    {session.wornToday ? 'Worn today' : 'Wear this today'}
-                  </Button>
+                  <SuggestionCard
+                    rec={rec}
+                    onExplain={() => setExplainOpen(true)}
+                    onSwap={swap}
+                    canAddOuterwear={canAddOuterwear}
+                    actions={
+                      <div className="grid grid-cols-3 gap-2 [&>*]:gap-1.5 [&>*]:px-1">
+                        <Button onClick={() => generate()} icon={<RefreshCw className="size-4" aria-hidden />}>
+                          Another
+                        </Button>
+                        {saved ? (
+                          <ButtonLink to={`/outfits/${saved.id}`} variant="secondary" icon={<Check className="size-4" aria-hidden />}>
+                            Saved
+                          </ButtonLink>
+                        ) : (
+                          <Button variant="secondary" onClick={() => setSaveSheet((s) => ({ open: true, key: s.key + 1 }))}>
+                            Save
+                          </Button>
+                        )}
+                        <Button variant="secondary" disabled={wornToday} loading={wearOutfit.isPending || wearItems.isPending} onClick={onWear}>
+                          {wornToday ? 'Worn today' : 'Wear today'}
+                        </Button>
+                      </div>
+                    }
+                  />
 
                   <ExplanationSheet open={explainOpen} onClose={() => setExplainOpen(false)} rec={rec} />
                   <SaveSuggestionSheet
@@ -267,19 +247,11 @@ export function DiscoverPage() {
                     open={saveSheet.open}
                     onClose={() => setSaveSheet((s) => ({ ...s, open: false }))}
                     defaultName={uniqueOutfitName(suggestOutfitName(palette, choice.mode === 'occasion' ? choice.occasion : ''), (outfits.data ?? []).map((o) => o.name))}
-                    defaultFavourite={saveSheet.favourite}
+                    defaultFavourite={false}
                     saving={save.isPending}
                     onSave={onSave}
                   />
                 </>
-              ) : (
-                !session.failure && (
-                  <div className="rounded-2xl border border-dashed border-line px-6 py-12 text-center">
-                    <Sparkles className="mx-auto size-6 text-muted" strokeWidth={1.5} aria-hidden />
-                    <p className="mt-3 text-[15px]">Pick how to choose, then generate an outfit.</p>
-                    <p className="mt-1 text-[13px] text-muted">Only clean clothes are used, and recent suggestions aren't repeated.</p>
-                  </div>
-                )
               )}
             </section>
           </div>
@@ -290,10 +262,9 @@ export function DiscoverPage() {
 }
 
 function ModePanel({ choice, setChoice }: { choice: DiscoverChoice; setChoice: (p: Partial<DiscoverChoice>) => void }) {
-  const hint = MODES.find((m) => m.value === choice.mode)?.hint
   switch (choice.mode) {
     case 'random':
-      return <p className="text-[13px] text-muted">{hint}. Works with everything in your wardrobe.</p>
+      return null
     case 'occasion':
       return (
         <ChipRow label="Occasion">
@@ -347,13 +318,4 @@ function ModePanel({ choice, setChoice }: { choice: DiscoverChoice; setChoice: (
         </div>
       )
   }
-}
-
-function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <Chip selected={on} onClick={() => onChange(!on)} className="h-8 px-3 text-[13px]">
-      {on && <Check className="size-3.5" aria-hidden />}
-      {label}
-    </Chip>
-  )
 }

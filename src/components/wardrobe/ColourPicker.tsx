@@ -37,7 +37,7 @@ export function ColourPicker({ label, value, onChange, allowNone, hint }: Colour
               />
               <span
                 className={cn(
-                  'flex size-9 items-center justify-center rounded-full border transition-transform peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink',
+                  'flex aspect-square w-full max-w-9 items-center justify-center rounded-full border transition-transform peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink',
                   selected ? 'scale-105 border-ink ring-2 ring-ink ring-offset-2 ring-offset-bg' : 'border-black/10 dark:border-white/25',
                 )}
                 style={{ backgroundColor: c.hex }}
@@ -46,7 +46,7 @@ export function ColourPicker({ label, value, onChange, allowNone, hint }: Colour
                   <Check className="size-4" strokeWidth={2.5} style={{ color: ['black', 'navy', 'brown', 'burgundy', 'purple', 'olive', 'green', 'blue', 'red', 'grey'].includes(c.name) ? '#fff' : '#000' }} aria-hidden />
                 )}
               </span>
-              <span className={cn('text-[10.5px] leading-none', selected ? 'text-text' : 'text-muted')}>{c.label}</span>
+              <span className={cn('text-[11px] leading-none tracking-[-0.02em]', selected ? 'text-text' : 'text-muted')}>{c.label}</span>
             </label>
           )
         })}

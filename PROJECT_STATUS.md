@@ -1,10 +1,29 @@
 # NoDrobe project status
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-14_
 
 ## Current phase
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
+
+**After launch: whole-app test and tidy-up** (2026-12-14). Every screen was used like an owner would, with a realistic local wardrobe (46 pieces, 13 outfits, three months of wear), in light and dark, at 320, 393 and 1280 px, and with an empty account.
+
+Bugs fixed:
+- Calendar: while another month was on screen, the panel below claimed nothing was planned for the selected day.
+- Signing out on one device signed out all of them; it now affects only that device.
+- Search missed close spellings: *tshirt*, *t shirt* and *t-shirt*, singular and plural, and common synonyms now match.
+- Back went to a fixed screen and lost your place. It now returns to the screen you came from (scroll, filters, and a search typed a moment before).
+- Cancel on an edited piece or wishlist item threw changes away without asking.
+- A new outfit opened on random, sometimes photo-less pieces; it now opens on a combination that goes together.
+- Wrapped button text and overlapping colour swatches on small phones; low-contrast small text in both themes.
+
+Easier to use:
+- **Home** leads with the outfit *planned* for today (or a suggestion, with *Another*), *Wear today* in one tap, then four shortcuts.
+- **Undo** on the message after logging a wear or changing laundry, also offline.
+- **Discover** opens on a suggestion and updates as soon as you pick an occasion, colour, style or weather. Each piece has its own swap button; rarely used settings moved to a sheet.
+- The same card lists on every screen; plan buttons, photo slots, statistics and forms tidied up.
+
+Faster: first download about 13 KB gzipped smaller (Supabase's unused live-update client left out), tab screens load ahead in the background, photos already seen appear at once, and typing a search no longer redraws every tile.
 
 **After launch: background removal and back photos** (2026-12-11, on branch `photos-wip` until the owner approves the hosted migration):
 - **Background removal on the phone**: after cropping, U²-Net-p + MobileSAM (WebAssembly, in a worker; ~30 MB of models downloaded once, then cached) cut the garment out; the mask is cleaned up (stripes bridged, specks dropped, holes filled), the garment straightened (up to ±20°) and centred on the oat backing. A *Cut out / Original* switch per photo; the uncut original is stored so a saved cut-out can be switched back from Edit. Older pieces can be cut out from Edit. Offline the first time, an error or over 40 s: the plain photo stays, with a calm note.
@@ -24,7 +43,7 @@ Phase 9:
 - **Deployed** on Vercel at **https://no-drobe.vercel.app** (2026-12-10), connected to the hosted Supabase project; Supabase Site URL and Redirect URLs point at it. (Per-deployment `*-no-l.vercel.app` links sit behind Vercel's login; always use the address above.)
 - **Sign in with Google: live and verified** (2026-12-10). "Continue with Google" (Supabase OAuth, `VITE_GOOGLE_SIGN_IN=true` in Vercel) signs in the existing owner account; Supabase linked the Google identity to it by email even with new sign-ups off (the user now lists both email and google providers). Any other Google account gets a clear message. Setup steps: DEPLOYMENT.md → Sign in with Google.
 - **Vercel config fixed**: `vercel.json` wasn't valid JSON (an unescaped `.` in the rewrite), so Vercel would have refused it on the first deploy. Fixed and checked (app paths go to `index.html`, files are served as files); built assets now get a one-year immutable cache.
-- **Performance**: first load is about 201 KB gzipped of JavaScript (React, router, Supabase, TanStack Query), then everything comes from the service worker. Screens, backup (zip) and charts load on demand. Possible later saving of about 25–30 KB: Supabase's realtime client is bundled but unused; dropping it means assembling the client from its parts, so it's left for now.
+- **Performance**: first load is about 188 KB gzipped of JavaScript (React, router, Supabase, TanStack Query), then everything comes from the service worker. Screens, backup (zip) and charts load on demand.
 
 ## Completed
 

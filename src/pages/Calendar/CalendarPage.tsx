@@ -9,7 +9,7 @@ import { PlanRow } from '@/components/calendar/PlanRow'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { buildMonthGrid, buildWeek, toDateKey, WEEK_STARTS_ON } from '@/features/calendar/calendarGrid'
 import { usePastPlanList, usePlansBetween, useUpcomingPlanList, useWearBetween } from '@/features/calendar/hooks'
-import { dayOf, summariseDays, planTitle } from '@/features/calendar/plans'
+import { dayOf, summariseDays, planMeta, planTitle } from '@/features/calendar/plans'
 import { outfitPieces } from '@/features/outfits/builder'
 import { useItemMap, useOutfits } from '@/features/outfits/hooks'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -51,8 +51,11 @@ export function CalendarPage() {
   }
 
   const days = useMemo(() => (view === 'week' ? buildWeek(selected) : buildMonthGrid(month)), [view, selected, month])
-  const from = days[0]!.key
-  const to = days[days.length - 1]!.key
+  // The panel below shows the selected day even while another month is on screen, so always load it too.
+  const first = days[0]!.key
+  const last = days[days.length - 1]!.key
+  const from = selectedKey < first ? selectedKey : first
+  const to = selectedKey > last ? selectedKey : last
   const plans = usePlansBetween(from, to)
   const wear = useWearBetween(from, to)
   const outfits = useOutfits()
@@ -124,7 +127,7 @@ export function CalendarPage() {
             {view === 'month' ? (
               <MonthGrid month={month} selectedKey={selectedKey} markers={markers} onSelect={selectDay} />
             ) : (
-              <ul className="divide-y divide-line border-y border-line" aria-label="Week">
+              <ul className="list-card" aria-label="Week">
                 {days.map((d) => {
                   const info = dayOf(summary, d.key)
                   const firstPlan = info.plans[0]
@@ -137,11 +140,18 @@ export function CalendarPage() {
                         type="button"
                         onClick={() => selectDay(d.date)}
                         aria-pressed={d.key === selectedKey}
-                        className={cn('flex w-full items-center gap-3 px-2 py-2 text-left active:bg-well', d.key === selectedKey && 'bg-well')}
+                        className="flex w-full items-center gap-3 py-2.5 text-left active:opacity-60"
                       >
                         <span className="w-10 shrink-0 text-center">
                           <span className="block text-[11px] text-muted">{format(d.date, 'EEE')}</span>
-                          <span className={cn('block text-lg tabular-nums', d.isToday && 'font-semibold underline underline-offset-4')}>{format(d.date, 'd')}</span>
+                          <span
+                            className={cn(
+                              'mx-auto flex size-8 items-center justify-center rounded-full text-[17px] tabular-nums',
+                              d.key === selectedKey ? 'bg-ink font-semibold text-on-ink' : d.isToday && 'font-semibold text-tint',
+                            )}
+                          >
+                            {format(d.date, 'd')}
+                          </span>
                         </span>
                         {shownOutfit ? (
                           <OutfitCollage pieces={outfitPieces(shownOutfit, items)} label="" className="size-12 shrink-0 rounded-lg" />
@@ -151,7 +161,7 @@ export function CalendarPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[15px]">{firstPlan ? planTitle(firstPlan, outfit) : wornOutfit ? wornOutfit.name : <span className="text-muted">Nothing planned</span>}</span>
                           <span className="block truncate text-[12px] text-muted">
-                            {[firstPlan && outfit && firstPlan.event_name, info.plans.length > 1 && `+${info.plans.length - 1} more`, info.wornItemIds.length > 0 && 'Worn']
+                            {[firstPlan && planMeta(firstPlan, outfit?.name, null), info.plans.length > 1 && `+${info.plans.length - 1} more`, info.wornItemIds.length > 0 && 'Worn']
                               .filter(Boolean)
                               .join(' · ')}
                           </span>
@@ -183,7 +193,7 @@ function PlanLists({ today, outfits, items }: { today: string; outfits: Readonly
   const past = usePastPlanList(today, showPast)
 
   const list = (plans: Plan[]) => (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul className="list-card">
       {plans.map((p) => (
         <li key={p.id}>
           <PlanRow plan={p} outfit={p.outfit_id ? outfits.get(p.outfit_id) : undefined} items={items} today={today} />
@@ -195,7 +205,7 @@ function PlanLists({ today, outfits, items }: { today: string; outfits: Readonly
   return (
     <div className="space-y-8 pb-8">
       <section aria-labelledby="upcoming-plans">
-        <h2 id="upcoming-plans" className="mb-2 text-[15px] font-medium">Upcoming</h2>
+        <h2 id="upcoming-plans" className="mb-2 px-4 text-[15px] font-semibold text-muted">Upcoming</h2>
         {upcoming.isPending ? (
           <Skeleton className="h-40 rounded-2xl" />
         ) : upcoming.data?.length ? (
@@ -205,7 +215,7 @@ function PlanLists({ today, outfits, items }: { today: string; outfits: Readonly
         )}
       </section>
       <section aria-labelledby="past-plans">
-        <h2 id="past-plans" className="mb-2 text-[15px] font-medium">Past plans</h2>
+        <h2 id="past-plans" className="mb-2 px-4 text-[15px] font-semibold text-muted">Past plans</h2>
         {!showPast ? (
           <Button variant="secondary" size="sm" onClick={() => setShowPast(true)}>
             Show past plans

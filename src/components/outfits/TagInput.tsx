@@ -30,17 +30,17 @@ export function TagInput({ label, value, onChange, error }: TagInputProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-[15px] font-medium">
         {label}
         <span className="ml-2 font-normal text-muted">Optional, up to {MAX_TAGS}</span>
       </label>
-      <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-xl bg-field px-2 py-1.5 focus-within:shadow-[0_0_0_2px_var(--c-ink)]">
+      <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-[14px] bg-field px-2 py-1.5 focus-within:shadow-[0_0_0_2px_var(--c-ink)]">
         {value.map((tag) => (
           <button
             key={tag}
             type="button"
             onClick={() => onChange(value.filter((t) => t !== tag))}
-            className="inline-flex h-8 items-center gap-1 rounded-full bg-well px-3 text-sm"
+            className="inline-flex h-9 items-center gap-1 rounded-full bg-surface px-3 text-[15px] dark:bg-well"
             aria-label={`Remove tag ${tag}`}
           >
             {tag}
@@ -56,7 +56,7 @@ export function TagInput({ label, value, onChange, error }: TagInputProps) {
           enterKeyHint="done"
           disabled={value.length >= MAX_TAGS}
           placeholder={value.length ? '' : 'e.g. rainy day, layered'}
-          className="h-8 min-w-[8rem] flex-1 bg-transparent px-2 text-[15px] outline-none placeholder:text-muted"
+          className="h-9 min-w-[8rem] flex-1 bg-transparent px-2 text-[15px] outline-none placeholder:text-muted"
         />
       </div>
       {error && (

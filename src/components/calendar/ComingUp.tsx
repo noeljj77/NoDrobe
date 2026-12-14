@@ -14,13 +14,15 @@ export function ComingUp() {
   const outfits = useOutfits()
   const { map: items } = useItemMap()
   const byId = useMemo(() => new Map((outfits.data ?? []).map((o) => [o.id, o])), [outfits.data])
-  const plans = (data ?? []).filter((p) => p.scheduled_date <= horizon).slice(0, 3)
+  // Today's outfit already has its own card above.
+  const lead = (data ?? []).find((p) => p.scheduled_date === today && p.outfit_id && byId.has(p.outfit_id))
+  const plans = (data ?? []).filter((p) => p !== lead && p.scheduled_date <= horizon).slice(0, 3)
   if (plans.length === 0) return null
 
   return (
     <section className="mb-10" aria-label="Coming up">
       <SectionHeader title="Coming up" action={{ label: 'Calendar', to: '/calendar?view=list' }} />
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="list-card">
         {plans.map((p) => (
           <li key={p.id}>
             <PlanRow plan={p} outfit={p.outfit_id ? byId.get(p.outfit_id) : undefined} items={items} today={today} />

@@ -66,7 +66,7 @@ export function OfflineSettingsPage() {
         {waiting.length > 0 && (
           <section className="mb-8">
             <h2 className="mb-2 font-display text-[1.375rem] leading-tight">Waiting to sync</h2>
-            <ul className="divide-y divide-line border-y border-line text-[15px]">
+            <ul className="list-card text-[15px]">
               {waiting.map((entry) => (
                 <li key={entry.id} className="py-3">
                   {describeChange(entry)}

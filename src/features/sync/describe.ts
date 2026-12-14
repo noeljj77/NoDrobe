@@ -12,6 +12,7 @@ function valueLabel(field: FieldChange['field'], value: FieldChange['to']): stri
 export function describeChange(entry: OutboxEntry): string {
   const c = entry.change
   if (c.kind === 'field') return `${c.label}: ${valueLabel(c.field, c.to)}`
+  if (c.kind === 'unwear') return `${c.label} not worn on ${format(parseISO(c.wornOn), 'd MMM')}`
   return `${c.label} worn on ${format(parseISO(c.wornOn), 'd MMM')}`
 }
 

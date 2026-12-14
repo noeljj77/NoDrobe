@@ -1,4 +1,5 @@
 import type { CategoryIndex, ClothingItem } from '@/features/clothing/types'
+import { recommend, toCandidates } from '@/services/recommendation/engine'
 import { orderSelection } from './builder'
 import { ROLE_BY_ID, roleForItem, roleOrder } from './roles'
 import type { OutfitRole, Selection } from './types'
@@ -36,12 +37,36 @@ export function optionsFor(target: StudioRow, rows: readonly StudioRow[], items:
   return [...fits.filter((i) => !washing(i)), ...fits.filter(washing)]
 }
 
-/** A new outfit: each remembered row showing the first piece that fits, built around `start` if given. */
-export function startRows(roles: readonly OutfitRole[], items: readonly ClothingItem[], categories: CategoryIndex, start?: ClothingItem): StudioRow[] {
+/**
+ * Pieces that go together for a new outfit's rows, so it opens on something worth
+ * wearing. Empty when there's no good match; the rows then show the newest pieces.
+ */
+export function suggestPieces(roles: readonly OutfitRole[], items: readonly ClothingItem[], categories: CategoryIndex, today: string, seed: number, start?: ClothingItem): ReadonlyMap<OutfitRole, string> {
+  const startRole = start && roleForItem(start, categories)
+  const wanted = (role: OutfitRole) => (startRole === 'full_body' ? role !== 'top' && role !== 'bottom' : role !== 'full_body') || role === startRole
+  const fitting = toCandidates(items, categories).filter(
+    (c) => c.item.id === start?.id || (c.role !== startRole && roles.includes(c.role) && wanted(c.role)),
+  )
+  // The editor is all pictures: pieces without one only step in where a slot has nothing else.
+  const pictured = new Set(fitting.filter((c) => c.item.thumbnail_path).map((c) => c.role))
+  const candidates = fitting.filter((c) => c.item.thumbnail_path || c.item.id === start?.id || !pictured.has(c.role))
+  const found = recommend({ candidates, prefs: { accessories: roles.includes('accessory'), allowPartial: true }, today, seed })
+  return new Map(found.ok ? found.recommendation.pieces.map((p) => [p.role, p.item.id]) : [])
+}
+
+/** A new outfit: each remembered row showing its suggested piece, or else the first that fits; built around `start` if given. */
+export function startRows(
+  roles: readonly OutfitRole[],
+  items: readonly ClothingItem[],
+  categories: CategoryIndex,
+  start?: ClothingItem,
+  suggested: ReadonlyMap<OutfitRole, string> = new Map(),
+): StudioRow[] {
   let rows: StudioRow[] = []
   for (const role of roles) {
     const next = row(role, null)
-    next.itemId = optionsFor(next, rows, items, categories)[0]?.id ?? null
+    const options = optionsFor(next, rows, items, categories)
+    next.itemId = (options.find((i) => i.id === suggested.get(role)) ?? options[0])?.id ?? null
     // An empty core slot says what's missing; an empty extra would only be clutter.
     if (next.itemId || DEFAULT_ROLES.includes(role)) rows.push(next)
   }

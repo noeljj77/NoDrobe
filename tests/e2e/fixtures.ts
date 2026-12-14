@@ -9,7 +9,7 @@ export interface E2EUser {
 
 /** A confirmed throwaway user on the local stack. */
 export async function createE2EUser(label: string): Promise<E2EUser> {
-  const email = `e2e-${label}-${Date.now()}@example.com`
+  const email = `e2e-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.com`
   const password = `e2e-${Math.random().toString(36).slice(2)}-Aa1`
   const { data, error } = await adminClient().auth.admin.createUser({
     email,

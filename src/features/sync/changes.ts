@@ -16,9 +16,11 @@ export async function queueChange(change: OutboxChange): Promise<void> {
 }
 
 /** Toast that says whether the change is already on its way or waiting for a connection. */
-export function confirmChange(message: string) {
-  if (navigator.onLine) toast.success(message)
-  else toast.success(message, { description: "Saved on this phone. It syncs when you're back online." })
+export function confirmChange(message: string, undo?: () => void | Promise<void>) {
+  toast.success(message, {
+    description: navigator.onLine ? undefined : "Saved on this phone. It syncs when you're back online.",
+    action: undo && { label: 'Undo', onClick: () => void Promise.resolve(undo()).catch((e: Error) => toast.error(e.message)) },
+  })
 }
 
 // ------------------------------------------------------------ cache helpers
@@ -65,10 +67,53 @@ export function showWear(qc: QueryClient, itemIds: readonly string[], wornOn: st
     last_worn_on: !i.last_worn_on || wornOn > i.last_worn_on ? wornOn : i.last_worn_on,
     ...(setWorn ? { laundry_status: 'worn' as const } : {}),
   }))
+  if (outfitId) qc.setQueryData<string[]>(['outfits', 'wear', outfitId], (days) => (days && !days.includes(wornOn) ? [...days, wornOn].sort().reverse() : days))
   for (const [key, rows] of qc.getQueriesData<WearRow[]>({ queryKey: ['calendar', 'wear'] })) {
     const [, , from, to] = key as [string, string, string, string]
     if (!rows || wornOn < from || wornOn > to) continue
     const missing = itemIds.filter((id) => !rows.some((r) => r.clothing_item_id === id && r.worn_on === wornOn))
     qc.setQueryData<WearRow[]>(key, [...rows, ...missing.map((id) => ({ clothing_item_id: id, outfit_id: outfitId, worn_on: wornOn }))])
+  }
+}
+
+/** Set laundry status on several pieces: shown at once and queued. Returns how to put them back. */
+export async function setLaundry(qc: QueryClient, ids: readonly string[], status: ClothingItem['laundry_status']): Promise<() => Promise<void>> {
+  const before = ids.map((id) => findItem(qc, id)).filter((i): i is ClothingItem => !!i && i.laundry_status !== status)
+  for (const i of before) await queueFieldChange({ table: 'clothing_items', id: i.id, label: i.name }, 'laundry_status', i.laundry_status, status)
+  patchItems(qc, ids, () => ({ laundry_status: status }))
+  return async () => {
+    for (const i of before) {
+      const now = findItem(qc, i.id)
+      if (now) await queueFieldChange({ table: 'clothing_items', id: i.id, label: i.name }, 'laundry_status', now.laundry_status, i.laundry_status)
+      patchItems(qc, [i.id], () => ({ laundry_status: i.laundry_status }))
+    }
+  }
+}
+
+/**
+ * Log pieces as worn today, shown at once and queued. Returns how to take it back:
+ * only pieces this logged, so anything already worn today stays logged.
+ */
+export async function logWornToday(
+  qc: QueryClient,
+  change: Extract<OutboxChange, { kind: 'wear-items' | 'wear-outfit' }>,
+  itemIds: readonly string[],
+): Promise<() => Promise<void>> {
+  const { wornOn, label } = change
+  const before = itemIds.map((id) => findItem(qc, id)).filter((i): i is ClothingItem => !!i && i.last_worn_on !== wornOn)
+  await queueChange(change)
+  showWear(qc, itemIds, wornOn, change.kind === 'wear-outfit' ? change.outfitId : null, change.setStatus === 'worn')
+  return async () => {
+    const ids = before.map((i) => i.id)
+    if (ids.length === 0) return
+    await queueChange({ kind: 'unwear', itemIds: ids, wornOn, label })
+    for (const i of before) {
+      const now = findItem(qc, i.id)
+      if (now) await queueFieldChange({ table: 'clothing_items', id: i.id, label: i.name }, 'laundry_status', now.laundry_status, i.laundry_status)
+      patchItems(qc, [i.id], () => ({ wear_count: i.wear_count, last_worn_on: i.last_worn_on, laundry_status: i.laundry_status }))
+    }
+    if (change.kind === 'wear-outfit') qc.setQueryData<string[]>(['outfits', 'wear', change.outfitId], (days) => days?.filter((d) => d !== wornOn))
+    for (const [key, rows] of qc.getQueriesData<WearRow[]>({ queryKey: ['calendar', 'wear'] }))
+      if (rows) qc.setQueryData<WearRow[]>(key, rows.filter((r) => r.worn_on !== wornOn || !ids.includes(r.clothing_item_id)))
   }
 }

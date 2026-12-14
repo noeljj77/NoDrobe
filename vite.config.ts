@@ -76,7 +76,10 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
   },
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@supabase/realtime-js': fileURLToPath(new URL('./src/services/supabase/noRealtime.ts', import.meta.url)),
+    },
   },
   server: { port: 5173, host: true },
   preview: { port: 4173, host: true },

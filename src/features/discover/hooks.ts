@@ -6,7 +6,7 @@ import { outfitKeys, useOutfits } from '@/features/outfits/hooks'
 import { listRecentlyWornOutfitIds } from '@/features/outfits/api'
 import { comboKey, toCandidates, type History } from '@/services/recommendation/engine'
 import { clearRecommendationHistory, linkRecommendationToOutfit, listRecommendationHistory, logRecommendation } from './api'
-import { confirmChange, findItem, queueChange, showWear } from '@/features/sync/changes'
+import { confirmChange, findItem, logWornToday } from '@/features/sync/changes'
 
 export const discoverKeys = {
   all: ['discover'] as const,
@@ -42,6 +42,8 @@ export function useDiscoverData() {
     history: engineHistory,
     items: items.data ?? [],
     isPending: items.isPending || categoriesPending,
+    /** Also knows what was suggested and worn lately (not waited for offline). */
+    ready: !items.isPending && !categoriesPending && [history, worn, outfits].every((q) => !q.isPending || q.fetchStatus === 'paused'),
     error: items.error,
   }
 }
@@ -77,10 +79,9 @@ export function useMarkItemsWorn() {
   return useMutation({
     mutationFn: async ({ itemIds, wornOn }: { itemIds: string[]; wornOn: string }) => {
       const names = itemIds.map((id) => findItem(qc, id)?.name).filter((n): n is string => !!n)
-      await queueChange({ kind: 'wear-items', itemIds, wornOn, setStatus: 'worn', label: names.length === 1 ? names[0]! : `${itemIds.length} pieces` })
-      showWear(qc, itemIds, wornOn, null, true)
+      const label = names.length === 1 ? names[0]! : `${itemIds.length} pieces`
+      confirmChange('Logged as worn today', await logWornToday(qc, { kind: 'wear-items', itemIds, wornOn, setStatus: 'worn', label }, itemIds))
     },
-    onSuccess: () => confirmChange('Logged as worn today'),
     onError: (e) => toast.error(e.message),
   })
 }

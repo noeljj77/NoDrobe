@@ -1,4 +1,5 @@
 import type { WardrobeSectionSlug } from '@/constants/categories'
+import { matchesWords } from '@/utils/search'
 import type { LaundryStatus } from './options'
 import type { CategoryIndex, ClothingItem } from './types'
 
@@ -103,42 +104,23 @@ export function clearRefinements(f: WardrobeFilters): WardrobeFilters {
 
 // ------------------------------------------------------------------ Search
 
-export function normaliseText(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-}
-
-function searchHaystack(item: ClothingItem, categories: CategoryIndex): string {
-  return normaliseText(
-    [
-      item.name,
-      item.brand,
-      item.primary_colour,
-      item.secondary_colour,
-      item.material,
-      item.pattern,
-      item.size,
-      item.description,
-      item.notes,
-      categories.byId.get(item.category_id)?.name,
-      item.subcategory_id ? categories.byId.get(item.subcategory_id)?.name : '',
-      ...item.occasions,
-      ...item.style_tags,
-      ...item.seasons,
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .replace(/-/g, ' '),
-  )
-}
-
 export function matchesSearch(item: ClothingItem, query: string, categories: CategoryIndex): boolean {
-  const tokens = normaliseText(query).replace(/-/g, ' ').split(/\s+/).filter(Boolean)
-  if (tokens.length === 0) return true
-  const hay = searchHaystack(item, categories)
-  return tokens.every((t) => hay.includes(t))
+  return matchesWords(query, [
+    item.name,
+    item.brand,
+    item.primary_colour,
+    item.secondary_colour,
+    item.material,
+    item.pattern,
+    item.size,
+    item.description,
+    item.notes,
+    categories.byId.get(item.category_id)?.name,
+    item.subcategory_id ? categories.byId.get(item.subcategory_id)?.name : '',
+    ...item.occasions,
+    ...item.style_tags,
+    ...item.seasons,
+  ])
 }
 
 // ------------------------------------------------------------------ Filter + sort

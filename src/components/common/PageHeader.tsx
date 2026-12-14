@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { useGoBack } from '@/hooks/useGoBack'
 import { cn } from '@/utils/cn'
 import { IconButton } from './IconButton'
 
@@ -12,7 +12,7 @@ interface PageHeaderProps {
   subtitle?: ReactNode
   /** Controls on the right of the top bar. */
   actions?: ReactNode
-  /** Show a back button (secondary screens such as Settings or Wishlist). */
+  /** Show a back button. A path is where it goes when the screen was opened directly. */
   back?: boolean | string
   className?: string
 }
@@ -45,7 +45,7 @@ function useScrolledPast(offset: number) {
  * and hairline and shows the title small and centred.
  */
 export function PageHeader({ title, count, subtitle, actions, back, className }: PageHeaderProps) {
-  const navigate = useNavigate()
+  const goBack = useGoBack(typeof back === 'string' ? back : '/')
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [titleHidden, setTitleHidden] = useState(false)
   const scrolled = useScrolledPast(4)
@@ -61,11 +61,6 @@ export function PageHeader({ title, count, subtitle, actions, back, className }:
     return () => observer.disconnect()
   }, [title])
 
-  const goBack = () => {
-    if (typeof back === 'string') navigate(back)
-    else if (window.history.length > 1) navigate(-1)
-    else navigate('/')
-  }
   const compactTitle = !!title && titleHidden
 
   return (

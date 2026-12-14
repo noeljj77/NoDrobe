@@ -17,10 +17,10 @@
   --c-surface: #ffffff; /* secondarySystemGroupedBackground: cards, sheets, inputs */
   --c-well: #ecebe8; /* photo tile, skeletons, segmented track */
   --c-line: #dcdce1; /* separators */
-  --c-muted: #6c6c70; /* secondaryLabel, accessible shade */
+  --c-muted: #65656a; /* secondaryLabel, accessible shade */
   --c-text: #1c1c1e; /* label */
   --c-ink: #0071e3; /* systemBlue, dark enough for white text: primary actions, selected states */
-  --c-tint: #0066cc; /* blue for text and icons you can tap */
+  --c-tint: #005fc0; /* blue for text and icons you can tap */
   --c-fill: rgb(120 120 128 / 0.14); /* tertiarySystemFill: grey buttons, search */
   --c-field: var(--c-surface); /* inputs and cards; a sheet swaps it for grey */
   --c-on-ink: #ffffff;
@@ -42,7 +42,7 @@
   --c-muted: #98989f;
   --c-text: #f2f2f7;
   --c-ink: #0071e3;
-  --c-tint: #2997ff;
+  --c-tint: #4aa5ff;
   --c-fill: rgb(120 120 128 / 0.28);
   --c-on-ink: #ffffff;
   --c-clean: #30d158;
@@ -122,6 +122,17 @@
   @keyframes shimmer {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.55; }
+  }
+}
+
+/* A card holding a list of picture-and-text rows (pieces, outfits, plans), with inset separators. */
+@utility list-card {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--c-field);
+  padding-inline: 1rem;
+  & > * + * {
+    border-top: 1px solid var(--c-line);
   }
 }
 

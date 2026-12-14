@@ -8,7 +8,7 @@ import {
   listCategories,
   listClothingItems,
 } from './api'
-import { confirmChange, findItem, patchItems, queueChange, queueFieldChange, showWear } from '@/features/sync/changes'
+import { confirmChange, findItem, logWornToday, patchItems, queueFieldChange } from '@/features/sync/changes'
 import { createCategory, deleteCategory, renameCategory } from './categories'
 import type { LaundryStatus } from './options'
 import { indexCategories, type ClothingItem, type ClothingItemUpdate } from './types'
@@ -99,12 +99,9 @@ export function useLogWear() {
     mutationFn: async ({ id, wornOn, setStatus }: { id: string; wornOn: string; setStatus: LaundryStatus | null }) => {
       const item = findItem(qc, id)
       if (!item) throw new Error("This item isn't loaded yet. Try again in a moment.")
-      if (item.last_worn_on === wornOn) return false
-      await queueChange({ kind: 'wear-items', itemIds: [id], wornOn, setStatus: setStatus === 'worn' ? 'worn' : null, label: item.name })
-      showWear(qc, [id], wornOn, null, setStatus === 'worn')
-      return true
+      if (item.last_worn_on === wornOn) return
+      confirmChange('Logged as worn today', await logWornToday(qc, { kind: 'wear-items', itemIds: [id], wornOn, setStatus: setStatus === 'worn' ? 'worn' : null, label: item.name }, [id]))
     },
-    onSuccess: (logged) => (logged ? confirmChange('Logged as worn today') : toast.success('Already logged for today')),
     onError: (error) => toast.error(error.message),
   })
 }

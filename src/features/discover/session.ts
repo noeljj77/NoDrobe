@@ -9,10 +9,9 @@ export interface DiscoverSession {
   /** Item ids already offered per slot, so repeated swaps keep finding new pieces. */
   skip: Partial<Record<ReplaceTarget, string[]>>
   historyId: string | null
-  wornToday: boolean
 }
 
-export const EMPTY_SESSION: DiscoverSession = { rec: null, failure: null, shown: [], skip: {}, historyId: null, wornToday: false }
+export const EMPTY_SESSION: DiscoverSession = { rec: null, failure: null, shown: [], skip: {}, historyId: null }
 export const SESSION_KEY = 'nodrobe.discover.session'
 
 /** Hand a suggestion (e.g. today's outfit from Home) to the Discover screen. */
