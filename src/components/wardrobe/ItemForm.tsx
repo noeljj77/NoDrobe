@@ -154,6 +154,16 @@ export function ItemForm({
 
         <TextField label="Name" placeholder="e.g. White oversized tee" error={errors.name?.message} {...register('name')} />
 
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Brand" placeholder="e.g. Uniqlo" list={datalistId} autoCapitalize="words" error={errors.brand?.message} {...register('brand')} />
+          <TextField label="Size" placeholder="e.g. M or 32" autoCapitalize="characters" error={errors.size?.message} {...register('size')} />
+        </div>
+        <datalist id={datalistId}>
+          {brandSuggestions.map((b) => (
+            <option key={b} value={b} />
+          ))}
+        </datalist>
+
         <Controller
           control={control}
           name="is_favourite"
@@ -182,16 +192,6 @@ export function ItemForm({
               name="secondary_colour"
               render={({ field }) => <ColourPicker label="Second colour" value={field.value} onChange={field.onChange} allowNone />}
             />
-
-            <div className="grid grid-cols-2 gap-3">
-              <TextField label="Brand" list={datalistId} autoCapitalize="words" error={errors.brand?.message} {...register('brand')} />
-              <TextField label="Size" autoCapitalize="characters" error={errors.size?.message} {...register('size')} />
-            </div>
-            <datalist id={datalistId}>
-              {brandSuggestions.map((b) => (
-                <option key={b} value={b} />
-              ))}
-            </datalist>
 
             <div className="grid grid-cols-2 gap-3">
               <TextField label="Material" list={materialListId} error={errors.material?.message} {...register('material')} />

@@ -6,6 +6,8 @@ _Last updated: 2026-12-15_
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
+**Brand and size up front** (2026-12-15, asked for by the owner): on Add and Edit, Brand and Size sit under Name with the main details instead of inside *More details*.
+
 **Brush preview in touch-up** (2026-12-15, asked for by the owner): moving the brush slider shows the brush on the photo at its real size, fading out a moment after you let go.
 
 **Fix: black touch-up screen on iPhone** (2026-12-15, reported by the owner). iPhones cap the memory all canvases share; every photo, cut-out and touch-up left about 17 scratch canvases for the garbage collector, so after a few photos the touch-up canvas came back blank. Scratch canvases are now emptied as soon as each step finishes, the touch-up hands its canvas back on close, and if a canvas still can't be had it says so instead of showing black. The E2E photo test checks no canvas is left holding memory. A follow-up the same day: the owner's iPhone still showed black, so the photo is now sized by measuring the free space (a ResizeObserver) rather than by CSS sizing rules that real iPhone Safari could resolve to nothing; the E2E test checks the photo fills the space at its own shape.
@@ -75,7 +77,7 @@ Phase 9:
 - Local stack: `supabase/config.jsonc` on ports 553xx (realtime, edge functions and analytics disabled); `npm run dev:localdb`.
 
 ### Phase 3: digital wardrobe
-- **Add clothing**: camera or photo library → full-screen crop (4:5 frame, pinch or slider zoom, 90° rotation) → details. Only category, type and name are required; the rest sits under *More details*.
+- **Add clothing**: camera or photo library → full-screen crop (4:5 frame, pinch or slider zoom, 90° rotation) → details. Only category, type and name are required; brand and size sit beside them, the rest under *More details*.
 - **On-device photo pipeline**: EXIF-aware decode, crop and rotate at a capped working size (safe for iPhone memory), 1600 px detail + 480 px thumbnail, WebP with JPEG fallback, metadata stripped. Upload progress is shown in the save button; partial uploads are cleaned up on failure.
 - **Colour suggestion** from the photo (32-colour palette since 2026-12-15, perceptual CIELAB matching) and an automatic name such as *Navy shirt* until you type your own.
 - **Wardrobe grid**: private thumbnails via batched signed URLs, favourite marker, laundry dot (items in the laundry are dimmed), loading skeletons, empty and no-results states.
