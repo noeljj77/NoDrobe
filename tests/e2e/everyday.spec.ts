@@ -171,3 +171,24 @@ test('the newer colours can be chosen, saved and searched', async ({ page }) => 
   await page.getByRole('searchbox').fill('aqua')
   await expect(page.getByText('1 piece', { exact: true })).toBeVisible()
 })
+
+test('brand and size sit with the main details, not under More details', async ({ page }) => {
+  await signIn(page, user)
+  for (const url of ['/wardrobe/new', `/wardrobe/${ids.get('Navy chinos')}/edit`]) {
+    await page.goto(url)
+    if (url.endsWith('new')) {
+      await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(200, 250, '#3d6fb6') })
+      await page.getByRole('button', { name: 'Use photo' }).click()
+    }
+    await expect(page.getByLabel('Brand')).toBeVisible()
+    await expect(page.getByLabel('Size', { exact: true })).toBeVisible()
+    await expect(page.locator('details').getByLabel('Brand')).toHaveCount(0)
+  }
+  await page.getByLabel('Brand').fill('Uniqlo')
+  await page.getByLabel('Size', { exact: true }).fill('32')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Changes saved')).toBeVisible()
+  await expect
+    .poll(async () => (await adminClient().from('clothing_items').select('brand, size').eq('id', ids.get('Navy chinos')!).single()).data)
+    .toEqual({ brand: 'Uniqlo', size: '32' })
+})
