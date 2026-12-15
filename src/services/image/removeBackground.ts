@@ -4,6 +4,7 @@ import { closedAppLastTime, markRunning } from './crashGuard'
 import { findPlacement, fitScale, refineMask } from './maskTools'
 import { THUMB_LONG_EDGE, canvas2d, encodeCanvas, freeCanvases, loadImage, resizeTo, type ProcessedPhoto } from './processPhoto'
 import { withOutline } from './outlineFile'
+import { rotatedSize } from './rotate'
 import type { WorkerRequest, WorkerResponse } from './backgroundRemoval.worker'
 
 export class CutoutError extends Error {
@@ -84,6 +85,8 @@ export interface CutoutMask {
   data: Uint8Array
   width: number
   height: number
+  /** Degrees the owner turned the finished cut-out by (clockwise), on top of the automatic straightening. */
+  turn?: number
 }
 
 /** The photo, 1024 px on its long edge (the size the model works at), as RGBA pixels. */
@@ -156,10 +159,13 @@ export async function composeCutout(plain: ProcessedPhoto, outline: CutoutMask):
     fullCtx.fillRect(0, 0, width, height)
     if (placement) {
       const k = width / mw
-      const scale = fitScale({ width: placement.width * k, height: placement.height * k }, { width, height })
+      // The owner's own turn goes on top of the automatic straightening, and the garment is fitted turned.
+      const turn = outline.turn ?? 0
+      const box = rotatedSize(placement.width * k, placement.height * k, turn)
+      const scale = fitScale(box, { width, height })
       fullCtx.translate(width / 2, height / 2)
       fullCtx.scale(scale, scale)
-      fullCtx.rotate(placement.angle)
+      fullCtx.rotate(placement.angle + (turn * Math.PI) / 180)
       fullCtx.translate(-placement.cx * k, -placement.cy * k)
     }
     fullCtx.drawImage(garment, 0, 0)

@@ -1,5 +1,4 @@
 import { dominantPaletteColours } from '@/services/colour/dominantColour'
-import { CUTOUT_BACKING } from './cutout'
 import { rotatedSize } from './rotate'
 
 export interface PixelCrop {
@@ -99,8 +98,8 @@ function rotatedWorkingCanvas(source: Source, rotation: number, used: HTMLCanvas
   const scale = target.width / rw
   const { canvas, ctx } = canvas2d(target.width, target.height, used)
   if (rotation % 90 !== 0) {
-    // Any corner the frame still reaches beyond the photo is the plain photo backing, never black.
-    ctx.fillStyle = CUTOUT_BACKING
+    // Any corner the frame still reaches beyond the photo is white, never black.
+    ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, target.width, target.height)
   }
   ctx.translate(target.width / 2, target.height / 2)
