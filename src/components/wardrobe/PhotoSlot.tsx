@@ -1,9 +1,10 @@
 import { useId, useRef, useState } from 'react'
-import { Brush, Crop, Plus, Sparkles, X } from 'lucide-react'
+import { Brush, Crop, Plus, RotateCw, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PhotoStep } from '@/features/clothing/usePhotoStep'
 import { getSignedUrl } from '@/services/storage/signedUrls'
 import { cn } from '@/utils/cn'
+import { CutoutRotate } from './CutoutRotate'
 import { CutoutTouchUp } from './CutoutTouchUp'
 import { ItemPhoto } from './ItemPhoto'
 import { PhotoPicker } from './PhotoPicker'
@@ -47,6 +48,7 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
   const [loadingStored, setLoadingStored] = useState(false)
   const [touchingUp, setTouchingUp] = useState(false)
   const [savingTouchUp, setSavingTouchUp] = useState(false)
+  const [rotating, setRotating] = useState(false)
   /** The photo being touched up was opened from the saved one: cancelling goes back to it. */
   const [openedSaved, setOpenedSaved] = useState(false)
   const status = step.cutoutStatus
@@ -102,6 +104,12 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
     if (!hasNew && !(await openSaved(true))) return
     setOpenedSaved(!hasNew)
     setTouchingUp(true)
+  }
+
+  const rotate = async () => {
+    if (!hasNew && !(await openSaved(true))) return
+    setOpenedSaved(!hasNew)
+    setRotating(true)
   }
 
   return (
@@ -203,7 +211,18 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
           })}
         </fieldset>
       )}
-      {(hasNew || hasStored) && !working && (
+      {canTouchUp && (
+        <button
+          type="button"
+          onClick={() => void rotate()}
+          className="mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-fill text-[14px] font-medium text-tint transition-opacity active:opacity-60"
+        >
+          <RotateCw className="size-4" strokeWidth={1.75} aria-hidden />
+          Rotate
+          <span className="sr-only">{label.toLowerCase()} cut-out</span>
+        </button>
+      )}
+      {(hasNew || hasStored) && !working && !cutOut && (
         <button
           type="button"
           onClick={() => void reframe()}
@@ -224,6 +243,26 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
           Touch up
           <span className="sr-only">{label.toLowerCase()}</span>
         </button>
+      )}
+      {rotating && choice?.outline && choice.cutout && step.previewUrl && (
+        <CutoutRotate
+          src={step.previewUrl}
+          width={choice.cutout.width}
+          height={choice.cutout.height}
+          turn={choice.outline.turn ?? 0}
+          title={`Rotate the ${label.toLowerCase()}`}
+          busy={savingTouchUp}
+          onCancel={() => {
+            setRotating(false)
+            if (openedSaved) step.clear()
+          }}
+          onDone={async (turn) => {
+            setSavingTouchUp(true)
+            const done = await step.turn(turn)
+            setSavingTouchUp(false)
+            if (done) setRotating(false)
+          }}
+        />
       )}
       {touchingUp && choice?.outline && (
         <CutoutTouchUp

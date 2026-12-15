@@ -195,9 +195,12 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
 
   /** Save a hand-touched outline: the cut-out is composed again from it. */
   const retouch = useCallback(
-    async (outline: CutoutMask) => {
+    async (touched: CutoutMask) => {
       if (!choice) return false
       const plain = choice.plain
+      // A touch-up keeps the turn the owner gave the cut-out.
+      const turn = choice.outline?.turn
+      const outline = turn ? { ...touched, turn } : touched
       try {
         const { composeCutout } = await loadCutout()
         const cutout = await composeCutout(plain, outline)
@@ -205,6 +208,25 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
         return true
       } catch {
         toast("Nothing would be left of the photo. Keep a little more of the garment.")
+        return false
+      }
+    },
+    [choice],
+  )
+
+  /** Turn the finished cut-out (degrees, clockwise), keeping its touch-ups; the garment is turned on its backing. */
+  const turn = useCallback(
+    async (degrees: number) => {
+      if (!choice?.outline) return false
+      const plain = choice.plain
+      const outline = { ...choice.outline, turn: ((((degrees + 180) % 360) + 360) % 360) - 180 }
+      try {
+        const { composeCutout } = await loadCutout()
+        const cutout = await composeCutout(plain, outline)
+        setChoice((c) => (c && c.plain === plain ? { ...c, cutout, outline, useCutout: true } : c))
+        return true
+      } catch {
+        toast.error("The cut-out couldn't be turned. Try again.")
         return false
       }
     },
@@ -280,6 +302,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     cutoutStatus,
     setUseCutout,
     retouch,
+    turn,
     settle,
     clear,
     restore,

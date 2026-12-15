@@ -21,6 +21,16 @@ describe('an outline kept inside the original photo', () => {
     expect((await splitOutline(new Blob(['x']))).outline).toBeNull()
   })
 
+  it('keeps how far the owner turned the cut-out', async () => {
+    const turned = { ...outline, turn: -7.5 }
+    const file = withOutline(picture, turned)
+    const back = await splitOutline(file)
+    expect(back.outline).toEqual(turned)
+    expect(await bytes(back.photo)).toEqual(await bytes(picture))
+    // Not turned: the original layout, readable by the app as it was
+    expect((await bytes(withOutline(picture, { ...outline, turn: 0 }))).slice(-8)).toEqual([...'NDOUTLN1'].map((c) => c.charCodeAt(0)))
+  })
+
   it('is ignored when damaged, keeping the picture', async () => {
     const file = await bytes(withOutline(picture, outline))
     file[file.length - 13] = 9 // wrong height

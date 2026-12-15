@@ -27,8 +27,8 @@ const degrees = (d: number) => `${d < 0 ? '−' : ''}${Math.abs(d)}°`
 
 /**
  * Full-screen crop step: drag to frame the garment, pinch or slide to zoom, turn in 90° steps,
- * and straighten by any angle. Turning zooms in just enough that the frame never shows an
- * empty corner, as in Photos.
+ * and straighten by any angle. Straightening zooms in just enough that the frame shows no
+ * empty corner, as in Photos; zoom back out to keep more of the photo, and the corners are white.
  */
 export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame the piece' }: PhotoCropperProps) {
   const src = useObjectUrl(file)
@@ -53,8 +53,6 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
     return () => watch.disconnect()
   }, [])
   const frame = media && area ? frameSize(media, area, PHOTO_ASPECT, quarter / 90) : undefined
-  const minZoom = media && frame ? coverZoom(media, frame, rotation) : 1
-  const shownZoom = Math.max(zoom, minZoom)
 
   const straighten = (value: number) => {
     setTilt(value)
@@ -85,9 +83,8 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
           <Cropper
             image={src}
             crop={crop}
-            zoom={shownZoom}
-            minZoom={minZoom}
-            maxZoom={Math.max(MAX_ZOOM, minZoom + 1)}
+            zoom={zoom}
+            maxZoom={MAX_ZOOM}
             rotation={rotation}
             aspect={PHOTO_ASPECT}
             cropSize={frame}
@@ -96,8 +93,12 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
             onZoomChange={setZoom}
             onCropComplete={(_, areaPixels) => setPixels(areaPixels)}
             showGrid={tilt !== 0}
+            // Corners the turned photo doesn't reach are saved white: show them white
+            style={{
+              containerStyle: tilt !== 0 ? { backgroundColor: '#ffffff' } : undefined,
+              cropAreaStyle: { border: '1px solid rgba(255,255,255,0.7)', borderRadius: 14 },
+            }}
             objectFit="contain"
-            style={{ cropAreaStyle: { border: '1px solid rgba(255,255,255,0.7)', borderRadius: 14 } }}
           />
         )}
       </div>
@@ -133,10 +134,10 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
           <span className="w-[5.5rem] shrink-0">Zoom</span>
           <input
             type="range"
-            min={minZoom}
-            max={Math.max(MAX_ZOOM, minZoom + 1)}
+            min={1}
+            max={MAX_ZOOM}
             step={0.01}
-            value={shownZoom}
+            value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
             className="slider min-w-0 flex-1"
             aria-label="Zoom"

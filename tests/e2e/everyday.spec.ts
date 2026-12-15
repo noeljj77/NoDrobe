@@ -213,6 +213,8 @@ test('straighten a photo precisely, while adding and again when editing', async 
   await cropper.getByRole('button', { name: 'Straighten: back to level' }).click()
   await expect(cropper.getByRole('button', { name: 'Straighten: back to level' })).toHaveText('0°')
   await cropper.getByLabel('Straighten', { exact: true }).fill('12')
+  // Zooming back out keeps the whole photo; the corners it leaves are white
+  await zoom.fill('1')
   await cropper.getByRole('button', { name: 'Use photo' }).click()
   await expect(cropper).toBeHidden()
   await expect(page.getByText('Cutting out…')).toBeHidden()
@@ -235,11 +237,9 @@ test('straighten a photo precisely, while adding and again when editing', async 
   const cutoutSrc = await front.getAttribute('src')
   await background.getByText('Original').click()
   await expect(front).not.toHaveAttribute('src', cutoutSrc!)
-  expect(await cornerBrightness()).toBeGreaterThan(150)
-  await background.getByText('Cut out').click()
-  await expect(background.getByRole('radio', { name: 'Cut out' })).toBeChecked()
+  expect(await cornerBrightness()).toBeGreaterThan(250) // white (the photo's own background is a warmer 240)
 
-  // Crop & rotate opens the whole photo again; cancelling keeps the photo as it was
+  // Crop & rotate (for the original photo) opens the whole photo again; cancelling keeps the photo as it was
   const before = await front.getAttribute('src')
   await page.getByRole('button', { name: 'Crop & rotate front' }).click()
   await expect(cropper).toBeVisible()
@@ -256,16 +256,72 @@ test('straighten a photo precisely, while adding and again when editing', async 
   // Editing: straighten the saved photo, and the piece gets the new one
   const { data: saved } = await adminClient().from('clothing_items').select('id, image_path').eq('user_id', user.id).eq('name', 'Tilted shirt').single()
   await page.goto(`/wardrobe/${saved!.id}/edit`)
+  await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Original' })).toBeChecked()
   await page.getByRole('button', { name: 'Crop & rotate front' }).click()
   await cropper.getByLabel('Straighten', { exact: true }).fill('-4')
   await cropper.getByRole('button', { name: 'Use photo' }).click()
   await expect(cropper).toBeHidden()
   await expect(page.getByText('Cutting out…')).toBeHidden()
-  // Still a cut-out, as it was
-  await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Cut out' })).toBeChecked()
+  // Still the original photo, as it was
+  await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Original' })).toBeChecked()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Changes saved')).toBeVisible()
   await expect
     .poll(async () => (await adminClient().from('clothing_items').select('image_path').eq('id', saved!.id).single()).data?.image_path)
     .not.toBe(saved!.image_path)
+})
+
+test('rotate a finished cut-out, touch-ups and all', async ({ page }) => {
+  await signIn(page, user)
+  await page.goto('/wardrobe/new')
+  await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#6c4a8c') })
+  await page.getByRole('button', { name: 'Use photo' }).click()
+  await expect(page.getByText('Cutting out…')).toBeHidden()
+
+  // A touch-up first
+  await page.getByRole('button', { name: 'Touch up front' }).click()
+  const touchUp = page.getByRole('dialog', { name: 'Touch up the front' })
+  const canvas = touchUp.locator('canvas')
+  await expect.poll(async () => (await canvas.boundingBox())?.width ?? 0).toBeGreaterThan(100)
+  const box = (await canvas.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.2, { steps: 5 })
+  await page.mouse.up()
+  await touchUp.getByRole('button', { name: 'Done' }).click()
+  await expect(touchUp).toBeHidden()
+
+  // Rotate it: a fine turn and a quarter turn back and forth, then done
+  const front = page.getByRole('img', { name: /^Front photo of/ })
+  const touched = await front.getAttribute('src')
+  await page.getByRole('button', { name: 'Rotate front cut-out' }).click()
+  const rotate = page.getByRole('dialog', { name: 'Rotate the front' })
+  await rotate.getByLabel('Turn', { exact: true }).fill('-6.5')
+  await rotate.getByRole('button', { name: 'Turn right 90 degrees' }).click()
+  await rotate.getByRole('button', { name: 'Turn left 90 degrees' }).click()
+  await expect(rotate.getByRole('button', { name: 'Turn: back to how it was made' })).toHaveText('−6.5°')
+  await rotate.getByRole('button', { name: 'Done' }).click()
+  await expect(rotate).toBeHidden()
+  await expect(front).not.toHaveAttribute('src', touched!)
+  // Original photos are framed again with Crop & rotate; a cut-out is turned as it is
+  await expect(page.getByRole('button', { name: 'Crop & rotate front' })).toHaveCount(0)
+
+  // Touching up again keeps the turn
+  await page.getByRole('button', { name: 'Touch up front' }).click()
+  await touchUp.getByRole('button', { name: 'Done' }).click()
+  await expect(touchUp).toBeHidden()
+
+  await page.getByRole('radio', { name: 'Tops', exact: true }).click()
+  await page.getByRole('radio', { name: 'Shirts', exact: true }).click()
+  await page.getByLabel('Name').fill('Turned shirt')
+  await page.getByRole('button', { name: 'Save to wardrobe' }).click()
+  await expect(page).toHaveURL(/\/wardrobe$/)
+
+  // The turn is kept with the saved photo, and is there when editing
+  const { data: saved } = await adminClient().from('clothing_items').select('id').eq('user_id', user.id).eq('name', 'Turned shirt').single()
+  await page.goto(`/wardrobe/${saved!.id}/edit`)
+  await page.getByRole('button', { name: 'Rotate front cut-out' }).click()
+  await expect(rotate.getByRole('button', { name: 'Turn: back to how it was made' })).toHaveText('−6.5°')
+  await rotate.getByRole('button', { name: 'Cancel' }).click()
+  await expect(rotate).toBeHidden()
 })
