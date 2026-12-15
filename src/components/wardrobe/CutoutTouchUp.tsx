@@ -50,6 +50,15 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
   const [size, setSize] = useState(28)
   const [canUndo, setCanUndo] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number; r: number } | null>(null)
+  /** While the brush slider moves (and a moment after), the brush shows on the photo at its real size. */
+  const [sizing, setSizing] = useState(false)
+  const sizingDone = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const showBrush = (hideAfter: number | null) => {
+    clearTimeout(sizingDone.current)
+    setSizing(true)
+    if (hideAfter !== null) sizingDone.current = setTimeout(() => setSizing(false), hideAfter)
+  }
+  useEffect(() => () => clearTimeout(sizingDone.current), [])
   const { width, height } = outline
   /** The photo's size on screen, measured: as large as fits, never left to CSS (iPhone Safari drew it at no size). */
   const [fit, setFit] = useState<{ w: number; h: number } | null>(null)
@@ -241,6 +250,16 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
             className="block size-full rounded-[var(--radius-photo)]"
           />
         </div>
+        <span
+          aria-hidden
+          data-testid="brush-preview"
+          data-showing={sizing && !cursor ? '' : undefined}
+          className={cn(
+            'pointer-events-none absolute top-1/2 left-1/2 -translate-1/2 rounded-full border-2 border-white bg-white/25 shadow-[0_0_0_1.5px_rgb(0_0_0/0.7)] transition-opacity duration-200',
+            sizing && !cursor ? 'opacity-100' : 'opacity-0',
+          )}
+          style={{ width: size, height: size }}
+        />
         {cursor && (
           <span
             aria-hidden
@@ -284,7 +303,21 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
         </fieldset>
         <label className="flex items-center gap-4 pb-4 text-sm text-white/70">
           Brush
-          <input type="range" min={10} max={70} value={size} onChange={(e) => setSize(Number(e.target.value))} className="slider flex-1" aria-label="Brush size" />
+          <input
+            type="range"
+            min={10}
+            max={70}
+            value={size}
+            onChange={(e) => {
+              setSize(Number(e.target.value))
+              showBrush(900)
+            }}
+            onPointerDown={() => showBrush(null)}
+            onPointerUp={() => showBrush(600)}
+            onPointerCancel={() => showBrush(600)}
+            className="slider flex-1"
+            aria-label="Brush size"
+          />
         </label>
         <Button
           fullWidth
