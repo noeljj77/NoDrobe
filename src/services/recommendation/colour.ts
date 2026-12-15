@@ -1,7 +1,7 @@
 import { getColour } from '@/services/colour/palette'
 
 /**
- * Colour harmony for outfits. Works on NoDrobe's 16 palette names (free text
+ * Colour harmony for outfits. Works on NoDrobe's palette names (free text
  * is normalised onto them when items are saved), using hue angles for colour
  * relationships and a menswear-style notion of neutrals.
  */
@@ -21,7 +21,7 @@ export const isNeutral = (c: string) => NEUTRALS.has(c)
 
 /** Pairs that usually look unintentional together. */
 const CLASHES = new Set(
-  [['red', 'pink'], ['orange', 'pink'], ['burgundy', 'orange'], ['purple', 'orange'], ['green', 'red']].map(([a, b]) => [a, b].sort().join('|')),
+  [['red', 'pink'], ['orange', 'pink'], ['burgundy', 'orange'], ['purple', 'orange'], ['green', 'red'], ['rust', 'pink'], ['mustard', 'pink'], ['peach', 'red'], ['turquoise', 'red'], ['mustard', 'purple']].map(([a, b]) => [a, b].sort().join('|')),
 )
 /** Neutral pairs that are traditionally avoided or need care. */
 const AWKWARD_NEUTRALS = new Map<string, number>([

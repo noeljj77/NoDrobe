@@ -16,6 +16,8 @@ const SAME: readonly (readonly string[])[] = [
   ['sunglasses', 'shades'],
   ['mundu', 'dhoti'],
   ['beige', 'khaki', 'tan'],
+  ['turquoise', 'aqua'],
+  ['lavender', 'lilac'],
 ]
 
 export function normaliseText(s: string): string {

@@ -12,7 +12,14 @@ describe('normaliseColourName', () => {
     ['khaki', 'beige'],
     ['dark olive', 'olive'],
     ['washed denim', 'blue'],
-    ['mustard', 'yellow'],
+    ['mustard', 'mustard'],
+    ['Turquoise', 'turquoise'],
+    ['aqua', 'turquoise'],
+    ['light blue', 'sky-blue'],
+    ['Sky Blue', 'sky-blue'],
+    ['lilac', 'lavender'],
+    ['terracotta', 'rust'],
+    ['peacock blue', 'teal'],
   ])('%s → %s', (input, expected) => {
     expect(normaliseColourName(input)).toBe(expected)
   })
@@ -36,5 +43,10 @@ describe('nearestPaletteColour', () => {
     expect(nearestPaletteColour([20, 30, 70])).toBe('navy')
     expect(nearestPaletteColour([200, 180, 140])).toBe('beige')
     expect(nearestPaletteColour([120, 120, 120])).toBe('grey')
+    expect(nearestPaletteColour([64, 200, 190])).toBe('turquoise')
+    expect(nearestPaletteColour([150, 200, 235])).toBe('sky-blue')
+    // Near-white and pale grey shirts stay white and grey, not a pastel
+    expect(nearestPaletteColour([236, 240, 243])).toBe('white')
+    expect(nearestPaletteColour([190, 192, 196])).toBe('grey')
   })
 })

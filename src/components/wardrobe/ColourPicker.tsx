@@ -12,7 +12,13 @@ interface ColourPickerProps {
   hint?: string
 }
 
-/** The 16 NoDrobe colours as swatches. Native radios keep it accessible. */
+/** Dark swatches get a white tick, light ones a black tick. */
+const isDark = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16)
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 150
+}
+
+/** NoDrobe's colours as swatches. Native radios keep it accessible. */
 export function ColourPicker({ label, value, onChange, allowNone, hint }: ColourPickerProps) {
   const name = useId()
   return (
@@ -43,7 +49,7 @@ export function ColourPicker({ label, value, onChange, allowNone, hint }: Colour
                 style={{ backgroundColor: c.hex }}
               >
                 {selected && (
-                  <Check className="size-4" strokeWidth={2.5} style={{ color: ['black', 'navy', 'brown', 'burgundy', 'purple', 'olive', 'green', 'blue', 'red', 'grey'].includes(c.name) ? '#fff' : '#000' }} aria-hidden />
+                  <Check className="size-4" strokeWidth={2.5} style={{ color: isDark(c.hex) ? '#fff' : '#000' }} aria-hidden />
                 )}
               </span>
               <span className={cn('text-[11px] leading-none tracking-[-0.02em]', selected ? 'text-text' : 'text-muted')}>{c.label}</span>

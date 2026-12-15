@@ -29,6 +29,15 @@ export const PALETTE: readonly PaletteColour[] = [
   { name: 'pink', label: 'Pink', hex: '#e3a1b4', family: 'warm' },
   { name: 'orange', label: 'Orange', hex: '#d9772b', family: 'warm' },
   { name: 'yellow', label: 'Yellow', hex: '#e5c447', family: 'warm' },
+  // Common in-between colours (added 2026-12-15), warm to cool like a rainbow.
+  { name: 'rust', label: 'Rust', hex: '#a4472a', family: 'earth' },
+  { name: 'peach', label: 'Peach', hex: '#f3b995', family: 'warm' },
+  { name: 'mustard', label: 'Mustard', hex: '#c8971f', family: 'warm' },
+  { name: 'mint', label: 'Mint', hex: '#a6dcc1', family: 'cool' },
+  { name: 'turquoise', label: 'Turquoise', hex: '#2fb8b0', family: 'cool' },
+  { name: 'teal', label: 'Teal', hex: '#1d6f72', family: 'cool' },
+  { name: 'sky-blue', label: 'Sky blue', hex: '#8ec3e6', family: 'cool' },
+  { name: 'lavender', label: 'Lavender', hex: '#b6a2d8', family: 'cool' },
 ] as const
 
 const BY_NAME = new Map(PALETTE.map((c) => [c.name, c]))
@@ -37,18 +46,21 @@ const BY_NAME = new Map(PALETTE.map((c) => [c.name, c]))
 const ALIASES: Record<string, string> = {
   'off white': 'cream', 'off-white': 'cream', ivory: 'cream', ecru: 'cream', 'egg shell': 'cream',
   khaki: 'beige', tan: 'beige', sand: 'beige', camel: 'beige', stone: 'beige', nude: 'beige', taupe: 'beige',
-  chocolate: 'brown', coffee: 'brown', rust: 'brown', mocha: 'brown',
+  chocolate: 'brown', coffee: 'brown', mocha: 'brown',
+  terracotta: 'rust', copper: 'rust', brick: 'rust', burnt: 'rust', 'burnt orange': 'rust',
   charcoal: 'grey', gray: 'grey', silver: 'grey', ash: 'grey', slate: 'grey', heather: 'grey',
   jet: 'black', onyx: 'black',
   maroon: 'burgundy', wine: 'burgundy', oxblood: 'burgundy', plum: 'burgundy',
   crimson: 'red', scarlet: 'red', cherry: 'red',
   'navy blue': 'navy', indigo: 'navy', 'midnight blue': 'navy',
-  denim: 'blue', 'sky blue': 'blue', cobalt: 'blue', 'royal blue': 'blue', teal: 'blue', turquoise: 'blue', aqua: 'blue',
+  denim: 'blue', cobalt: 'blue', 'royal blue': 'blue',
+  'sky blue': 'sky-blue', sky: 'sky-blue', 'light blue': 'sky-blue', 'baby blue': 'sky-blue', 'powder blue': 'sky-blue',
+  aqua: 'turquoise', cyan: 'turquoise', 'sea green': 'teal', petrol: 'teal', peacock: 'teal', 'peacock blue': 'teal', 'teal blue': 'teal', 'teal green': 'teal', 'turquoise blue': 'turquoise',
   khakhi: 'beige', 'army green': 'olive', military: 'olive', sage: 'olive', moss: 'olive',
-  emerald: 'green', mint: 'green', 'bottle green': 'green', forest: 'green',
-  lavender: 'purple', lilac: 'purple', violet: 'purple', mauve: 'purple',
-  blush: 'pink', rose: 'pink', peach: 'pink', fuchsia: 'pink', magenta: 'pink',
-  mustard: 'yellow', gold: 'yellow', lemon: 'yellow',
+  emerald: 'green', 'bottle green': 'green', forest: 'green', 'mint green': 'mint', pistachio: 'mint',
+  lilac: 'lavender', violet: 'purple', mauve: 'lavender',
+  blush: 'pink', rose: 'pink', fuchsia: 'pink', magenta: 'pink', apricot: 'peach',
+  gold: 'mustard', ochre: 'mustard', lemon: 'yellow',
   coral: 'orange', tangerine: 'orange', amber: 'orange',
 }
 

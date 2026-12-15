@@ -156,3 +156,17 @@ test('photos still show after the app is closed, even if the saved copy broke', 
   await expect.poll(loaded).toBe(true)
   await expect(page.getByRole('img', { name: /Navy chinos \(photo unavailable/ })).toHaveCount(0)
 })
+
+test('the newer colours can be chosen, saved and searched', async ({ page }) => {
+  await signIn(page, user)
+  const id = ids.get('White t-shirt')!
+  await page.goto(`/wardrobe/${id}/edit`)
+  await page.getByRole('radio', { name: 'Turquoise' }).first().check({ force: true })
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Changes saved')).toBeVisible()
+  await expect.poll(async () => (await adminClient().from('clothing_items').select('primary_colour').eq('id', id).single()).data?.primary_colour).toBe('turquoise')
+
+  await page.goto('/wardrobe')
+  await page.getByRole('searchbox').fill('aqua')
+  await expect(page.getByText('1 piece', { exact: true })).toBeVisible()
+})
