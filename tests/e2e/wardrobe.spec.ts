@@ -131,6 +131,13 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.2, { steps: 5 })
     await page.mouse.up()
   }
+  // Moving the brush slider shows the brush on the photo at its size, then hides it
+  const preview = touchUp.getByTestId('brush-preview')
+  await touchUp.getByLabel('Brush size').fill('60')
+  await expect(preview).toHaveAttribute('data-showing', '')
+  expect((await preview.boundingBox())!.width).toBeCloseTo(60, 0)
+  await expect(preview).not.toHaveAttribute('data-showing')
+  await touchUp.getByLabel('Brush size').fill('28')
   await stroke()
   await touchUp.getByRole('button', { name: 'Undo' }).click()
   await expect(touchUp.getByRole('button', { name: 'Undo' })).toBeDisabled()
