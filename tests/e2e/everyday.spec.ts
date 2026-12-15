@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { addMonths, format } from 'date-fns'
 import { adminClient } from '../db/helpers'
+import { garmentPng } from './png'
 import { createE2EUser, deleteE2EUser, openSheet, seedItems, seedOutfit, signIn, type E2EUser } from './fixtures'
 
 /**
@@ -117,4 +118,41 @@ test('a long wardrobe loads more as you scroll, and Back returns to the same pla
   } finally {
     await deleteE2EUser(collector)
   }
+})
+
+test('photos still show after the app is closed, even if the saved copy broke', async ({ page }) => {
+  // On iPhone, Safari can lose the file behind a photo kept on the phone once the app is closed.
+  const admin = adminClient()
+  const id = ids.get('Navy chinos')!
+  const thumb = `${user.id}/items/${id}/abcd1234-thumb.png`
+  const { error } = await admin.storage.from('wardrobe').upload(thumb, garmentPng(80, 100, '#1f2a44'), { contentType: 'image/png' })
+  if (error) throw error
+  await admin.from('clothing_items').update({ thumbnail_path: thumb }).eq('id', id)
+
+  await signIn(page, user)
+  await page.goto('/wardrobe')
+  const photo = page.getByRole('img', { name: 'Navy chinos' })
+  const loaded = () => photo.evaluate((img: { complete: boolean; naturalWidth: number }) => img.complete && img.naturalWidth > 0)
+  await expect.poll(loaded).toBe(true)
+
+  // The copy kept on the phone is there, and then breaks
+  const kept = (bytes: number[] | null) =>
+    page.evaluate(`new Promise((resolve) => {
+      const open = indexedDB.open('nodrobe')
+      open.onsuccess = () => {
+        const store = open.result.transaction('photos', 'readwrite').objectStore('photos')
+        const data = ${JSON.stringify(bytes)}
+        const request = data
+          ? store.put({ bytes: new Uint8Array(data).buffer, type: 'image/png', size: data.length, usedAt: Date.now() }, ${JSON.stringify(thumb)})
+          : store.get(${JSON.stringify(thumb)})
+        request.onsuccess = () => resolve(data ? true : !!request.result)
+      }
+    })`)
+  await expect.poll(() => kept(null)).toBe(true)
+  await kept([1, 2, 3, 4])
+
+  // Reopened: the tile fetches the photo again instead of staying grey
+  await page.reload()
+  await expect.poll(loaded).toBe(true)
+  await expect(page.getByRole('img', { name: /Navy chinos \(photo unavailable/ })).toHaveCount(0)
 })

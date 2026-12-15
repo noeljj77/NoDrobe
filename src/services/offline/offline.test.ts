@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { idbClear, idbGet, idbPut, resetDbConnection } from './db'
 import { CACHE_VERSION, MAX_AGE_MS, restoreQueries, snapshot, startPersisting, type PersistedCache } from './persist'
-import { clearPhotoCache, getCachedPhotoUrl, isThumbnailPath, photoCacheStats, prunePhotos } from './photoCache'
+import { cacheThumbnail, clearPhotoCache, forgetCachedPhoto, getCachedPhotoUrl, isThumbnailPath, photoCacheStats, prunePhotos } from './photoCache'
 import { clearOfflineData } from './clear'
 
 afterEach(async () => {
@@ -81,7 +81,7 @@ describe('offline photo thumbnails', () => {
   it('evicts least recently used thumbnails over budget, and clears', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:local')
     URL.revokeObjectURL = vi.fn()
-    const put = (path: string, size: number, usedAt: number) => idbPut('photos', { blob: new Blob([new Uint8Array(size)]), size, usedAt }, path)
+    const put = (path: string, size: number, usedAt: number) => idbPut('photos', { bytes: new ArrayBuffer(size), type: 'image/webp', size, usedAt }, path)
     await put('a-thumb.webp', 400, 1)
     await put('b-thumb.webp', 400, 3)
     await put('c-thumb.webp', 400, 2)
@@ -91,5 +91,22 @@ describe('offline photo thumbnails', () => {
     expect(await getCachedPhotoUrl('b-thumb.webp')).toBe('blob:local')
     await clearPhotoCache()
     expect(await photoCacheStats()).toEqual({ count: 0, bytes: 0 })
+  })
+
+  it('stores bytes rather than a Blob, and forgets a copy that is empty or broken', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:local')
+    URL.revokeObjectURL = vi.fn()
+    globalThis.fetch = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/webp' } }))
+    expect(await cacheThumbnail('d-thumb.webp', 'https://signed')).toBe('blob:local')
+    const saved = await idbGet<{ bytes: ArrayBuffer; blob?: Blob }>('photos', 'd-thumb.webp')
+    expect(saved?.bytes.byteLength).toBe(3)
+    expect(saved?.blob).toBeUndefined()
+
+    // An older copy whose file is gone reads as empty: treated as not kept
+    await idbPut('photos', { blob: new Blob([]), size: 900, usedAt: 1 }, 'e-thumb.webp')
+    expect(await getCachedPhotoUrl('e-thumb.webp')).toBeNull()
+
+    await forgetCachedPhoto('d-thumb.webp')
+    expect(await idbGet('photos', 'd-thumb.webp')).toBeUndefined()
   })
 })

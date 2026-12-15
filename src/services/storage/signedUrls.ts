@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useCallback } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getSupabase } from '@/services/supabase/client'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
-import { cacheThumbnail, getCachedPhotoUrl, isThumbnailPath } from '@/services/offline/photoCache'
+import { cacheThumbnail, forgetCachedPhoto, getCachedPhotoUrl, isThumbnailPath } from '@/services/offline/photoCache'
 import { useKeepPhotosOffline } from '@/services/offline/prefs'
 import { PHOTO_BUCKET } from './paths'
 
@@ -57,12 +58,20 @@ export function getSignedUrl(path: string): Promise<string> {
  * - online, thumbnails are downloaded once and kept (if the user allows it),
  *   full-size photos are shown through a signed link and never stored;
  * - offline with nothing stored, the result is null (show a placeholder or a fallback).
+ *
+ * `recover()` is for when the image won't load: a kept copy that broke is dropped and fetched
+ * again (once), and an expired link is renewed. It says whether another try is coming.
  */
+/** Links already given a second chance this session, so a photo that really is broken isn't fetched forever. */
+const retried = new Set<string>()
+
 export function usePhotoUrl(path: string | null | undefined) {
   const online = useOnlineStatus()
   const keep = useKeepPhotosOffline()
-  return useQuery({
-    queryKey: ['photo', path, online, keep],
+  const client = useQueryClient()
+  const queryKey = ['photo', path, online, keep]
+  const query = useQuery({
+    queryKey,
     queryFn: async () => {
       const local = await getCachedPhotoUrl(path!)
       if (local) return local
@@ -83,4 +92,14 @@ export function usePhotoUrl(path: string | null | undefined) {
     retry: online ? 1 : 0,
     networkMode: 'always',
   })
+  const url = query.data
+  const recover = useCallback(() => {
+    if (!path || !url || retried.has(url) || !navigator.onLine) return false
+    retried.add(url)
+    void (url.startsWith('blob:') ? forgetCachedPhoto(path) : Promise.resolve()).then(() =>
+      client.resetQueries({ queryKey: ['photo', path] }),
+    )
+    return true
+  }, [client, path, url])
+  return Object.assign(query, { recover })
 }

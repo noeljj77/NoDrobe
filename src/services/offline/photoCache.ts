@@ -5,11 +5,17 @@ import { idbClear, idbDelete, idbGet, idbGetAll, idbGetAllKeys, idbPut, isOfflin
  * offline. Full-size photos are never stored here. Storage paths are unique per
  * upload, so a cached thumbnail never goes stale; old ones are evicted when
  * the cache passes its size budget (least recently used first).
+ *
+ * The bytes are stored, not a Blob: Safari on iPhone can lose the file behind a Blob kept in
+ * IndexedDB once the app is closed, leaving a copy that no longer opens.
  */
 export const PHOTO_CACHE_BUDGET_BYTES = 100 * 1024 * 1024
 
 interface CachedPhoto {
-  blob: Blob
+  bytes?: ArrayBuffer
+  type?: string
+  /** How copies were kept before 2026-12-15 (may not open any more on iPhone). */
+  blob?: Blob
   size: number
   usedAt: number
 }
@@ -28,7 +34,9 @@ export async function getCachedPhotoUrl(path: string): Promise<string | null> {
     if (!entry) return null
     // Note the use so eviction keeps photos that are still looked at (best effort).
     void idbPut('photos', { ...entry, usedAt: Date.now() }, path).catch(() => {})
-    const url = URL.createObjectURL(entry.blob)
+    const blob = entry.bytes ? new Blob([entry.bytes], { type: entry.type }) : entry.blob
+    if (!(blob instanceof Blob) || blob.size === 0) return null
+    const url = URL.createObjectURL(blob)
     objectUrls.set(path, url)
     return url
   } catch {
@@ -40,12 +48,21 @@ export async function getCachedPhotoUrl(path: string): Promise<string | null> {
 export async function cacheThumbnail(path: string, signedUrl: string): Promise<string> {
   const response = await fetch(signedUrl)
   if (!response.ok) throw new Error(`Photo download failed (${response.status})`)
-  const blob = await response.blob()
-  await idbPut('photos', { blob, size: blob.size, usedAt: Date.now() } satisfies CachedPhoto, path)
+  const type = response.headers.get('content-type') ?? 'image/webp'
+  const bytes = await response.arrayBuffer()
+  await idbPut('photos', { bytes, type, size: bytes.byteLength, usedAt: Date.now() } satisfies CachedPhoto, path)
   void prunePhotos()
-  const url = URL.createObjectURL(blob)
+  const url = URL.createObjectURL(new Blob([bytes], { type }))
   objectUrls.set(path, url)
   return url
+}
+
+/** A kept copy that won't open: forget it, so the photo is downloaded again. */
+export async function forgetCachedPhoto(path: string): Promise<void> {
+  const url = objectUrls.get(path)
+  if (url) URL.revokeObjectURL(url)
+  objectUrls.delete(path)
+  if (isOfflineStorageAvailable()) await idbDelete('photos', path).catch(() => {})
 }
 
 let pruning = false
