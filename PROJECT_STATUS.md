@@ -6,6 +6,8 @@ _Last updated: 2026-12-15_
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
+**Shades row** (2026-12-15, asked for by the owner): Light grey, Charcoal, Khaki, Coral, Maroon, Magenta, Dark green and Royal blue as a fourth row; Sky blue is now called Light blue, and Maroon is its own colour rather than Burgundy. Search understands colour phrases (*dark grey* finds charcoal, *dark blue* finds navy).
+
 **Eight more colours** (2026-12-15, asked for by the owner): Rust, Peach, Mustard, Mint, Turquoise, Teal, Sky blue and Lavender, as a third row wherever colours are picked. Photos are matched to them, words like *aqua*, *lilac* or *terracotta* map onto them, Discover knows how they pair, and search finds them by either name. Pieces saved before keep their colour.
 
 **Fix: grey wardrobe tiles after reopening the app** (2026-12-15, reported by the owner). On iPhone, Safari can lose the file behind a photo copy kept in IndexedDB once the app is closed; the tile then gave up and showed the grey placeholder, while the detail screen (full photo from the server) still worked. Copies are now stored as bytes, and a tile whose copy won't open fetches the photo again. Also: changes queued within the same millisecond (a wear and its undo) now keep their order after a restart. An E2E test breaks a kept copy and reopens the app.
@@ -71,7 +73,7 @@ Phase 9:
 ### Phase 3: digital wardrobe
 - **Add clothing**: camera or photo library → full-screen crop (4:5 frame, pinch or slider zoom, 90° rotation) → details. Only category, type and name are required; the rest sits under *More details*.
 - **On-device photo pipeline**: EXIF-aware decode, crop and rotate at a capped working size (safe for iPhone memory), 1600 px detail + 480 px thumbnail, WebP with JPEG fallback, metadata stripped. Upload progress is shown in the save button; partial uploads are cleaned up on failure.
-- **Colour suggestion** from the photo (24-colour palette since 2026-12-15, perceptual CIELAB matching) and an automatic name such as *Navy shirt* until you type your own.
+- **Colour suggestion** from the photo (32-colour palette since 2026-12-15, perceptual CIELAB matching) and an automatic name such as *Navy shirt* until you type your own.
 - **Wardrobe grid**: private thumbnails via batched signed URLs, favourite marker, laundry dot (items in the laundry are dimmed), loading skeletons, empty and no-results states.
 - **Search** across name, brand, colours, material, pattern, size, notes, category, type and tags (ignores case and accents; every word must match).
 - **Filter & sort sheet**: sort (recent, oldest, A–Z, most/least worn, recently worn, category), favourites, laundry status, type, colour, brand, occasion, style, season, with a live result count. Filters live in the URL.

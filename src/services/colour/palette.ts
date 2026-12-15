@@ -25,7 +25,7 @@ export const PALETTE: readonly PaletteColour[] = [
   { name: 'green', label: 'Green', hex: '#3f7d4e', family: 'cool' },
   { name: 'purple', label: 'Purple', hex: '#6c4a8c', family: 'cool' },
   { name: 'red', label: 'Red', hex: '#b8322f', family: 'warm' },
-  { name: 'burgundy', label: 'Burgundy', hex: '#6d1f2f', family: 'warm' },
+  { name: 'burgundy', label: 'Burgundy', hex: '#6a1d3c', family: 'warm' },
   { name: 'pink', label: 'Pink', hex: '#e3a1b4', family: 'warm' },
   { name: 'orange', label: 'Orange', hex: '#d9772b', family: 'warm' },
   { name: 'yellow', label: 'Yellow', hex: '#e5c447', family: 'warm' },
@@ -36,8 +36,17 @@ export const PALETTE: readonly PaletteColour[] = [
   { name: 'mint', label: 'Mint', hex: '#a6dcc1', family: 'cool' },
   { name: 'turquoise', label: 'Turquoise', hex: '#2fb8b0', family: 'cool' },
   { name: 'teal', label: 'Teal', hex: '#1d6f72', family: 'cool' },
-  { name: 'sky-blue', label: 'Sky blue', hex: '#8ec3e6', family: 'cool' },
+  { name: 'sky-blue', label: 'Light blue', hex: '#8ec3e6', family: 'cool' },
   { name: 'lavender', label: 'Lavender', hex: '#b6a2d8', family: 'cool' },
+  // Lighter and darker shades people name (added 2026-12-15).
+  { name: 'light-grey', label: 'Light grey', hex: '#bebebe', family: 'neutral' },
+  { name: 'charcoal', label: 'Charcoal', hex: '#4a4b4e', family: 'neutral' },
+  { name: 'khaki', label: 'Khaki', hex: '#a89a6a', family: 'earth' },
+  { name: 'coral', label: 'Coral', hex: '#ec7b6b', family: 'warm' },
+  { name: 'maroon', label: 'Maroon', hex: '#7b2025', family: 'warm' },
+  { name: 'magenta', label: 'Magenta', hex: '#c0307a', family: 'warm' },
+  { name: 'dark-green', label: 'Dark green', hex: '#1f4d36', family: 'cool' },
+  { name: 'royal-blue', label: 'Royal blue', hex: '#2c4fc0', family: 'cool' },
 ] as const
 
 const BY_NAME = new Map(PALETTE.map((c) => [c.name, c]))
@@ -45,23 +54,31 @@ const BY_NAME = new Map(PALETTE.map((c) => [c.name, c]))
 /** Common words people use, mapped onto the palette. */
 const ALIASES: Record<string, string> = {
   'off white': 'cream', 'off-white': 'cream', ivory: 'cream', ecru: 'cream', 'egg shell': 'cream',
-  khaki: 'beige', tan: 'beige', sand: 'beige', camel: 'beige', stone: 'beige', nude: 'beige', taupe: 'beige',
+  tan: 'beige', sand: 'beige', camel: 'beige', stone: 'beige', nude: 'beige', taupe: 'beige',
   chocolate: 'brown', coffee: 'brown', mocha: 'brown',
   terracotta: 'rust', copper: 'rust', brick: 'rust', burnt: 'rust', 'burnt orange': 'rust',
-  charcoal: 'grey', gray: 'grey', silver: 'grey', ash: 'grey', slate: 'grey', heather: 'grey',
+  gray: 'grey', 'light grey': 'light-grey', 'light gray': 'light-grey', silver: 'light-grey', ash: 'light-grey', heather: 'light-grey', 'pale grey': 'light-grey',
+  'dark grey': 'charcoal', 'dark gray': 'charcoal', slate: 'charcoal', graphite: 'charcoal', gunmetal: 'charcoal',
   jet: 'black', onyx: 'black',
-  maroon: 'burgundy', wine: 'burgundy', oxblood: 'burgundy', plum: 'burgundy',
+  wine: 'burgundy', plum: 'burgundy', oxblood: 'maroon', 'dark red': 'maroon',
+  salmon: 'coral',
   crimson: 'red', scarlet: 'red', cherry: 'red',
-  'navy blue': 'navy', indigo: 'navy', 'midnight blue': 'navy',
-  denim: 'blue', cobalt: 'blue', 'royal blue': 'blue',
+  'navy blue': 'navy', indigo: 'navy', 'midnight blue': 'navy', 'dark blue': 'navy',
+  denim: 'blue', cobalt: 'royal-blue', 'royal blue': 'royal-blue', electric: 'royal-blue', 'electric blue': 'royal-blue',
   'sky blue': 'sky-blue', sky: 'sky-blue', 'light blue': 'sky-blue', 'baby blue': 'sky-blue', 'powder blue': 'sky-blue',
   aqua: 'turquoise', cyan: 'turquoise', 'sea green': 'teal', petrol: 'teal', peacock: 'teal', 'peacock blue': 'teal', 'teal blue': 'teal', 'teal green': 'teal', 'turquoise blue': 'turquoise',
-  khakhi: 'beige', 'army green': 'olive', military: 'olive', sage: 'olive', moss: 'olive',
-  emerald: 'green', 'bottle green': 'green', forest: 'green', 'mint green': 'mint', pistachio: 'mint',
+  khakhi: 'khaki', 'khaki green': 'khaki', 'army green': 'olive', military: 'olive', sage: 'olive', moss: 'olive',
+  emerald: 'green', 'bottle green': 'dark-green', forest: 'dark-green', 'forest green': 'dark-green', 'hunter green': 'dark-green', 'mint green': 'mint', pistachio: 'mint',
   lilac: 'lavender', violet: 'purple', mauve: 'lavender',
-  blush: 'pink', rose: 'pink', fuchsia: 'pink', magenta: 'pink', apricot: 'peach',
+  blush: 'pink', rose: 'pink', fuchsia: 'magenta', 'hot pink': 'magenta', apricot: 'peach',
   gold: 'mustard', ochre: 'mustard', lemon: 'yellow',
-  coral: 'orange', tangerine: 'orange', amber: 'orange',
+  tangerine: 'orange', amber: 'orange',
+}
+
+/** The colour a whole phrase names exactly ("dark grey", "aqua"), for search. */
+export function colourNamedBy(text: string): string | undefined {
+  const t = text.toLowerCase().trim().replace(/\s+/g, ' ')
+  return BY_NAME.has(t) ? t : ALIASES[t]
 }
 
 export function getColour(name: string | null | undefined): PaletteColour | undefined {

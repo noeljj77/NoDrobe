@@ -1,3 +1,4 @@
+import { colourNamedBy, getColour } from '@/services/colour/palette'
 import type { WardrobeSectionSlug } from '@/constants/categories'
 import { matchesWords } from '@/utils/search'
 import type { LaundryStatus } from './options'
@@ -105,11 +106,14 @@ export function clearRefinements(f: WardrobeFilters): WardrobeFilters {
 // ------------------------------------------------------------------ Search
 
 export function matchesSearch(item: ClothingItem, query: string, categories: CategoryIndex): boolean {
+  // "dark grey" finds charcoal, "aqua" finds turquoise
+  const colour = colourNamedBy(query)
+  if (colour && (item.primary_colour === colour || item.secondary_colour === colour)) return true
   return matchesWords(query, [
     item.name,
     item.brand,
-    item.primary_colour,
-    item.secondary_colour,
+    getColour(item.primary_colour)?.label,
+    getColour(item.secondary_colour)?.label,
     item.material,
     item.pattern,
     item.size,
