@@ -1,10 +1,12 @@
 # NoDrobe project status
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
 ## Current phase
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
+
+**Fix: grey wardrobe tiles after reopening the app** (2026-12-15, reported by the owner). On iPhone, Safari can lose the file behind a photo copy kept in IndexedDB once the app is closed; the tile then gave up and showed the grey placeholder, while the detail screen (full photo from the server) still worked. Copies are now stored as bytes, and a tile whose copy won't open fetches the photo again. Also: changes queued within the same millisecond (a wear and its undo) now keep their order after a restart. An E2E test breaks a kept copy and reopens the app.
 
 **After launch: whole-app test and tidy-up** (2026-12-14). Every screen was used like an owner would, with a realistic local wardrobe (46 pieces, 13 outfits, three months of wear), in light and dark, at 320, 393 and 1280 px, and with an empty account.
 

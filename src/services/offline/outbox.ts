@@ -122,7 +122,9 @@ export async function enqueue(change: OutboxChange): Promise<void> {
       return
     }
   }
-  const entry: OutboxEntry = { id: crypto.randomUUID(), userId: currentUser, createdAt: Date.now(), change, status: 'pending', attempts: 0 }
+  // Strictly increasing, so changes made in the same millisecond (a wear and its undo) keep their order after a restart.
+  const createdAt = Math.max(Date.now(), (entries.at(-1)?.createdAt ?? 0) + 1)
+  const entry: OutboxEntry = { id: crypto.randomUUID(), userId: currentUser, createdAt, change, status: 'pending', attempts: 0 }
   entries = [...entries, entry]
   emit()
   await persist(entry)

@@ -52,7 +52,10 @@ export function ItemPhoto({ path, alt, className, priority, fallbackPath }: Item
                 shown.add(url)
                 setLoadedUrl(url)
               }}
-              onError={() => setFailed(true)}
+              onError={() => {
+                // A kept copy that broke, or an expired link: fetch it again before giving up.
+                if (!(needFallback ? fallback : main).recover()) setFailed(true)
+              }}
               className={cn('size-full object-cover transition-opacity duration-300', ready ? 'opacity-100' : 'opacity-0')}
             />
           )}
