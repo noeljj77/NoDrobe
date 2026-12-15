@@ -51,6 +51,10 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
   const run = useRef<AbortController | null>(null)
   /** The choice was opened from a photo that's already saved: until it's ready, the saved one stands. */
   const fromSaved = useRef(false)
+  /** The whole photo the chosen one was cropped from, so it can be framed again from scratch. */
+  const picked = useRef<Blob | null>(null)
+  /** Reframing an existing photo keeps its cut-out choice; a newly picked one follows `autoCutout`. */
+  const reframeCutout = useRef<boolean | null>(null)
   const photo = useMemo(() => chosenPhoto(choice), [choice])
   const previewUrl = useObjectUrl(photo?.full)
 
@@ -92,6 +96,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
 
   const clear = useCallback(() => {
     stop()
+    picked.current = null
     setChoice(null)
     setCutoutStatus({ state: 'idle' })
   }, [stop])
@@ -114,7 +119,8 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
       setProcessing(true)
       try {
         const result = await processPhoto(file, crop, rotation)
-        setPlain(result)
+        setPlain(result, reframeCutout.current === null ? undefined : { cutout: reframeCutout.current })
+        picked.current = file
         setFile(null)
         return result
       } catch (e) {
@@ -132,6 +138,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     async (blob: Blob, options?: { cutout?: boolean }) => {
       setProcessing(true)
       try {
+        picked.current = null
         setPlain(await processPhoto(blob, null), options)
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "This photo couldn't be processed.")
@@ -153,6 +160,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
       let plain: ProcessedPhoto
       try {
         stop()
+        picked.current = null
         const { splitOutline } = await import('@/services/image/outlineFile')
         const { photo: picture, outline } = await splitOutline(file)
         // Already the right size: keep its bytes rather than compressing it again.
@@ -221,6 +229,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
   const restore = useCallback(
     (saved: PhotoChoice | ProcessedPhoto) => {
       stop()
+      picked.current = null
       fromSaved.current = false
       const next = toPhotoChoice(saved)
       // The app was closed while the cut-out was being made: make it again.
@@ -246,7 +255,20 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     openSaved,
     /** File waiting to be cropped (show the cropper while set). */
     file,
-    pick: setFile,
+    pick: (f: File) => {
+      reframeCutout.current = null
+      setFile(f)
+    },
+    /**
+     * Crop and turn the chosen photo again: from the whole photo it was cropped from when
+     * there is one, otherwise (a saved or restored photo) from the photo itself.
+     */
+    reframe: (source: Blob | null, keepCutout: boolean) => {
+      const whole = source ?? picked.current ?? choice?.plain.full
+      if (!whole) return
+      reframeCutout.current = keepCutout
+      setFile(whole instanceof File ? whole : new File([whole], 'photo', { type: whole.type }))
+    },
     cancelCrop: () => setFile(null),
     confirmCrop,
     processing,

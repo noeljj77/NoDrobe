@@ -1,4 +1,6 @@
 import { dominantPaletteColours } from '@/services/colour/dominantColour'
+import { CUTOUT_BACKING } from './cutout'
+import { rotatedSize } from './rotate'
 
 export interface PixelCrop {
   x: number
@@ -84,20 +86,25 @@ export function freeCanvases(canvases: HTMLCanvasElement[]) {
 }
 
 /**
- * Rotate (multiples of 90°) at a capped working resolution. Returns the canvas
- * and the scale applied, so crop coordinates (in full-resolution pixels of the
- * rotated image) can be mapped onto it.
+ * Rotate by any angle at a capped working resolution, onto the box the turned photo fills
+ * (react-easy-crop's crop coordinates use the same box). Returns the canvas and the scale
+ * applied, so crop coordinates (in full-resolution pixels of that box) can be mapped onto it.
  */
 function rotatedWorkingCanvas(source: Source, rotation: number, used: HTMLCanvasElement[]) {
   const { width, height } = sizeOf(source)
-  const quarter = ((((rotation / 90) % 4) + 4) % 4) as 0 | 1 | 2 | 3
-  const rw = quarter % 2 ? height : width
-  const rh = quarter % 2 ? width : height
+  const turned = rotatedSize(width, height, rotation)
+  const rw = Math.max(1, Math.round(turned.width))
+  const rh = Math.max(1, Math.round(turned.height))
   const target = fitWithin(rw, rh, WORKING_LONG_EDGE)
   const scale = target.width / rw
   const { canvas, ctx } = canvas2d(target.width, target.height, used)
+  if (rotation % 90 !== 0) {
+    // Any corner the frame still reaches beyond the photo is the plain photo backing, never black.
+    ctx.fillStyle = CUTOUT_BACKING
+    ctx.fillRect(0, 0, target.width, target.height)
+  }
   ctx.translate(target.width / 2, target.height / 2)
-  ctx.rotate((quarter * Math.PI) / 2)
+  ctx.rotate((rotation * Math.PI) / 180)
   const dw = width * scale
   const dh = height * scale
   ctx.drawImage(source, -dw / 2, -dh / 2, dw, dh)

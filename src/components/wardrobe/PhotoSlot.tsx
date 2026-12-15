@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { Brush, Plus, Sparkles, X } from 'lucide-react'
+import { Brush, Crop, Plus, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PhotoStep } from '@/features/clothing/usePhotoStep'
 import { getSignedUrl } from '@/services/storage/signedUrls'
@@ -80,6 +80,22 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
   const choose = async (wantCutout: boolean) => {
     if (hasNew) return step.setUseCutout(wantCutout)
     if (wantCutout !== cutOut) await openSaved(wantCutout)
+  }
+
+  /** Crop and turn the photo again: a new one from the whole photo it came from, a saved one from itself. */
+  const reframe = async () => {
+    if (hasNew) return step.reframe(null, !!choice?.useCutout)
+    if (!stored?.full) return
+    setLoadingStored(true)
+    try {
+      const { splitOutline } = await import('@/services/image/outlineFile')
+      const { photo } = await splitOutline(await fetchPhoto(stored.original ?? stored.full))
+      step.reframe(photo, cutOut)
+    } catch {
+      toast.error("Couldn't load the saved photo. Check your connection and try again.")
+    } finally {
+      setLoadingStored(false)
+    }
   }
 
   const touchUp = async () => {
@@ -186,6 +202,17 @@ export function PhotoSlot({ side, step, name = '', stored, removed, onRemove, on
             )
           })}
         </fieldset>
+      )}
+      {(hasNew || hasStored) && !working && (
+        <button
+          type="button"
+          onClick={() => void reframe()}
+          className="mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-fill text-[14px] font-medium text-tint transition-opacity active:opacity-60"
+        >
+          <Crop className="size-4" strokeWidth={1.75} aria-hidden />
+          Crop & rotate
+          <span className="sr-only">{label.toLowerCase()}</span>
+        </button>
       )}
       {canTouchUp && (
         <button
