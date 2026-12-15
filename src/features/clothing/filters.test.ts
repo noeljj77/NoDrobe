@@ -95,6 +95,14 @@ describe('matchesSearch', () => {
     expect(matchesSearch(tee, 'white jeans', categories)).toBe(false)
     expect(matchesSearch(item({ name: 'Café blazer' }), 'cafe', categories)).toBe(true)
   })
+  it('finds colours by their name or an everyday word for them', () => {
+    const kurta = item({ name: 'Kurta', primary_colour: 'charcoal' })
+    expect(matchesSearch(kurta, 'charcoal', categories)).toBe(true)
+    expect(matchesSearch(kurta, 'dark grey', categories)).toBe(true)
+    expect(matchesSearch(item({ name: 'Shirt', primary_colour: 'sky-blue' }), 'light blue', categories)).toBe(true)
+    expect(matchesSearch(shirt, 'dark blue', categories)).toBe(true) // navy
+    expect(matchesSearch(tee, 'dark grey', categories)).toBe(false)
+  })
 })
 
 describe('URL state', () => {

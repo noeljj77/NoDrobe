@@ -6,10 +6,16 @@ describe('normaliseColourName', () => {
     ['Navy', 'navy'],
     ['navy blue', 'navy'],
     ['Off-white', 'cream'],
-    ['Light Grey', 'grey'],
-    ['charcoal', 'grey'],
-    ['Maroon', 'burgundy'],
-    ['khaki', 'beige'],
+    ['Light Grey', 'light-grey'],
+    ['charcoal', 'charcoal'],
+    ['dark grey', 'charcoal'],
+    ['Maroon', 'maroon'],
+    ['wine', 'burgundy'],
+    ['khaki', 'khaki'],
+    ['tan', 'beige'],
+    ['dark blue', 'navy'],
+    ['bottle green', 'dark-green'],
+    ['royal blue', 'royal-blue'],
     ['dark olive', 'olive'],
     ['washed denim', 'blue'],
     ['mustard', 'mustard'],
@@ -47,6 +53,8 @@ describe('nearestPaletteColour', () => {
     expect(nearestPaletteColour([150, 200, 235])).toBe('sky-blue')
     // Near-white and pale grey shirts stay white and grey, not a pastel
     expect(nearestPaletteColour([236, 240, 243])).toBe('white')
-    expect(nearestPaletteColour([190, 192, 196])).toBe('grey')
+    expect(nearestPaletteColour([190, 192, 196])).toBe('light-grey')
+    // Black clothes photograph a little lighter than black; they stay black
+    expect(nearestPaletteColour([38, 38, 40])).toBe('black')
   })
 })

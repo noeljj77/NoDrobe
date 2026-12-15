@@ -52,7 +52,7 @@ export function ColourPicker({ label, value, onChange, allowNone, hint }: Colour
                   <Check className="size-4" strokeWidth={2.5} style={{ color: isDark(c.hex) ? '#fff' : '#000' }} aria-hidden />
                 )}
               </span>
-              <span className={cn('text-[11px] leading-none tracking-[-0.02em]', selected ? 'text-text' : 'text-muted')}>{c.label}</span>
+              <span className={cn('text-center text-[9.5px] leading-[1.1] tracking-[-0.03em] min-[375px]:text-[11px] min-[375px]:tracking-[-0.02em]', selected ? 'text-text' : 'text-muted')}>{c.label}</span>
             </label>
           )
         })}

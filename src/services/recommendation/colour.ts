@@ -16,17 +16,18 @@ export const HARMONIES: readonly { value: Exclude<Harmony, 'mixed'>; label: stri
 ]
 
 /** Colours that work as a base in most outfits. */
-export const NEUTRALS = new Set(['black', 'white', 'grey', 'cream', 'beige', 'brown', 'olive', 'navy'])
+export const NEUTRALS = new Set(['black', 'white', 'grey', 'light-grey', 'charcoal', 'cream', 'beige', 'khaki', 'brown', 'olive', 'navy'])
 export const isNeutral = (c: string) => NEUTRALS.has(c)
 
 /** Pairs that usually look unintentional together. */
 const CLASHES = new Set(
-  [['red', 'pink'], ['orange', 'pink'], ['burgundy', 'orange'], ['purple', 'orange'], ['green', 'red'], ['rust', 'pink'], ['mustard', 'pink'], ['peach', 'red'], ['turquoise', 'red'], ['mustard', 'purple']].map(([a, b]) => [a, b].sort().join('|')),
+  [['red', 'pink'], ['orange', 'pink'], ['burgundy', 'orange'], ['purple', 'orange'], ['green', 'red'], ['rust', 'pink'], ['mustard', 'pink'], ['peach', 'red'], ['turquoise', 'red'], ['mustard', 'purple'], ['maroon', 'orange'], ['magenta', 'orange'], ['magenta', 'red'], ['coral', 'magenta']].map(([a, b]) => [a, b].sort().join('|')),
 )
 /** Neutral pairs that are traditionally avoided or need care. */
 const AWKWARD_NEUTRALS = new Map<string, number>([
   ['black|navy', 0.7],
   ['black|brown', 0.75],
+  ['black|charcoal', 0.8],
 ])
 
 const pairKey = (a: string, b: string) => [a, b].sort().join('|')
@@ -78,7 +79,7 @@ export function classifyHarmony(colours: readonly string[]): Harmony {
   if (accents.length === 1) {
     // navy + blue, burgundy + red… one colour in two shades reads as monochrome.
     const others = distinct.filter((c) => c !== accents[0])
-    if (others.every((o) => (hueDistance(o, accents[0]!) ?? 999) <= 25 && o !== 'black' && o !== 'white' && o !== 'grey')) return 'monochrome'
+    if (others.every((o) => (hueDistance(o, accents[0]!) ?? 999) <= 25 && !['black', 'white', 'grey', 'light-grey', 'charcoal'].includes(o))) return 'monochrome'
     return 'accent'
   }
   if (accents.length === 2) {
