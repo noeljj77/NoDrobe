@@ -28,12 +28,46 @@ export interface Draft<T> {
 
 export const draftKey = (userId: string, form: string) => `${userId}:${form}`
 
+/**
+ * Photos are kept as bytes, not Blobs: on iPhone, Safari can lose the file behind a Blob kept in
+ * IndexedDB once the app is closed, and a restored draft's photo then can't be shown or uploaded.
+ */
+interface StoredBytes {
+  __bytes: ArrayBuffer
+  type: string
+}
+// (Checked by tag, not instanceof: a cloned buffer can come from another realm.)
+const isStoredBytes = (v: unknown): v is StoredBytes =>
+  !!v && typeof v === 'object' && Object.prototype.toString.call((v as StoredBytes).__bytes) === '[object ArrayBuffer]'
+const isPlain = (v: unknown): v is Record<string, unknown> => Object.prototype.toString.call(v) === '[object Object]'
+/** The same photo is saved again with every keystroke: read its bytes once. */
+const bytesOf = new WeakMap<Blob, Promise<ArrayBuffer>>()
+
+async function toStorable(value: unknown): Promise<unknown> {
+  if (value instanceof Blob) {
+    let bytes = bytesOf.get(value)
+    if (!bytes) bytesOf.set(value, (bytes = value.arrayBuffer()))
+    return { __bytes: await bytes, type: value.type } satisfies StoredBytes
+  }
+  if (Array.isArray(value)) return Promise.all(value.map(toStorable))
+  if (isPlain(value)) return Object.fromEntries(await Promise.all(Object.entries(value).map(async ([k, v]) => [k, await toStorable(v)])))
+  return value
+}
+
+function fromStorable(value: unknown): unknown {
+  if (isStoredBytes(value)) return new Blob([value.__bytes], { type: value.type })
+  if (Array.isArray(value)) return value.map(fromStorable)
+  if (isPlain(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fromStorable(v)]))
+  return value
+}
+
 export async function loadDraft<T>(key: string): Promise<Draft<T> | null> {
   if (!isOfflineStorageAvailable()) return null
   try {
     // iPhones sometimes leave storage hanging after the app was closed abruptly: open the form anyway.
     const tooLong = new Promise<undefined>((resolve) => setTimeout(resolve, 3000))
-    return (await Promise.race([idbGet<Draft<T>>('drafts', key), tooLong])) ?? null
+    const stored = await Promise.race([idbGet<Draft<T>>('drafts', key), tooLong])
+    return stored ? (fromStorable(stored) as Draft<T>) : null
   } catch {
     return null
   }
@@ -41,7 +75,11 @@ export async function loadDraft<T>(key: string): Promise<Draft<T> | null> {
 
 export async function saveDraft<T>(key: string, draft: Omit<Draft<T>, 'savedAt'>): Promise<void> {
   if (!isOfflineStorageAvailable()) return
-  await idbPut('drafts', { ...draft, savedAt: Date.now() }, key).catch(() => {})
+  try {
+    await idbPut('drafts', await toStorable({ ...draft, savedAt: Date.now() }), key)
+  } catch {
+    /* a draft is a convenience: never let it break the form */
+  }
 }
 
 export async function deleteDraft(key: string): Promise<void> {

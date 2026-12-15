@@ -6,6 +6,8 @@ _Last updated: 2026-12-15_
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
+**Fix: saving stalled after rotating on iPhone** (2026-12-16, reported by the owner). Editing a saved photo builds the new upload from the downloaded one, and iPhone Safari can lose the data behind a downloaded Blob, so that upload stalled partway ("Uploading… 59%") and timed out. Downloaded photos are now copied into memory as bytes, every upload reads its photo first (failing at once with a clear message instead of stalling), and drafts keep their photos as bytes too. Also fixed: a name brought back from a draft was replaced by the suggested name. E2E tests rotate and save a saved cut-out, and reopen a half-added piece and save it.
+
 **Rotate a finished cut-out** (2026-12-16, asked for by the owner): *Rotate* under a cut-out turns the garment on its backing (fine slider ±45° plus 90° turns, a level guide), keeping touch-ups. The turn is saved inside the original's file (outline footer `NDOUTLN2`), so editing and later touch-ups keep it. *Crop & rotate* is now for original photos; straightening there can zoom back out, and uncovered corners are white.
 
 **Straighten and reframe photos** (2026-12-15, asked for by the owner): the crop screen has a *Straighten* slider (±45° in half degrees, tap the angle to level it) beside the 90° button, and zooms in just enough that no empty corner shows. *Crop & rotate* under each photo on Add and Edit opens the crop screen again: a new photo from the whole picture it was cropped from, a saved one from itself, keeping its cut-out choice.

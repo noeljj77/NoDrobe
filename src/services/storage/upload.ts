@@ -10,6 +10,18 @@ export interface UploadOptions {
 }
 
 /**
+ * A downloaded photo held as bytes in memory. On iPhone, Safari can lose the data behind a
+ * downloaded Blob (as with Blobs kept in IndexedDB), and anything built from it then can't be
+ * read: an upload of it stalls partway. Bytes in memory are always there.
+ */
+export async function fetchPhotoBytes(url: string): Promise<Blob> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Download failed (${response.status})`)
+  const type = response.headers.get('content-type') ?? 'image/webp'
+  return new Blob([await response.arrayBuffer()], { type })
+}
+
+/**
  * Upload one file to private storage with real progress events.
  * supabase-js has no progress callback, so this talks to the Storage REST
  * endpoint directly with the user's access token (the same request supabase-js makes).
@@ -21,6 +33,14 @@ export async function uploadPhoto(path: string, blob: Blob, { onProgress, signal
   if (!token) throw new Error('Your session has expired. Sign in again to upload photos.')
 
   const url = `${supabaseConfig.config.url}/storage/v1/object/${PHOTO_BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`
+  // Read the photo before sending it: one that can't be read fails here at once, instead of
+  // an upload that stalls partway on iPhone (see fetchPhotoBytes).
+  let body: ArrayBuffer
+  try {
+    body = await blob.arrayBuffer()
+  } catch {
+    throw new Error("This photo couldn't be read any more. Choose it again, then save.")
+  }
 
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
@@ -51,7 +71,7 @@ export async function uploadPhoto(path: string, blob: Blob, { onProgress, signal
     xhr.onerror = () => reject(new Error("Couldn't upload the photo. Check your connection and try again."))
     xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'))
     signal?.addEventListener('abort', () => xhr.abort(), { once: true })
-    xhr.send(blob)
+    xhr.send(body)
   })
 }
 
