@@ -98,6 +98,16 @@ test('add, find, wear, edit and delete a piece of clothing', async ({ page }) =>
 })
 
 test('a back photo, switching to the original, and a calm fallback', async ({ page }) => {
+  // Keep a list of every canvas the app makes, to check none is left holding memory
+  await page.addInitScript(`{
+    const make = Document.prototype.createElement
+    window.__canvases = []
+    Document.prototype.createElement = function (tag, ...rest) {
+      const el = make.call(this, tag, ...rest)
+      if (String(tag).toLowerCase() === 'canvas') window.__canvases.push(el)
+      return el
+    }
+  }`)
   await signIn(page, user)
   await page.goto('/wardrobe/new')
   await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })
@@ -130,6 +140,9 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
   await touchUp.getByRole('button', { name: 'Done' }).click()
   await expect(touchUp).toBeHidden()
   await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Cut out' })).toBeChecked()
+  // iPhones share a small pool of canvas memory: after the photo, cut-out and touch-up, none is still holding any
+  const holding = () => page.evaluate(`window.__canvases.filter((c) => c.width * c.height > 0).length`)
+  await expect.poll(holding).toBe(0)
 
   // Back photo, kept as the original
   await page.getByTestId('back-photo-library-input').setInputFiles({ name: 'tee-back.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#b3261e') })

@@ -6,6 +6,8 @@ _Last updated: 2026-12-15_
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
+**Fix: black touch-up screen on iPhone** (2026-12-15, reported by the owner). iPhones cap the memory all canvases share; every photo, cut-out and touch-up left about 17 scratch canvases for the garbage collector, so after a few photos the touch-up canvas came back blank. Scratch canvases are now emptied as soon as each step finishes, the touch-up hands its canvas back on close, and if a canvas still can't be had it says so instead of showing black. The E2E photo test checks no canvas is left holding memory.
+
 **Shades row** (2026-12-15, asked for by the owner): Light grey, Charcoal, Khaki, Coral, Maroon, Magenta, Dark green and Royal blue as a fourth row; Sky blue is now called Light blue, and Maroon is its own colour rather than Burgundy. Search understands colour phrases (*dark grey* finds charcoal, *dark blue* finds navy).
 
 **Eight more colours** (2026-12-15, asked for by the owner): Rust, Peach, Mustard, Mint, Turquoise, Teal, Sky blue and Lavender, as a third row wherever colours are picked. Photos are matched to them, words like *aqua*, *lilac* or *terracotta* map onto them, Discover knows how they pair, and search finds them by either name. Pieces saved before keep their colour.

@@ -58,10 +58,16 @@ export async function loadImage(file: Blob): Promise<Source> {
 const sizeOf = (s: Source) =>
   s instanceof HTMLImageElement ? { width: s.naturalWidth, height: s.naturalHeight } : { width: s.width, height: s.height }
 
-export function canvas2d(width: number, height: number) {
+/**
+ * A drawing surface. Pass `used` to collect it, then `freeCanvases(used)` when done:
+ * iPhones cap the memory all canvases share, and a scratch canvas left for the garbage
+ * collector keeps its share for a long time, so after a few photos new ones come back blank.
+ */
+export function canvas2d(width: number, height: number, used?: HTMLCanvasElement[]) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
+  used?.push(canvas)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Image processing is not available in this browser.')
   ctx.imageSmoothingEnabled = true
@@ -69,19 +75,27 @@ export function canvas2d(width: number, height: number) {
   return { canvas, ctx }
 }
 
+/** Give canvases' memory back at once (see canvas2d). */
+export function freeCanvases(canvases: HTMLCanvasElement[]) {
+  for (const c of canvases.splice(0)) {
+    c.width = 0
+    c.height = 0
+  }
+}
+
 /**
  * Rotate (multiples of 90°) at a capped working resolution. Returns the canvas
  * and the scale applied, so crop coordinates (in full-resolution pixels of the
  * rotated image) can be mapped onto it.
  */
-function rotatedWorkingCanvas(source: Source, rotation: number) {
+function rotatedWorkingCanvas(source: Source, rotation: number, used: HTMLCanvasElement[]) {
   const { width, height } = sizeOf(source)
   const quarter = ((((rotation / 90) % 4) + 4) % 4) as 0 | 1 | 2 | 3
   const rw = quarter % 2 ? height : width
   const rh = quarter % 2 ? width : height
   const target = fitWithin(rw, rh, WORKING_LONG_EDGE)
   const scale = target.width / rw
-  const { canvas, ctx } = canvas2d(target.width, target.height)
+  const { canvas, ctx } = canvas2d(target.width, target.height, used)
   ctx.translate(target.width / 2, target.height / 2)
   ctx.rotate((quarter * Math.PI) / 2)
   const dw = width * scale
@@ -90,9 +104,9 @@ function rotatedWorkingCanvas(source: Source, rotation: number) {
   return { canvas, scale }
 }
 
-export function resizeTo(src: HTMLCanvasElement, maxLong: number) {
+export function resizeTo(src: HTMLCanvasElement, maxLong: number, used?: HTMLCanvasElement[]) {
   const size = fitWithin(src.width, src.height, maxLong)
-  const { canvas, ctx } = canvas2d(size.width, size.height)
+  const { canvas, ctx } = canvas2d(size.width, size.height, used)
   ctx.drawImage(src, 0, 0, size.width, size.height)
   return { canvas, ctx }
 }
@@ -111,8 +125,9 @@ export async function encodeCanvas(canvas: HTMLCanvasElement, quality: number): 
 /** Crop, rotate, resize and compress a photo into a detail image and a thumbnail. */
 export async function processPhoto(file: Blob, crop: PixelCrop | null, rotation = 0): Promise<ProcessedPhoto> {
   const source = await loadImage(file)
+  const used: HTMLCanvasElement[] = []
   try {
-    const { canvas: rotated, scale } = rotatedWorkingCanvas(source, rotation)
+    const { canvas: rotated, scale } = rotatedWorkingCanvas(source, rotation, used)
     const area = crop
       ? {
           x: Math.max(0, Math.round(crop.x * scale)),
@@ -124,11 +139,11 @@ export async function processPhoto(file: Blob, crop: PixelCrop | null, rotation 
     area.width = Math.min(area.width, rotated.width - area.x)
     area.height = Math.min(area.height, rotated.height - area.y)
 
-    const { canvas: cropped, ctx } = canvas2d(area.width, area.height)
+    const { canvas: cropped, ctx } = canvas2d(area.width, area.height, used)
     ctx.drawImage(rotated, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height)
 
-    const full = resizeTo(cropped, FULL_LONG_EDGE)
-    const thumb = resizeTo(full.canvas, THUMB_LONG_EDGE)
+    const full = resizeTo(cropped, FULL_LONG_EDGE, used)
+    const thumb = resizeTo(full.canvas, THUMB_LONG_EDGE, used)
     const pixels = thumb.ctx.getImageData(0, 0, thumb.canvas.width, thumb.canvas.height)
 
     const [fullBlob, thumbBlob] = await Promise.all([encodeCanvas(full.canvas, 0.86), encodeCanvas(thumb.canvas, 0.8)])
@@ -140,6 +155,7 @@ export async function processPhoto(file: Blob, crop: PixelCrop | null, rotation 
       colours: dominantPaletteColours(pixels.data, pixels.width, pixels.height),
     }
   } finally {
+    freeCanvases(used)
     if ('close' in source) source.close()
   }
 }
