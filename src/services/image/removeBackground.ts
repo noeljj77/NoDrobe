@@ -2,7 +2,7 @@ import { dominantPaletteColours } from '@/services/colour/dominantColour'
 import { CUTOUT_BACKING, MODEL_LONG_EDGE, isUsableMask, stubSegment, type CutoutFailure } from './cutout'
 import { closedAppLastTime, markRunning } from './crashGuard'
 import { findPlacement, fitScale, refineMask } from './maskTools'
-import { THUMB_LONG_EDGE, canvas2d, encodeCanvas, loadImage, resizeTo, type ProcessedPhoto } from './processPhoto'
+import { THUMB_LONG_EDGE, canvas2d, encodeCanvas, freeCanvases, loadImage, resizeTo, type ProcessedPhoto } from './processPhoto'
 import { withOutline } from './outlineFile'
 import type { WorkerRequest, WorkerResponse } from './backgroundRemoval.worker'
 
@@ -89,15 +89,17 @@ export interface CutoutMask {
 /** The photo, 1024 px on its long edge (the size the model works at), as RGBA pixels. */
 export async function photoPixels(blob: Blob): Promise<ImageData> {
   const source = await loadImage(blob)
+  const used: HTMLCanvasElement[] = []
   try {
     const width = 'naturalWidth' in source ? source.naturalWidth : source.width
     const height = 'naturalHeight' in source ? source.naturalHeight : source.height
     const k = MODEL_LONG_EDGE / Math.max(width, height)
     const small = { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) }
-    const { ctx } = canvas2d(small.width, small.height)
+    const { ctx } = canvas2d(small.width, small.height, used)
     ctx.drawImage(source, 0, 0, small.width, small.height)
     return ctx.getImageData(0, 0, small.width, small.height)
   } finally {
+    freeCanvases(used)
     if ('close' in source) source.close()
   }
 }
@@ -123,6 +125,7 @@ export async function findGarment(plain: ProcessedPhoto, options: CutoutOptions 
  */
 export async function composeCutout(plain: ProcessedPhoto, outline: CutoutMask): Promise<ProcessedPhoto> {
   const source = await loadImage(plain.full)
+  const used: HTMLCanvasElement[] = []
   try {
     const width = 'naturalWidth' in source ? source.naturalWidth : source.width
     const height = 'naturalHeight' in source ? source.naturalHeight : source.height
@@ -131,24 +134,24 @@ export async function composeCutout(plain: ProcessedPhoto, outline: CutoutMask):
     const placement = findPlacement(mask, mw, mh)
 
     // Mask as an alpha-only image.
-    const { canvas: maskCanvas, ctx: maskCtx } = canvas2d(mw, mh)
+    const { canvas: maskCanvas, ctx: maskCtx } = canvas2d(mw, mh, used)
     const maskImage = maskCtx.createImageData(mw, mh)
     for (let i = 0; i < mask.length; i++) maskImage.data[i * 4 + 3] = mask[i]!
     maskCtx.putImageData(maskImage, 0, 0)
 
     // Garment only (transparent elsewhere), at full size.
-    const { canvas: garment, ctx: garmentCtx } = canvas2d(width, height)
+    const { canvas: garment, ctx: garmentCtx } = canvas2d(width, height, used)
     garmentCtx.drawImage(source, 0, 0, width, height)
     garmentCtx.globalCompositeOperation = 'destination-in'
     garmentCtx.drawImage(maskCanvas, 0, 0, width, height)
 
     // Colours from the garment alone, so the backing never counts.
-    const garmentThumb = resizeTo(garment, THUMB_LONG_EDGE)
+    const garmentThumb = resizeTo(garment, THUMB_LONG_EDGE, used)
     const thumbPixels = garmentThumb.ctx.getImageData(0, 0, garmentThumb.canvas.width, garmentThumb.canvas.height)
     const colours = dominantPaletteColours(thumbPixels.data, thumbPixels.width, thumbPixels.height)
 
     // On the backing: straightened (if it leaned) and centred with an even margin.
-    const { canvas: full, ctx: fullCtx } = canvas2d(width, height)
+    const { canvas: full, ctx: fullCtx } = canvas2d(width, height, used)
     fullCtx.fillStyle = CUTOUT_BACKING
     fullCtx.fillRect(0, 0, width, height)
     if (placement) {
@@ -161,7 +164,7 @@ export async function composeCutout(plain: ProcessedPhoto, outline: CutoutMask):
     }
     fullCtx.drawImage(garment, 0, 0)
     fullCtx.setTransform(1, 0, 0, 1, 0, 0)
-    const thumb = resizeTo(full, THUMB_LONG_EDGE)
+    const thumb = resizeTo(full, THUMB_LONG_EDGE, used)
 
     const [fullBlob, thumbBlob] = await Promise.all([encodeCanvas(full, 0.86), encodeCanvas(thumb.canvas, 0.8)])
     return {
@@ -176,6 +179,7 @@ export async function composeCutout(plain: ProcessedPhoto, outline: CutoutMask):
     if (e instanceof CutoutError) throw e
     throw new CutoutError(navigator.onLine ? 'unavailable' : 'offline')
   } finally {
+    freeCanvases(used)
     if ('close' in source) source.close()
   }
 }

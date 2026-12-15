@@ -161,6 +161,7 @@ test('the newer colours can be chosen, saved and searched', async ({ page }) => 
   await signIn(page, user)
   const id = ids.get('White t-shirt')!
   await page.goto(`/wardrobe/${id}/edit`)
+  await expect(page.getByLabel('Name')).toHaveValue('White t-shirt') // the form has loaded the piece
   await page.getByRole('radio', { name: 'Turquoise' }).first().check({ force: true })
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Changes saved')).toBeVisible()

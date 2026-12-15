@@ -87,6 +87,12 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
       const pixels = await photoPixels(plain.full)
       if (cancelled) return
       // The photo is resized the same way the model saw it, so sizes match the outline.
+      // A canvas the phone has no memory left for draws nothing: say so rather than show black.
+      const canvas = canvasRef.current
+      if (!canvas) return
+      canvas.width = width // in case an earlier close handed its memory back
+      canvas.height = height
+      if (!canvas.getContext('2d')) throw new Error('No canvas')
       photo.current = pixels
       view.current = new ImageData(width, height)
       draw()
@@ -94,11 +100,14 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
     }
     load().catch(() => {
       if (cancelled) return
-      toast.error("This photo couldn't be opened. Try again.")
+      toast.error("This photo couldn't be opened. Close and reopen the app, then try again.")
       cancel.current()
     })
+    const canvas = canvasRef.current
     return () => {
       cancelled = true
+      // Hand its memory back now rather than whenever the browser gets round to it.
+      if (canvas) canvas.width = canvas.height = 0
     }
   }, [plain.full, width, height, draw])
 
