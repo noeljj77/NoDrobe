@@ -3,6 +3,7 @@ import { Brush, Crop, Plus, RotateCw, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PhotoStep } from '@/features/clothing/usePhotoStep'
 import { getSignedUrl } from '@/services/storage/signedUrls'
+import { fetchPhotoBytes } from '@/services/storage/upload'
 import { cn } from '@/utils/cn'
 import { CutoutRotate } from './CutoutRotate'
 import { CutoutTouchUp } from './CutoutTouchUp'
@@ -33,9 +34,7 @@ interface PhotoSlotProps {
 }
 
 async function fetchPhoto(path: string): Promise<Blob> {
-  const response = await fetch(await getSignedUrl(path))
-  if (!response.ok) throw new Error()
-  return response.blob()
+  return fetchPhotoBytes(await getSignedUrl(path))
 }
 
 /**

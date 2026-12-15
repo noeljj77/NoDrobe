@@ -20,6 +20,7 @@ import { linkConvertedItem } from '@/features/wishlist/api'
 import { useCacheWishlistItem, useWishlistItem } from '@/features/wishlist/hooks'
 import { toItemPrefill } from '@/features/wishlist/wishlist'
 import { getSignedUrl } from '@/services/storage/signedUrls'
+import { fetchPhotoBytes } from '@/services/storage/upload'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useFormDraft } from '@/hooks/useFormDraft'
@@ -57,9 +58,7 @@ export function AddItemPage() {
     if (!fromWishlist?.image_path) return
     setLoadingWishlistPhoto(true)
     try {
-      const response = await fetch(await getSignedUrl(fromWishlist.image_path))
-      if (!response.ok) throw new Error()
-      await photoStep.fromBlob(await response.blob())
+      await photoStep.fromBlob(await fetchPhotoBytes(await getSignedUrl(fromWishlist.image_path)))
     } catch {
       toast.error("Couldn't load the wishlist photo. Choose one instead.")
     } finally {

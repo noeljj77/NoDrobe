@@ -322,6 +322,42 @@ test('rotate a finished cut-out, touch-ups and all', async ({ page }) => {
   await page.goto(`/wardrobe/${saved!.id}/edit`)
   await page.getByRole('button', { name: 'Rotate front cut-out' }).click()
   await expect(rotate.getByRole('button', { name: 'Turn: back to how it was made' })).toHaveText('−6.5°')
-  await rotate.getByRole('button', { name: 'Cancel' }).click()
+
+  // Turn the saved one further and save the change
+  await rotate.getByRole('button', { name: 'Turn right 90 degrees' }).click()
+  await rotate.getByRole('button', { name: 'Done' }).click()
   await expect(rotate).toBeHidden()
+  const { data: before } = await adminClient().from('clothing_items').select('image_path, original_image_path').eq('id', saved!.id).single()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Changes saved')).toBeVisible({ timeout: 20_000 })
+  const { data: after } = await adminClient().from('clothing_items').select('image_path, original_image_path').eq('id', saved!.id).single()
+  expect(after!.image_path).not.toBe(before!.image_path)
+  // The saved original carries the new turn
+  const { data: file } = await adminClient().storage.from('wardrobe').download(after!.original_image_path!)
+  const tail = new Uint8Array(await file!.arrayBuffer()).slice(-8)
+  expect(String.fromCharCode(...tail)).toBe('NDOUTLN2')
+})
+
+test('a piece left half-added comes back with its photo after reopening, and saves', async ({ page }) => {
+  await signIn(page, user)
+  await page.goto('/wardrobe/new')
+  await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#1d6f72') })
+  await page.getByRole('button', { name: 'Use photo' }).click()
+  await expect(page.getByText('Cutting out…')).toBeHidden()
+  await page.getByRole('radio', { name: 'Tops', exact: true }).click()
+  await page.getByRole('radio', { name: 'Shirts', exact: true }).click()
+  await page.getByLabel('Name').fill('Draft shirt')
+  await page.waitForTimeout(1500) // the draft is kept a moment after typing
+
+  // Reopened: the photo is kept on the phone as bytes, so it shows and uploads
+  await page.reload()
+  await expect(page.getByText("You hadn't finished this, so it was kept on this phone.")).toBeVisible()
+  await expect(page.getByLabel('Name')).toHaveValue('Draft shirt')
+  const front = page.getByRole('img', { name: /^Front photo of/ })
+  await expect.poll(() => front.evaluate((img: { complete: boolean; naturalWidth: number }) => img.complete && img.naturalWidth > 0)).toBe(true)
+  await page.getByRole('button', { name: 'Save to wardrobe' }).click()
+  await expect(page).toHaveURL(/\/wardrobe$/)
+  const { data } = await adminClient().from('clothing_items').select('image_path, thumbnail_path').eq('user_id', user.id).eq('name', 'Draft shirt').single()
+  expect(data!.image_path).toBeTruthy()
+  expect(data!.thumbnail_path).toBeTruthy()
 })

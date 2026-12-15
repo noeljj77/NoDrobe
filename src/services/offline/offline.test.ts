@@ -110,3 +110,26 @@ describe('offline photo thumbnails', () => {
     expect(await idbGet('photos', 'd-thumb.webp')).toBeUndefined()
   })
 })
+
+describe('drafts', () => {
+  it('keep photos as bytes (iPhone can lose a stored Blob) and give them back as photos', async () => {
+    const { saveDraft, loadDraft } = await import('./drafts')
+    const photo = { full: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/webp' }), thumb: new Blob([new Uint8Array([4])], { type: 'image/webp' }), width: 3, height: 4, colours: ['navy'] }
+    const outline = { data: new Uint8Array([0, 255]), width: 2, height: 1, turn: 5 }
+    await saveDraft('u1:item:new', { values: { name: 'Shirt' }, photo: { plain: photo, cutout: null, useCutout: false, outline } as never })
+
+    const raw = await idbGet<{ photo: { plain: { full: unknown } } }>('drafts', 'u1:item:new')
+    expect(raw!.photo.plain.full).not.toBeInstanceOf(Blob)
+    expect((raw!.photo.plain.full as { __bytes: ArrayBuffer }).__bytes.byteLength).toBe(3)
+
+    const back = await loadDraft<{ name: string }>('u1:item:new')
+    const plain = (back!.photo as unknown as { plain: { full: Blob; colours: string[] }; outline: typeof outline }).plain
+    expect(back!.values).toEqual({ name: 'Shirt' })
+    expect(plain.full).toBeInstanceOf(Blob)
+    expect(plain.full.type).toBe('image/webp')
+    expect([...new Uint8Array(await plain.full.arrayBuffer())]).toEqual([1, 2, 3])
+    expect(plain.colours).toEqual(['navy'])
+    expect((back!.photo as unknown as { outline: typeof outline }).outline.turn).toBe(5)
+    await idbClear('drafts')
+  })
+})

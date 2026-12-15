@@ -1,5 +1,5 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch, type FieldErrors } from 'react-hook-form'
 import { useReportChanges } from '@/hooks/useReportChanges'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -73,13 +73,18 @@ export function ItemForm({
     [categories, categoryId],
   )
 
-  // Suggest "Navy shirt" until the user types their own name.
+  // Suggest "Navy shirt" until the user types their own name (one brought back from a draft counts).
+  const suggested = useRef('')
   useEffect(() => {
     if (!suggestName || getFieldState('name').isDirty) return
+    const current = form.getValues('name')
+    if (current && current !== suggested.current) return
     const sub = categories.byId.get(subcategoryId)
     const suggestion = suggestItemName(getColour(primaryColour)?.label, sub)
-    if (suggestion) setValue('name', suggestion, { shouldValidate: formState.isSubmitted })
-  }, [suggestName, primaryColour, subcategoryId, categories, setValue, getFieldState, formState.isSubmitted])
+    if (!suggestion) return
+    suggested.current = suggestion
+    setValue('name', suggestion, { shouldValidate: formState.isSubmitted })
+  }, [suggestName, primaryColour, subcategoryId, categories, setValue, getFieldState, form, formState.isSubmitted])
 
   // The save button is always on screen but the field at fault may not be: say what's missing and go there.
   const showProblem = (problems: FieldErrors<ItemFormValues>) => {
