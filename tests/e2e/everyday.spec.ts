@@ -162,7 +162,12 @@ test('the newer colours can be chosen, saved and searched', async ({ page }) => 
   const id = ids.get('White t-shirt')!
   await page.goto(`/wardrobe/${id}/edit`)
   await expect(page.getByLabel('Name')).toHaveValue('White t-shirt') // the form has loaded the piece
-  await page.getByRole('radio', { name: 'Turquoise' }).first().check({ force: true })
+  // (The form may load the piece again from the server just after opening; pick until it sticks)
+  const turquoise = page.getByRole('radio', { name: 'Turquoise' }).first()
+  await expect(async () => {
+    await turquoise.check({ force: true })
+    await expect(turquoise).toBeChecked({ timeout: 1000 })
+  }).toPass()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Changes saved')).toBeVisible()
   await expect.poll(async () => (await adminClient().from('clothing_items').select('primary_colour').eq('id', id).single()).data?.primary_colour).toBe('turquoise')
@@ -191,4 +196,76 @@ test('brand and size sit with the main details, not under More details', async (
   await expect
     .poll(async () => (await adminClient().from('clothing_items').select('brand, size').eq('id', ids.get('Navy chinos')!).single()).data)
     .toEqual({ brand: 'Uniqlo', size: '32' })
+})
+
+test('straighten a photo precisely, while adding and again when editing', async ({ page }) => {
+  await signIn(page, user)
+  await page.goto('/wardrobe/new')
+  await page.getByTestId('photo-library-input').setInputFiles({ name: 'tee.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#2f4fb5') })
+  const cropper = page.getByRole('dialog', { name: 'Crop photo' })
+  const zoom = cropper.getByLabel('Zoom')
+  await expect(zoom).toHaveValue('1')
+
+  // Straightening shows the angle and zooms in just enough to hide empty corners; tapping the angle levels it again
+  await cropper.getByLabel('Straighten', { exact: true }).fill('-8.5')
+  await expect(cropper.getByRole('button', { name: 'Straighten: back to level' })).toHaveText('−8.5°')
+  await expect.poll(async () => Number(await zoom.inputValue())).toBeGreaterThan(1.1)
+  await cropper.getByRole('button', { name: 'Straighten: back to level' }).click()
+  await expect(cropper.getByRole('button', { name: 'Straighten: back to level' })).toHaveText('0°')
+  await cropper.getByLabel('Straighten', { exact: true }).fill('12')
+  await cropper.getByRole('button', { name: 'Use photo' }).click()
+  await expect(cropper).toBeHidden()
+  await expect(page.getByText('Cutting out…')).toBeHidden()
+
+  // The turned photo has no dark corners
+  const front = page.getByRole('img', { name: /^Front photo of/ })
+  const cornerBrightness = () =>
+    page.evaluate(`(async () => {
+      const img = document.querySelector('img[alt^="Front photo of"]')
+      await img.decode()
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0)
+      const corners = [[2, 2], [c.width - 3, 2], [2, c.height - 3], [c.width - 3, c.height - 3]]
+      const v = corners.map(([x, y]) => { const d = ctx.getImageData(x, y, 1, 1).data; return (d[0] + d[1] + d[2]) / 3 })
+      c.width = c.height = 0
+      return Math.min(...v)
+    })()`)
+  // (The cut-out always sits on the light backing: look at the turned photo itself)
+  const background = page.getByRole('group', { name: 'Front photo background' })
+  const cutoutSrc = await front.getAttribute('src')
+  await background.getByText('Original').click()
+  await expect(front).not.toHaveAttribute('src', cutoutSrc!)
+  expect(await cornerBrightness()).toBeGreaterThan(150)
+  await background.getByText('Cut out').click()
+  await expect(background.getByRole('radio', { name: 'Cut out' })).toBeChecked()
+
+  // Crop & rotate opens the whole photo again; cancelling keeps the photo as it was
+  const before = await front.getAttribute('src')
+  await page.getByRole('button', { name: 'Crop & rotate front' }).click()
+  await expect(cropper).toBeVisible()
+  await cropper.getByRole('button', { name: 'Cancel' }).click()
+  await expect(cropper).toBeHidden()
+  await expect(front).toHaveAttribute('src', before!)
+
+  await page.getByRole('radio', { name: 'Tops', exact: true }).click()
+  await page.getByRole('radio', { name: 'Shirts', exact: true }).click()
+  await page.getByLabel('Name').fill('Tilted shirt')
+  await page.getByRole('button', { name: 'Save to wardrobe' }).click()
+  await expect(page).toHaveURL(/\/wardrobe$/)
+
+  // Editing: straighten the saved photo, and the piece gets the new one
+  const { data: saved } = await adminClient().from('clothing_items').select('id, image_path').eq('user_id', user.id).eq('name', 'Tilted shirt').single()
+  await page.goto(`/wardrobe/${saved!.id}/edit`)
+  await page.getByRole('button', { name: 'Crop & rotate front' }).click()
+  await cropper.getByLabel('Straighten', { exact: true }).fill('-4')
+  await cropper.getByRole('button', { name: 'Use photo' }).click()
+  await expect(cropper).toBeHidden()
+  await expect(page.getByText('Cutting out…')).toBeHidden()
+  // Still a cut-out, as it was
+  await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Cut out' })).toBeChecked()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Changes saved')).toBeVisible()
+  await expect
+    .poll(async () => (await adminClient().from('clothing_items').select('image_path').eq('id', saved!.id).single()).data?.image_path)
+    .not.toBe(saved!.image_path)
 })

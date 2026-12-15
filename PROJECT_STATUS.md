@@ -6,6 +6,8 @@ _Last updated: 2026-12-15_
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
+**Straighten and reframe photos** (2026-12-15, asked for by the owner): the crop screen has a *Straighten* slider (±45° in half degrees, tap the angle to level it) beside the 90° button, and zooms in just enough that no empty corner shows. *Crop & rotate* under each photo on Add and Edit opens the crop screen again: a new photo from the whole picture it was cropped from, a saved one from itself, keeping its cut-out choice.
+
 **Brand and size up front** (2026-12-15, asked for by the owner): on Add and Edit, Brand and Size sit under Name with the main details instead of inside *More details*.
 
 **Brush preview in touch-up** (2026-12-15, asked for by the owner): moving the brush slider shows the brush on the photo at its real size, fading out a moment after you let go.
@@ -77,7 +79,7 @@ Phase 9:
 - Local stack: `supabase/config.jsonc` on ports 553xx (realtime, edge functions and analytics disabled); `npm run dev:localdb`.
 
 ### Phase 3: digital wardrobe
-- **Add clothing**: camera or photo library → full-screen crop (4:5 frame, pinch or slider zoom, 90° rotation) → details. Only category, type and name are required; brand and size sit beside them, the rest under *More details*.
+- **Add clothing**: camera or photo library → full-screen crop (4:5 frame, pinch or slider zoom, 90° turns and a Straighten slider) → details. Only category, type and name are required; brand and size sit beside them, the rest under *More details*.
 - **On-device photo pipeline**: EXIF-aware decode, crop and rotate at a capped working size (safe for iPhone memory), 1600 px detail + 480 px thumbnail, WebP with JPEG fallback, metadata stripped. Upload progress is shown in the save button; partial uploads are cleaned up on failure.
 - **Colour suggestion** from the photo (32-colour palette since 2026-12-15, perceptual CIELAB matching) and an automatic name such as *Navy shirt* until you type your own.
 - **Wardrobe grid**: private thumbnails via batched signed URLs, favourite marker, laundry dot (items in the laundry are dimmed), loading skeletons, empty and no-results states.
