@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -51,6 +51,25 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
   const [canUndo, setCanUndo] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number; r: number } | null>(null)
   const { width, height } = outline
+  /** The photo's size on screen, measured: as large as fits, never left to CSS (iPhone Safari drew it at no size). */
+  const [fit, setFit] = useState<{ w: number; h: number } | null>(null)
+  useLayoutEffect(() => {
+    const area = areaRef.current
+    if (!area) return
+    const measure = () => {
+      const style = getComputedStyle(area)
+      const room = {
+        w: area.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+        h: area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+      }
+      const k = Math.min(room.w / width, room.h / height)
+      if (k > 0) setFit((was) => (was && Math.abs(was.w - width * k) < 0.5 ? was : { w: Math.floor(width * k), h: Math.floor(height * k) }))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(area)
+    return () => watch.disconnect()
+  }, [width, height])
 
   /** Redraw part of the view: garment as it is, removed parts on a checkerboard. */
   const draw = useCallback(
@@ -203,7 +222,7 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
 
       <div
         ref={areaRef}
-        className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden px-4 select-none"
+        className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden px-4 py-2 select-none"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -211,15 +230,15 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
         onPointerLeave={() => !last.current && setCursor(null)}
       >
         <div
-          className="relative max-h-full origin-top-left"
-          style={{ aspectRatio: `${width} / ${height}`, transform: zoom.k > 1 ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})` : undefined }}
+          className="relative shrink-0 origin-top-left"
+          style={{ width: fit?.w ?? 0, height: fit?.h ?? 0, transform: zoom.k > 1 ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})` : undefined }}
         >
           <canvas
             ref={canvasRef}
             width={width}
             height={height}
             aria-label={keep ? 'Photo: drag over the garment to bring parts back' : 'Photo: drag over the background to erase it'}
-            className="block h-full max-h-[calc(100dvh-15rem)] w-auto max-w-full rounded-[var(--radius-photo)]"
+            className="block size-full rounded-[var(--radius-photo)]"
           />
         </div>
         {cursor && (

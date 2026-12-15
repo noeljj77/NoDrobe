@@ -119,7 +119,12 @@ test('a back photo, switching to the original, and a calm fallback', async ({ pa
   const touchUp = page.getByRole('dialog', { name: 'Touch up the front' })
   const canvas = touchUp.locator('canvas')
   await expect(canvas).toBeVisible()
+  // The photo fills the space between the bars at its own shape (400 × 500 here)
+  const screenSize = page.viewportSize()!
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(screenSize.width * 0.6)
   const box = (await canvas.boundingBox())!
+  expect(Math.abs(box.width / box.height - 0.8)).toBeLessThan(0.02)
+  expect(box.y + box.height).toBeLessThan(screenSize.height - 180)
   const stroke = async () => {
     await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.1)
     await page.mouse.down()
