@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/common'
-import { ImageDown } from 'lucide-react'
+import { ImageDown, Images } from 'lucide-react'
 import { DraftRestoredNotice, OfflineSaveHint } from '@/components/layout/DraftNotices'
 import { FocusScreen } from '@/components/layout/FocusLayout'
 import { PhotoCropper } from '@/components/wardrobe/PhotoCropper'
@@ -16,6 +16,7 @@ import { facetValues } from '@/features/clothing/filters'
 import { clothingKeys, useCacheItem, useCategories, useClothingItems } from '@/features/clothing/hooks'
 import { EMPTY_ITEM_FORM, toItemPayload, type ItemFormValues } from '@/features/clothing/schema'
 import { usePhotoStep } from '@/features/clothing/usePhotoStep'
+import { batchCount, batchForm, claimBatchEntry, nextBatchEntry, releaseBatchEntry, removeBatchEntry } from '@/features/clothing/batch'
 import { linkConvertedItem } from '@/features/wishlist/api'
 import { useCacheWishlistItem, useWishlistItem } from '@/features/wishlist/hooks'
 import { toItemPrefill } from '@/features/wishlist/wishlist'
@@ -30,6 +31,12 @@ import { reportProblem } from '@/services/problems/report'
 const FORM_ID = 'add-item-form'
 
 export function AddItemPage() {
+  const [params] = useSearchParams()
+  // Each of several photos is its own form: going on to the next one starts fresh.
+  return <AddItem key={params.get('batch') ?? ''} />
+}
+
+function AddItem() {
   useDocumentTitle('Add clothing')
   const navigate = useNavigate()
   const goBack = useGoBack('/wardrobe')
@@ -47,8 +54,17 @@ export function AddItemPage() {
   const fromWishlistId = params.get('fromWishlist') ?? undefined
   const { data: fromWishlist } = useWishlistItem(fromWishlistId)
   const online = useOnlineStatus()
+  // One of several photos picked at once (prepared on the "Add several" screen).
+  const batchId = fromWishlistId ? undefined : (params.get('batch') ?? undefined)
   // Unfinished input (and the chosen photo) is kept on the phone until saved or discarded.
-  const draft = useFormDraft<ItemFormValues>(fromWishlistId ? `item:from-wishlist:${fromWishlistId}` : 'item:new')
+  const draft = useFormDraft<ItemFormValues>(
+    fromWishlistId ? `item:from-wishlist:${fromWishlistId}` : batchId ? batchForm(batchId) : 'item:new',
+  )
+  useEffect(() => {
+    if (!batchId) return
+    claimBatchEntry(batchId)
+    return () => releaseBatchEntry(batchId)
+  }, [batchId])
   const [restored, setRestored] = useState<'pending' | 'yes' | 'no'>('pending')
   const [restoredValues, setRestoredValues] = useState<ItemFormValues | null>(null)
   const latest = useRef<ItemFormValues | null>(null)
@@ -81,7 +97,11 @@ export function AddItemPage() {
 
   // Put back an unfinished item once, when the page opens (state set during render, guarded).
   if (draft.loaded && restored === 'pending') {
-    if (draft.draft?.photo) {
+    if (batchId && !draft.draft?.photo) {
+      // Already added, or taken out of the list.
+      setRestored('no')
+      navigate('/wardrobe/batch', { replace: true })
+    } else if (draft.draft?.photo) {
       photoStep.restore(draft.draft.photo)
       if (draft.draft.backPhoto) backStep.restore(draft.draft.backPhoto)
       setRestoredValues(draft.draft.values)
@@ -113,7 +133,14 @@ export function AddItemPage() {
     setRestored('no')
   }
 
-  const close = () => {
+  const close = async () => {
+    if (batchId) {
+      // It stays in the list, as it was left.
+      if (photo) saveDraft({ values: latest.current ?? restoredValues ?? defaults, photo, backPhoto })
+      await draft.flush()
+      navigate('/wardrobe/batch', { replace: true })
+      return
+    }
     if (photoStep.photo && !window.confirm('Discard this item? The photo and details will be lost.')) return
     void draft.clear()
     goBack()
@@ -135,6 +162,13 @@ export function AddItemPage() {
       cacheItem(item)
       void qc.invalidateQueries({ queryKey: clothingKeys.list() })
       void draft.clear() // saved: never wait for the phone's own storage
+      if (batchId) {
+        void removeBatchEntry(batchId)
+        const next = nextBatchEntry(batchId)
+        toast.success(`${item.name} added`, { description: next ? `${batchCount()} more to go` : undefined })
+        navigate(next ? `/wardrobe/new?batch=${next.id}` : '/wardrobe', { replace: true })
+        return
+      }
       if (fromWishlist) {
         try {
           cacheWishlistItem(await linkConvertedItem(fromWishlist, item.id))
@@ -162,8 +196,8 @@ export function AddItemPage() {
   return (
     <FocusScreen
       title="Add clothing"
-      onClose={close}
-      closeLabel="Cancel"
+      onClose={() => void close()}
+      closeLabel={batchId ? 'All photos' : 'Cancel'}
       footer={
         photoStep.photo ? (
           <>
@@ -198,6 +232,12 @@ export function AddItemPage() {
             </Button>
           )}
           <PhotoPicker onPick={photoStep.pick} />
+          {!fromWishlist && (
+            <Link to="/wardrobe/batch" replace className="mt-6 flex items-center justify-center gap-1.5 py-2 text-[15px] text-tint active:opacity-50">
+              <Images className="size-4" aria-hidden />
+              Add several at once
+            </Link>
+          )}
         </section>
       ) : (
         <ItemForm
@@ -212,7 +252,7 @@ export function AddItemPage() {
           suggestName={!fromWishlist}
           header={
             <div>
-              {restored === 'yes' && <DraftRestoredNotice onStartOver={startOver} />}
+              {restored === 'yes' && !batchId && <DraftRestoredNotice onStartOver={startOver} />}
               <div className="grid grid-cols-2 gap-3">
                 <PhotoSlot side="front" step={photoStep} onPick={photoStep.pick} />
                 <PhotoSlot side="back" step={backStep} onPick={backStep.pick} onRemove={backStep.clear} />

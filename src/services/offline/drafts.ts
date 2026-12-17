@@ -87,6 +87,16 @@ export async function deleteDraft(key: string): Promise<void> {
   await idbDelete('drafts', key).catch(() => {})
 }
 
+/** Keys of the drafts that start with `prefix`, oldest first by key. */
+export async function draftKeys(prefix: string): Promise<string[]> {
+  if (!isOfflineStorageAvailable()) return []
+  try {
+    return (await idbGetAllKeys('drafts')).map(String).filter((k) => k.startsWith(prefix)).sort()
+  } catch {
+    return []
+  }
+}
+
 export async function clearDrafts(userId: string): Promise<void> {
   if (!isOfflineStorageAvailable()) return
   const keys = await idbGetAllKeys('drafts')

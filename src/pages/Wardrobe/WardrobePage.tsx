@@ -1,6 +1,8 @@
-import { useCallback, useMemo, useState } from 'react'
-import { useLocation } from 'react-router'
-import { Plus, Shirt, SlidersHorizontal } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router'
+import { ChevronRight, Images, Plus, Shirt, SlidersHorizontal } from 'lucide-react'
+import { useAuth } from '@/app/providers/AuthProvider'
+import { loadBatch, useBatch } from '@/features/clothing/batch'
 import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconLink, PageHeader, SearchField, Skeleton } from '@/components/common'
 import { FilterSheet } from '@/components/wardrobe/FilterSheet'
 import { ItemCard } from '@/components/wardrobe/ItemCard'
@@ -22,6 +24,11 @@ export function WardrobePage() {
   const commitQuery = useCallback((q: string) => setFilters({ q }), [setFilters])
   const [q, setQ] = useDraftQuery(filters.q, commitQuery)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const { user } = useAuth()
+  const waiting = useBatch().length
+  useEffect(() => {
+    if (user) void loadBatch(user.id)
+  }, [user])
 
   const all = useMemo(() => items ?? [], [items])
   const facets = useMemo(() => facetValues(all), [all])
@@ -48,6 +55,13 @@ export function WardrobePage() {
         }
       />
       <div className="px-5 lg:px-10">
+        {waiting > 0 && (
+          <Link to="/wardrobe/batch" className="mb-3 flex items-center gap-3 rounded-[14px] bg-field px-4 py-3 active:bg-well">
+            <Images className="size-5 shrink-0 text-tint" strokeWidth={1.75} aria-hidden />
+            <span className="flex-1 text-[15px]">{waiting === 1 ? '1 photo' : `${waiting} photos`} waiting to be added</span>
+            <ChevronRight className="size-[18px] text-muted/70" aria-hidden />
+          </Link>
+        )}
         {all.length > 0 && (
           <div className="mb-3 flex gap-2">
             <SearchField label="Search your wardrobe" value={q} onChange={setQ} placeholder="Search name, brand, colour…" className="flex-1" />

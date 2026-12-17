@@ -15,6 +15,8 @@ export function useFormDraft<T>(form: string | null) {
   const [state, setState] = useState<{ key: string | null; draft: Draft<T> | null }>({ key: null, draft: null })
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const cleared = useRef(false)
+  /** Input not stored yet (waiting out the debounce). */
+  const pending = useRef<{ key: string; draft: Omit<Draft<T>, 'savedAt'> } | null>(null)
 
   useEffect(() => {
     if (!key) return
@@ -30,22 +32,34 @@ export function useFormDraft<T>(form: string | null) {
     (draft: Omit<Draft<T>, 'savedAt'>) => {
       if (!key || cleared.current) return
       if (timer.current) clearTimeout(timer.current)
-      timer.current = setTimeout(() => void saveDraft(key, draft), 400)
+      pending.current = { key, draft }
+      timer.current = setTimeout(() => {
+        pending.current = null
+        void saveDraft(key, draft)
+      }, 400)
     },
     [key],
   )
 
+  /** Store what's waiting now (leaving the form). */
+  const flush = useCallback(async () => {
+    if (timer.current) clearTimeout(timer.current)
+    const waiting = pending.current
+    pending.current = null
+    if (waiting && !cleared.current) await saveDraft(waiting.key, waiting.draft)
+  }, [])
+
   const clear = useCallback(async () => {
     cleared.current = true
+    pending.current = null
     if (timer.current) clearTimeout(timer.current)
     if (key) await deleteDraft(key)
   }, [key])
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current)
-  }, [])
+  // Closing the form mid-typing still keeps the last few keystrokes.
+  useEffect(() => () => void flush(), [flush])
 
-  return { loaded: !key || state.key === key, draft: state.key === key ? state.draft : null, save, clear }
+  return { loaded: !key || state.key === key, draft: state.key === key ? state.draft : null, save, clear, flush }
 }
 
 /**
