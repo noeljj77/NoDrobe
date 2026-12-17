@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { basename } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { addDays, format } from 'date-fns'
 import { adminClient } from '../db/helpers'
@@ -37,7 +35,7 @@ test('README screenshots', async ({ page }) => {
 
   // Restore the wardrobe
   await page.goto('/settings/data')
-  await page.getByLabel('Choose a backup file').setInputFiles({ name: basename(backup!), mimeType: 'application/zip', buffer: readFileSync(backup!) })
+  await page.getByLabel('Choose a backup file').setInputFiles(backup!) // a path: backups with photos can be over 50 MB
   await page.getByRole('dialog', { name: 'Restore this backup?' }).getByRole('button', { name: 'Restore', exact: true }).click()
   await expect(page.getByText(/Backup restored/)).toBeVisible({ timeout: 12 * 60_000 })
 
@@ -56,7 +54,7 @@ test('README screenshots', async ({ page }) => {
   if (items?.[0]) await shot(page, 'light-item', `/wardrobe/${items[0].id}`)
   if (outfits?.[0]) await shot(page, 'light-outfit', `/outfits/${outfits[0].id}`)
   await shot(page, 'light-discover', '/discover')
-  await shot(page, 'light-calendar', '/calendar')
+  await shot(page, 'light-builder', '/outfits/new')
   await shot(page, 'light-trip', '/trip')
   await shot(page, 'light-statistics', '/statistics')
 

@@ -162,12 +162,20 @@ describe('recommend', () => {
     if (again.key === rec.key) expect(again.notes.join(' ')).toContain('Monday look')
   })
 
-  it('explains what is missing, or builds a partial outfit when asked', () => {
+  it('without any shoes yet, suggests outfits without them', () => {
     const noShoes = wardrobe().filter((c) => c.role !== 'footwear')
-    const r = recommend(input({ candidates: noShoes }))
+    const rec = ok(recommend(input({ candidates: noShoes })))
+    expect(rec.partial).toBe(false)
+    expect(rec.pieces.map((p) => p.role)).toEqual(expect.arrayContaining(['top', 'bottom']))
+    expect(rec.notes.join(' ')).toContain('Add shoes to your wardrobe')
+  })
+
+  it('explains what is missing, or builds a partial outfit when asked', () => {
+    const shoesWashing = wardrobe().map((c) => (c.role === 'footwear' ? { ...c, item: { ...c.item, laundry_status: 'in_laundry' as const } } : c))
+    const r = recommend(input({ candidates: shoesWashing }))
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.message).toBe('Add some footwear to your wardrobe to get complete outfits.')
-    const partial = ok(recommend(input({ candidates: noShoes, prefs: { allowPartial: true } })))
+    if (!r.ok) expect(r.message).toBe('All your footwear is in the laundry.')
+    const partial = ok(recommend(input({ candidates: shoesWashing, prefs: { allowPartial: true } })))
     expect(partial.partial).toBe(true)
     expect(partial.missing).toEqual(['footwear'])
   })

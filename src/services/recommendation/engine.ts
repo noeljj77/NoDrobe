@@ -261,9 +261,13 @@ function outerwearChance(prefs: Preferences): number {
   }
 }
 
+const ownsShoes = (input: Pick<EngineInput, 'candidates'>) => input.candidates.some((c) => c.role === 'footwear')
+
 function sampleOutfit(input: EngineInput, pools: Pools, rng: Rng): { pieces: Candidate[]; missing: OutfitRole[] } {
   const { prefs } = input
-  const core: OutfitRole[] = wantsFullBody(pools, prefs, rng) ? ['full_body', 'footwear'] : ['top', 'bottom', 'footwear']
+  // Someone who hasn't added any shoes yet still gets outfits, just without them.
+  const shoes: OutfitRole[] = ownsShoes(input) ? ['footwear'] : []
+  const core: OutfitRole[] = wantsFullBody(pools, prefs, rng) ? ['full_body', ...shoes] : ['top', 'bottom', ...shoes]
   const missing = core.filter((r) => !pools.get(r)?.length)
   const pieces: Candidate[] = []
 
@@ -323,7 +327,7 @@ export function explainShortfall(input: EngineInput, missing: readonly OutfitRol
   const word = ROLE_WORDS[role] ?? 'pieces'
   const owned = input.candidates.filter((c) => c.role === role)
   if (owned.length === 0) return `Add some ${word} to your wardrobe to get complete outfits.`
-  if (owned.every((c) => c.item.laundry_status === 'in_laundry')) return `All your ${word} are in the laundry.`
+  if (owned.every((c) => c.item.laundry_status === 'in_laundry')) return `All your ${word} ${word === 'footwear' ? 'is' : 'are'} in the laundry.`
   if (input.prefs.occasion) return `None of your ${word} suit ${labelFor(OCCASIONS, input.prefs.occasion).toLowerCase()}.`
   return `None of your ${word} work with the rest of this outfit.`
 }
@@ -356,7 +360,7 @@ export function recommend(input: EngineInput): RecommendResult {
   }
 
   if (seen.size === 0) {
-    const missing = lastMissing.length ? lastMissing : (['top', 'bottom', 'footwear'] as OutfitRole[]).filter((r) => !pools.get(r)?.length)
+    const missing = lastMissing.length ? lastMissing : (['top', 'bottom', ...(ownsShoes(input) ? ['footwear' as const] : [])] as OutfitRole[]).filter((r) => !pools.get(r)?.length)
     return { ok: false, message: missing.length ? explainShortfall(input, missing) : 'No combination of your clothes works for these choices. Try fewer filters.', missing }
   }
 
@@ -468,6 +472,7 @@ function explain(s: Scored, input: EngineInput, missing: OutfitRole[]): Recommen
   const unwashed = s.pieces.filter((p) => p.item.laundry_status === 'worn' && p.role !== 'footwear' && isMain(p))
   if (unwashed.length) notes.push(`${listOf(unwashed.map((p) => p.item.name))} ${unwashed.length > 1 ? 'have' : 'has'} been worn since the last wash.`)
   if (missing.length) notes.push(`Partial outfit: no ${missing.map((m) => ROLE_WORDS[m] ?? m).join(' or ')} available.`)
+  if (!ownsShoes(input)) notes.push('Add shoes to your wardrobe and they’ll be part of your outfits too.')
 
   let why = describeHarmony(s.harmony)
   if (prefs.occasion && (s.breakdown.occasion ?? 0) >= 0.7) why += ` and it suits ${OCCASION_PHRASES[prefs.occasion] ?? 'the occasion'}`
