@@ -17,3 +17,5 @@ test-results
 # Wardrobe backups (personal photos and data)
 nodrobe-backup-*.zip
 *.backup.zip
+# Claude Code settings (local to this computer)
+.claude/
