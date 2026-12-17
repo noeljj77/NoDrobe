@@ -41,6 +41,7 @@ export const router = createBrowserRouter([
           {
             element: <FocusLayout />,
             children: [
+              { path: 'wardrobe/batch', lazy: () => import('@/pages/Wardrobe/BatchAddPage').then((m) => ({ Component: m.BatchAddPage })) },
               { path: 'wardrobe/new', lazy: () => import('@/pages/Wardrobe/AddItemPage').then((m) => ({ Component: m.AddItemPage })) },
               { path: 'wardrobe/:id/edit', lazy: () => import('@/pages/Wardrobe/EditItemPage').then((m) => ({ Component: m.EditItemPage })) },
               { path: 'outfits/new', lazy: () => import('@/pages/OutfitStudio/OutfitBuilderPage').then((m) => ({ Component: m.OutfitBuilderPage })) },

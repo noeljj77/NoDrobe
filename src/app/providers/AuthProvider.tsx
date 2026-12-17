@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { clearOfflineData } from '@/services/offline/clear'
 import { getSupabase } from '@/services/supabase/client'
 import { flushProblems } from '@/services/problems/report'
+import { resetBatch } from '@/features/clothing/batch'
 
 export type AuthStatus = 'loading' | 'signed_in' | 'signed_out'
 
@@ -40,7 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(next)
       setStatus(next ? 'signed_in' : 'signed_out')
       if (event === 'PASSWORD_RECOVERY') setIsRecovery(true)
-      if (event === 'SIGNED_OUT') queryClient.clear()
+      if (event === 'SIGNED_OUT') {
+        queryClient.clear()
+        resetBatch()
+      }
       if (event === 'SIGNED_IN') void flushProblems() // anything noted before signing in
     })
 

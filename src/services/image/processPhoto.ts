@@ -128,13 +128,25 @@ export async function encodeCanvas(canvas: HTMLCanvasElement, quality: number): 
   throw new Error("The photo couldn't be compressed. Try again.")
 }
 
-/** Crop, rotate, resize and compress a photo into a detail image and a thumbnail. */
-export async function processPhoto(file: Blob, crop: PixelCrop | null, rotation = 0): Promise<ProcessedPhoto> {
+/** The middle of a photo at 3:4 portrait, the shape the cropper frames pieces at. */
+export function portraitArea(width: number, height: number) {
+  const w = Math.min(width, Math.round((height * 3) / 4))
+  const h = Math.min(height, Math.round((w * 4) / 3))
+  return { x: Math.round((width - w) / 2), y: Math.round((height - h) / 2), width: w, height: h }
+}
+
+/**
+ * Crop, rotate, resize and compress a photo into a detail image and a thumbnail.
+ * `crop` is in the photo's pixels; 'portrait' takes the middle at 3:4; null keeps all of it.
+ */
+export async function processPhoto(file: Blob, crop: PixelCrop | 'portrait' | null, rotation = 0): Promise<ProcessedPhoto> {
   const source = await loadImage(file)
   const used: HTMLCanvasElement[] = []
   try {
     const { canvas: rotated, scale } = rotatedWorkingCanvas(source, rotation, used)
-    const area = crop
+    const area = crop === 'portrait'
+      ? portraitArea(rotated.width, rotated.height)
+      : crop
       ? {
           x: Math.max(0, Math.round(crop.x * scale)),
           y: Math.max(0, Math.round(crop.y * scale)),
