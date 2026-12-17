@@ -6,6 +6,8 @@ _Last updated: 2026-12-15_
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
+**Pack for a trip** (2026-12-17). *Discover → suitcase icon* (*/trip*): pick the dates (up to 21 days), the main occasion and the weather. Each day gets an outfit from clean clothes, built to share pieces: a day takes only pieces already packed, or adds new tops, or anything, whichever is within 6 points of the best. Shows "N pieces for N days", a packing list to tick off, and the outfits day by day; any day can get *Another* outfit or a different occasion. The trip and ticks are kept on the phone.
+
 **Not worn lately** (2026-12-17). Home shows pieces not worn for 60+ days (longest first, "4 months"); *See all* opens */not-worn* with 30 / 60 / 90 days. Pieces never worn count from when they were added; pieces in the laundry are left out.
 
 **Backup reminder** (2026-12-17). A finished full backup is noted in the account (`application_settings` key `backup.last`), so every device knows. Home shows a quiet note when the last backup is 30+ days old (or, never backed up, two weeks after the first piece was added); "Remind me next week" puts it off for 7 days on that device. *Export & backup* shows "Last backup: …".

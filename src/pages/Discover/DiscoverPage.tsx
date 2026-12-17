@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Check, Compass, History, Plus, RefreshCw, SlidersHorizontal } from 'lucide-react'
-import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconButton, PageHeader } from '@/components/common'
+import { Check, Compass, History, Luggage, Plus, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { Button, ButtonLink, Chip, ChipRow, EmptyState, IconButton, IconLink, PageHeader } from '@/components/common'
 import { HistorySheet } from '@/components/discover/HistorySheet'
 import { ColourPicker } from '@/components/wardrobe/ColourPicker'
 import { OptionsSheet } from '@/components/discover/OptionsSheet'
@@ -153,6 +153,9 @@ export function DiscoverPage() {
         actions={
           hasCore && (
             <>
+              <IconLink to="/trip" label="Pack for a trip">
+                <Luggage className="size-[22px]" strokeWidth={1.75} />
+              </IconLink>
               <IconButton label="Recent suggestions" onClick={() => setHistoryOpen(true)}>
                 <History className="size-[22px]" strokeWidth={1.75} />
               </IconButton>
