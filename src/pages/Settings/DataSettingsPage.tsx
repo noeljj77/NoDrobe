@@ -10,6 +10,8 @@ import { BackupFileError, prepareImport, readBackupFile, runImport, type LoadedB
 import { summarisePlan, type Changes, type ImportPlan } from '@/features/backup/plan'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { useLastBackup, useNoteBackup } from '@/features/backup/reminder'
+import { relativeTime } from '@/utils/relativeTime'
 
 type Progress = { step: string; done?: number; total?: number } | null
 
@@ -45,7 +47,7 @@ export function DataSettingsPage() {
   )
 }
 
-function useExport(run: (onProgress: (step: string, done?: number, total?: number) => void) => Promise<ExportResult>) {
+function useExport(run: (onProgress: (step: string, done?: number, total?: number) => void) => Promise<ExportResult>, onSaved?: () => Promise<void>) {
   const [progress, setProgress] = useState<Progress>(null)
   const start = async () => {
     setProgress({ step: 'Starting' })
@@ -53,6 +55,7 @@ function useExport(run: (onProgress: (step: string, done?: number, total?: numbe
       const result = await run((step, done, total) => setProgress({ step, done, total }))
       setProgress({ step: 'Saving' })
       await saveFile(result.file)
+      await onSaved?.()
       if (result.missingPhotos) toast.warning(`Backup saved, but ${result.missingPhotos} ${result.missingPhotos === 1 ? 'photo' : 'photos'} couldn't be included`)
       else toast.success(`Saved ${result.file.name}`)
     } catch (e) {
@@ -67,11 +70,15 @@ function useExport(run: (onProgress: (step: string, done?: number, total?: numbe
 function BackupSection({ online }: { online: boolean }) {
   const { user } = useAuth()
   const [photos, setPhotos] = useState(true)
-  const { progress, start } = useExport((onProgress) => exportBackup(user!.id, photos, onProgress))
+  const { data: lastBackup } = useLastBackup()
+  const { progress, start } = useExport((onProgress) => exportBackup(user!.id, photos, onProgress), useNoteBackup())
   return (
     <section aria-labelledby="backup">
       <h2 id="backup" className="mb-1 font-display text-[1.375rem] leading-tight">Back up everything</h2>
-      <p className="mb-4 text-[14px] leading-relaxed text-muted">Clothes, outfits, calendar plans, wear history, wishlist and settings, in one file you can restore later.</p>
+      <p className="mb-4 text-[14px] leading-relaxed text-muted">
+        Clothes, outfits, calendar plans, wear history, wishlist and settings, in one file you can restore later.
+        {lastBackup ? ` Last backup: ${relativeTime(lastBackup)}.` : ''}
+      </p>
       <label className="mb-4 flex cursor-pointer items-center gap-4 rounded-2xl bg-field px-4 py-3">
         <span className="min-w-0 flex-1">
           <span className="block text-[15px]">Include photos</span>

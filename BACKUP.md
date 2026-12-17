@@ -58,3 +58,7 @@ The app's export covers one user's wardrobe. For the whole Supabase project:
 
 - **Version 2** (current) adds a piece's back photo and the uncut originals of cut-out photos (`back_image_path`, `back_thumbnail_path`, `original_image_path`, `back_original_image_path`). An original's file may also carry the garment's outline after the picture, for touching it up later; image viewers ignore it.
 - **Version 1** files still restore: the new fields are simply empty.
+
+## Reminder
+
+After each full backup the app notes the time in the account (setting `backup.last`). Home suggests a new backup when the last one is 30 or more days old, or two weeks after the first piece was added if there has never been one. Tapping the × puts the note off for a week on that device. Problem reports (`problem_reports`) are not included in backups.

@@ -6,6 +6,10 @@ _Last updated: 2026-12-15_
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
+**Not worn lately** (2026-12-17). Home shows pieces not worn for 60+ days (longest first, "4 months"); *See all* opens */not-worn* with 30 / 60 / 90 days. Pieces never worn count from when they were added; pieces in the laundry are left out.
+
+**Backup reminder** (2026-12-17). A finished full backup is noted in the account (`application_settings` key `backup.last`), so every device knows. Home shows a quiet note when the last backup is 30+ days old (or, never backed up, two weeks after the first piece was added); "Remind me next week" puts it off for 7 days on that device. *Export & backup* shows "Last backup: …".
+
 **Add several at once** (2026-12-17). *Add clothing → Add several at once* (or */wardrobe/batch*): choose up to 10 photos. Each is framed at 3:4 straight away, then backgrounds are removed one at a time while the owner goes through them; tapping a photo opens the usual Add screen with the cut-out, colour and suggested name ready, and saving goes straight on to the next. Waiting photos are kept on the phone (as Add-clothing drafts), survive closing the app, and show on Wardrobe as "N photos waiting to be added". Forms now also keep the last few keystrokes when closed mid-typing.
 
 **Problem reports** (2026-12-17, approved by the owner, hosted migration `20261217100000_problem_reports`). When something fails (a crash, a screen that won't load, an upload, a photo, the touch-up, a cut-out, saving, syncing), the app notes the area, the error message and a few facts (sizes, how far an upload got) in the owner's own `problem_reports` table. Never photos or wardrobe contents; links lose their tokens, emails are removed. Kept on the phone until it can be sent, each problem once per session. *Settings → Problem reports* shows exactly what was noted, with *Clear all*.

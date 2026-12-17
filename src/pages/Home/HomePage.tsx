@@ -5,7 +5,8 @@ import { ButtonLink, EmptyState, IconLink, ListGroup, ListRowLink, SectionHeader
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
-import { computeOverview, recentlyAdded, recentlyWorn } from '@/features/home/overview'
+import { computeOverview, notWornLately, recentlyAdded, recentlyWorn, restingFor } from '@/features/home/overview'
+import { format } from 'date-fns'
 import { useOutfitCount } from '@/features/home/useOutfitCount'
 import { useItemMap, useRecentlyWornOutfits } from '@/features/outfits/hooks'
 import { outfitPieces } from '@/features/outfits/builder'
@@ -14,6 +15,7 @@ import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { TodayCard } from '@/components/discover/TodayCard'
 import { ComingUp } from '@/components/calendar/ComingUp'
 import { LaundryReminderBanner } from '@/components/laundry/LaundryReminderBanner'
+import { BackupReminderBanner } from '@/components/layout/BackupReminderBanner'
 import { useProfile } from '@/features/profile/useProfile'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatLongDate, getGreeting } from '@/utils/greeting'
@@ -32,6 +34,7 @@ export function HomePage() {
   const overview = useMemo(() => computeOverview(all), [all])
   const added = useMemo(() => recentlyAdded(all), [all])
   const worn = useMemo(() => recentlyWorn(all), [all])
+  const resting = notWornLately(all, format(now, 'yyyy-MM-dd'), 60)
   const { data: wornOutfits } = useRecentlyWornOutfits()
   const { map: itemMap } = useItemMap()
 
@@ -67,6 +70,7 @@ export function HomePage() {
       ) : (
         <>
           <LaundryReminderBanner />
+          <BackupReminderBanner />
           <TodayCard />
           <QuickActions />
           <ComingUp />
@@ -79,6 +83,15 @@ export function HomePage() {
               title="Recently worn"
               items={worn}
               action={{ label: 'See all', to: '/wardrobe?sort=recently-worn' }}
+            />
+          )}
+
+          {resting.length > 0 && (
+            <ItemStrip
+              title="Not worn lately"
+              items={resting.slice(0, 8).map((p) => p.item)}
+              caption={(item) => restingFor(resting.find((p) => p.item === item)!.days)}
+              action={{ label: 'See all', to: '/not-worn' }}
             />
           )}
 
@@ -122,7 +135,17 @@ function Figure({ label, value, dot }: { label: string; value: number | undefine
   )
 }
 
-function ItemStrip({ title, items, action }: { title: string; items: ClothingItem[]; action?: { label: string; to: string } }) {
+function ItemStrip({
+  title,
+  items,
+  action,
+  caption,
+}: {
+  title: string
+  items: ClothingItem[]
+  action?: { label: string; to: string }
+  caption?: (item: ClothingItem) => string
+}) {
   return (
     <section className="mb-10">
       <SectionHeader title={title} action={action} />
@@ -132,6 +155,7 @@ function ItemStrip({ title, items, action }: { title: string; items: ClothingIte
             <Link to={`/wardrobe/${item.id}`} className="block active:opacity-80">
               <ItemPhoto path={item.thumbnail_path} alt={item.name} className="aspect-[4/5] rounded-xl" />
               <p className="mt-1.5 truncate text-[13px]">{item.name}</p>
+              {caption && <p className="truncate text-[12px] text-muted">{caption(item)}</p>}
             </Link>
           </li>
         ))}
