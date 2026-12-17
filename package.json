@@ -18,7 +18,8 @@
     "db:reset": "supabase db reset",
     "dev:localdb": "vite --mode localdb --port 5174",
     "test:e2e": "playwright test",
-    "test:pwa": "playwright test --config playwright.pwa.config.ts"
+    "test:pwa": "playwright test --config playwright.pwa.config.ts",
+    "screenshots": "playwright test -c playwright.screenshots.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",

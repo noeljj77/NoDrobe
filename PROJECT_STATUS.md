@@ -6,6 +6,8 @@ _Last updated: 2026-12-15_
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
 
+**README and screenshots** (2026-12-17). The README is rewritten for the GitHub page: what the app does, screenshots in light and dark, install steps, stack, setup. `npm run screenshots` (with `BACKUP=…zip`) restores a backup into a throwaway account on the local stack and takes the README screenshots at iPhone size (`docs/screenshots/`), so they can be retaken any time without touching the hosted project. Backup files (`nodrobe-backup-*.zip`) are git-ignored.
+
 **Design pass and clean-up** (2026-12-17). Every screen checked at iPhone size in light and dark (contrast, tap sizes, overflow). Home drops *Recently added* (the Wardrobe tab already shows newest first); shorter captions on *Not worn lately* and the backup note; the Wishlist summary no longer counts unpriced entries; the reminder links on Home are full-height tap targets; trip days list their pieces as plain text. Trips wear a top at most twice and bottoms at most three times.
 
 **Pack for a trip** (2026-12-17). *Discover → suitcase icon* (*/trip*): pick the dates (up to 21 days), the main occasion and the weather. Each day gets an outfit from clean clothes, built to share pieces: a day takes only pieces already packed, or adds new tops, or anything, whichever is within 6 points of the best. Shows "N pieces for N days", a packing list to tick off, and the outfits day by day; any day can get *Another* outfit or a different occasion. The trip and ticks are kept on the phone.

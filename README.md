@@ -1,135 +1,166 @@
+<div align="center">
+
+<img src="public/pwa-192x192.png" width="88" height="88" alt="NoDrobe app icon" />
+
 # NoDrobe
 
 **Your wardrobe, figured out.**
 
-NoDrobe is a personal digital wardrobe and outfit planner, built as a Progressive Web App and designed first for iPhone (installed from Safari). Photograph your clothes, organise them, build outfits, get suggestions made only from what you own, plan what to wear, and track what you actually wear.
+A personal wardrobe and outfit planner for iPhone, built as an installable web app.<br />
+Photograph your clothes, build outfits, get ideas made only from what you own, and plan what to wear.
 
-> Status: **Phase 2 (database and authentication) complete.** See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what works today and what's next.
+[**Open the app →**](https://no-drobe.vercel.app)
 
-## Features
+![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-works%20offline-5a0fc8?logo=pwa&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-unit%20·%20database%20·%20iPhone%20WebKit-2ea44f)
 
-| Area | Status |
+<br />
+
+<img src="docs/screenshots/light-home.jpg" width="200" alt="Home: today's outfit, quick actions and what's coming up" />&nbsp;
+<img src="docs/screenshots/light-wardrobe.jpg" width="200" alt="Wardrobe: every piece as a cut-out photo, with search and filters" />&nbsp;
+<img src="docs/screenshots/light-outfit.jpg" width="200" alt="An outfit as a photo collage, with its pieces and rating" />&nbsp;
+<img src="docs/screenshots/light-discover.jpg" width="200" alt="Discover: an outfit suggested from your own clothes, with a match score" />
+
+</div>
+
+## What it does
+
+### 👕 A wardrobe that looks like a shop
+
+- **Take a photo, get a cut-out.** The background is removed on the phone itself, with no paid API and no upload of the original to anyone. The garment is straightened and centred on a soft backing, and the original is kept.
+- **Fix anything by hand.** Touch up the edges with a brush (with a size preview), rotate a finished cut-out to any angle, or crop and straighten the original.
+- **Add several at once.** Pick up to 10 photos; backgrounds come off one by one while you give each piece its category. Its colour and name are already suggested.
+- Front and back photos, 32 colours, brands, sizes, materials, custom clothing types, favourites, and search that understands "aqua" means turquoise.
+
+### ✨ Outfits from what you actually own
+
+- **Outfit studio.** Swipe through each slot (top, bottom, shoes, layers, accessories) to build a look, lock the pieces you like, and shuffle the rest.
+- **Discover.** Suggestions by occasion, colour harmony, style or weather, each with a score and a plain-language reason. Swap any piece you don't like.
+- **Today's outfit** on Home: your planned look, or a fresh suggestion that stays put for the day.
+
+### 📅 Plan, wear, wash
+
+- **Calendar** in month, week and list views for events and the outfits you've planned.
+- **Wear tracking** with times worn, last worn and cost per wear, plus a laundry board with an optional reminder.
+- **Pack for a trip.** Pick the dates and the occasion; each day gets an outfit, chosen to share pieces so you pack less, with a list to tick off.
+- **Not worn lately.** Pieces that have been resting for 30, 60 or 90 days, so nothing is forgotten.
+
+### 📊 And the rest
+
+- **Wishlist** with photos, links, prices and priorities; a bought piece moves straight into the wardrobe.
+- **Statistics:** wardrobe value, categories, colours, brands, most and least worn, and the combinations you repeat.
+- **Works offline.** Everything you've opened is kept on the phone, changes made offline sync later (with a review if they clash), and half-filled forms survive closing the app.
+- **Your data stays yours.** Full backups (a .zip with photos) and spreadsheets, a checked restore, and a gentle monthly backup reminder.
+
+<div align="center">
+
+<img src="docs/screenshots/light-item.jpg" width="200" alt="A piece of clothing with its wear history and details" />&nbsp;
+<img src="docs/screenshots/light-calendar.jpg" width="200" alt="Calendar month view with the outfit worn each day" />&nbsp;
+<img src="docs/screenshots/light-trip.jpg" width="200" alt="Pack for a trip: a packing list and an outfit for each day" />&nbsp;
+<img src="docs/screenshots/light-statistics.jpg" width="200" alt="Statistics: pieces, wardrobe value and categories" />
+
+<sub>…and in dark mode</sub>
+
+<img src="docs/screenshots/dark-home.jpg" width="200" alt="Home in dark mode" />&nbsp;
+<img src="docs/screenshots/dark-wardrobe.jpg" width="200" alt="Wardrobe in dark mode" />&nbsp;
+<img src="docs/screenshots/dark-outfit.jpg" width="200" alt="An outfit in dark mode" />&nbsp;
+<img src="docs/screenshots/dark-discover.jpg" width="200" alt="Discover in dark mode" />
+
+</div>
+
+## Install it on your iPhone
+
+1. Open **[no-drobe.vercel.app](https://no-drobe.vercel.app)** in **Safari**.
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Open NoDrobe from the Home Screen. It runs full screen, like any other app.
+
+There's also a guide inside the app (**Settings → Install on iPhone**). Details and limits are in [PWA_SETUP.md](PWA_SETUP.md).
+
+## How it's built
+
+| | |
 |---|---|
-| App shell, navigation, design system, light/dark theme (iPhone-style since 2026-12-11: iOS colours, SF Pro, collapsing large titles, sliding screen transitions) | ✅ Phase 1 |
-| Installable PWA, offline app shell, iPhone install guide | ✅ Phase 1 |
-| Month calendar (navigation, today, date selection) | ✅ Phase 1 |
-| Supabase auth (sign in, owner account, password reset), database, row-level security, private photo storage | ✅ Phase 2 |
-| Digital wardrobe: camera/library photos, crop, compression, colour suggestion, search, filters, sorting, favourites, laundry status, custom clothing types, real Home dashboard | ✅ Phase 3 |
-| Outfit Studio: visual builder with photo collage, swap any piece, ratings, favourites, tags, search, filters, duplicate, wear an outfit | ✅ Phase 4 |
-| Discover: outfit ideas from your own clothes by occasion, colour, style or weather, with a score and plain explanation; swap any piece, save, wear; today's planned or suggested outfit on Home | ✅ Phase 5 |
-| Calendar (month, week, list) to plan outfits for events, wear history, laundry with an optional reminder, usage statistics | ✅ Phase 6 |
-| Wishlist (photo, link, price, priority) that moves bought pieces into the wardrobe; wardrobe statistics (value, categories, colours, brands, outfit trend) | ✅ Phase 7 |
-| Offline: browse what's loaded (with photo thumbnails), quick changes queued and synced with conflict review, unfinished forms kept; export (backup .zip with photos, JSON, CSV spreadsheets) and checked restore | ✅ Phase 8 |
-| Sign in with Google, deployment on Vercel (https://no-drobe.vercel.app), tested on a real iPhone | ✅ Phase 9 |
-| Background removal on the phone (U²-Net-p + MobileSAM, no paid API, works on patterned bedsheets, touch-up brush, also for saved pieces): garment cut out, straightened and centred on the oat backing, original kept; optional back photo with a Front/Back swipe | ✅ After launch |
-| Add several clothes at once (backgrounds removed in turn), pack for a trip (outfits per day that share pieces, with a packing list), not-worn-lately list, monthly backup reminder, in-app problem reports | ✅ 2026-12-17 |
+| **App** | React 19, TypeScript (strict), Vite 8, Tailwind CSS 4, React Router 7, TanStack Query 5 (cache kept in IndexedDB), React Hook Form + Zod |
+| **Backend** | Supabase: Postgres with row-level security on every table, Auth (email and Google), private photo storage |
+| **Background removal** | U²-Net-p finds the garment and MobileSAM refines its outline, running in a Web Worker with ONNX Runtime (WebAssembly). Sized for iPhone memory; nothing leaves the phone |
+| **Offline** | Workbox service worker, an outbox that queues changes and resolves conflicts, photos and drafts stored as bytes in IndexedDB |
+| **Suggestions** | A transparent scoring engine (occasion, colour harmony, style, weather, variety) that explains every pick |
+| **Testing** | Vitest (unit and component), database tests against a local Supabase in Docker, Playwright journeys in iPhone WebKit, and an offline test of the production build |
+| **Hosting** | GitHub → Vercel |
 
-## Tech stack
+Design notes: an iOS look (system colours, large collapsing titles, sheets, segmented controls), self-hosted fonts, light and dark themes, and touch targets checked at iPhone size. The reasoning behind the structure is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-- **Frontend:** React 19, Vite 8, TypeScript 6 (strict), Tailwind CSS 4, React Router 7, TanStack Query 5, Lucide icons, Sonner toasts, date-fns
-- **Backend:** Supabase: Postgres, Auth, Storage, Row Level Security
-- **PWA:** vite-plugin-pwa (Workbox `generateSW`), web app manifest, iOS meta tags
-- **Forms:** React Hook Form + Zod
-- **Testing:** Vitest + Testing Library (unit/component), Vitest integration tests against a local Supabase stack (Docker); Playwright end-to-end tests arrive with Phase 3 user journeys
-- **Hosting:** GitHub → Vercel
+## Run it yourself
 
-Fonts (Bodoni Moda and Hanken Grotesk) are self-hosted through Fontsource, so they work offline and make no third-party requests.
-
-## Folder structure
-
-```
-src/
-  app/            App root, router, providers (theme, query, toasts)
-  components/
-    common/       Design-system components (Button, PageHeader, EmptyState, BottomSheet…)
-    layout/       AppShell, BottomNav, offline indicator, SW update prompt
-    calendar/     Calendar UI
-  features/       Business logic per domain, framework-free and unit tested
-  pages/          One folder per screen
-  hooks/          Reusable React hooks
-  services/       Supabase, image, recommendation, offline services (Phase 2+)
-  constants/      Navigation, categories
-  utils/          Pure helpers (theme, greeting, platform detection)
-  styles/         Tailwind entry and design tokens
-public/           Icons, favicon
-supabase/         SQL migrations and seed (Phase 2)
-```
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the reasoning behind this layout.
-
-## Getting started
-
-Requires **Node.js 20.19+ or 22.12+** (developed on Node 22).
+Needs **Node.js 20.19+ or 22.12+**.
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in your Supabase URL and anon key
+cp .env.example .env.local   # add your Supabase URL and anon key
 npm run dev                  # http://localhost:5173
 ```
 
-Or run everything locally, with no hosted project (needs Docker Desktop):
+Or run everything locally with no hosted project (needs Docker Desktop):
 
 ```bash
-npx supabase start           # local Postgres, Auth, Storage, Mailpit
-npm run dev:localdb          # http://localhost:5174 against the local stack
+npx supabase start           # local Postgres, Auth, Storage and Mailpit
+npm run dev:localdb          # http://localhost:5174, against the local stack
 ```
 
-To open the dev server on your iPhone, connect it to the same Wi-Fi and visit `http://<your-laptop-ip>:5173`. Installing to the Home Screen and the service worker both need HTTPS, so test those on the Vercel deployment. Plain-HTTP LAN addresses don't qualify.
+| Variable | Notes |
+|---|---|
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Anon (publishable) key. Safe in the browser only because every table uses row-level security. The app refuses to start if a service-role key is put here |
+| `VITE_GOOGLE_SIGN_IN` | Optional. `true` shows "Continue with Google" once the provider is set up ([DEPLOYMENT.md](DEPLOYMENT.md#sign-in-with-google-optional)) |
 
-### Scripts
+<details>
+<summary><b>All scripts</b></summary>
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Start the dev server (service worker disabled in dev) |
+| `npm run dev` | Dev server (service worker off in development) |
+| `npm run dev:localdb` | Dev server on port 5174 against the local Supabase stack |
 | `npm run build` | Type-check and build for production into `dist/` |
-| `npm run preview` | Serve the production build locally, with the service worker |
-| `npm run typecheck` | TypeScript only |
-| `npm run lint` | ESLint |
-| `npm test` | Run unit and component tests once |
-| `npm run test:watch` | Tests in watch mode |
-| `npm run icons` | Regenerate PWA icons from `public/favicon.svg` |
-| `npm run dev:localdb` | Dev server (port 5174) against the local Supabase stack |
-| `npm run test:db` | Database integration tests (needs `npx supabase start`) |
-| `npm run test:e2e` | End-to-end everyday, wardrobe, outfit, Discover, calendar and wishlist journeys in iPhone WebKit (needs `npx supabase start`) |
-| `npm run db:reset` | Re-apply all migrations to the local database |
-| `npm run db:types` | Regenerate `src/types/database.ts` from the local schema |
+| `npm run preview` | Serve the production build, with the service worker |
+| `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
+| `npm test` | Unit and component tests |
+| `npm run test:db` | Database tests: row-level security, storage, wear tracking, constraints |
+| `npm run test:e2e` | End-to-end journeys in iPhone WebKit: wardrobe, several at once, outfits, Discover, calendar, trips, wishlist, offline, backup |
+| `npm run test:pwa` | Opens the production build with no connection at all |
+| `npm run screenshots` | Restores a backup into a local throwaway account and takes these README screenshots (`BACKUP=path/to/backup.zip`) |
+| `npm run db:reset` / `npm run db:types` | Re-apply migrations / regenerate `src/types/database.ts` |
+| `npm run icons` | Regenerate the app icons from `public/favicon.svg` |
 
-## Environment variables
+</details>
 
-See [.env.example](.env.example).
+<details>
+<summary><b>Folder structure</b></summary>
 
-| Variable | Needed from | Notes |
-|---|---|---|
-| `VITE_SUPABASE_URL` | Phase 2 | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Phase 2 | Anon (or publishable) key. Safe in the browser only because every table uses row-level security |
-| `VITE_GOOGLE_SIGN_IN` | Phase 9, optional | `true` shows "Continue with Google"; set it only after the Google provider is configured ([DEPLOYMENT.md](DEPLOYMENT.md#sign-in-with-google-optional)) |
-
-If either is missing, the app shows a "Connect NoDrobe to Supabase" screen instead of pretending to work. If a service-role or secret key is put here by mistake, the app refuses to start.
-
-The Supabase **service-role key must never** be placed in any `VITE_` variable or frontend code.
-
-## Supabase setup, migrations and storage
-
-See [DEPLOYMENT.md](DEPLOYMENT.md#2-supabase-backend) for creating the hosted project, and [DATABASE.md](DATABASE.md) for the schema, security model, storage layout and migration commands.
-
-## Running tests
-
-```bash
-npm test             # unit + component tests (no backend needed)
-npx supabase start   # once, needs Docker Desktop
-npm run test:db      # RLS, storage, wear-tracking and constraint tests against the local stack
-npm run test:e2e     # Playwright, iPhone 15 profile on WebKit: wardrobe, outfits, Discover, calendar, wishlist, offline and backup journeys
-npm run test:pwa     # the production build with its service worker: opening the app with no connection at all
+```
+src/
+  app/            App root, router, providers (auth, theme, query, toasts)
+  components/     Design system (common/) and screen pieces (wardrobe/, outfits/, calendar/…)
+  features/       Logic per area (clothing, outfits, discover, trips, backup…), mostly framework-free and unit tested
+  pages/          One folder per screen
+  services/       Supabase, image processing and background removal, suggestions, offline, problem reports
+  hooks/ utils/ constants/ styles/
+supabase/         SQL migrations
+tests/            db/ (database), e2e/ (Playwright journeys), screenshots/
+public/           Icons and the background-removal models
 ```
 
-## Backups
+</details>
 
-Supabase alone isn't a complete backup. Use **Settings → Export & backup** regularly; see [BACKUP.md](BACKUP.md) for the routine and how restoring works.
+## Documentation
 
-## Deployment
-
-See [DEPLOYMENT.md](DEPLOYMENT.md).
-
-## Installing on iPhone
-
-Open the deployed site in **Safari** → tap **Share** → **Add to Home Screen** → **Add**. The app also has an in-app guide (Settings → Install on iPhone). Details and limitations are in [PWA_SETUP.md](PWA_SETUP.md).
+| | |
+|---|---|
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | What's done, change by change |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the app is put together, and why |
+| [DATABASE.md](DATABASE.md) | Schema, security model, storage layout, migrations |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Supabase, Vercel and Google sign-in setup |
+| [BACKUP.md](BACKUP.md) | Backing up and restoring |
+| [PWA_SETUP.md](PWA_SETUP.md) | Installing on iPhone, offline behaviour and limits |
