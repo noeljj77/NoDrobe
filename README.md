@@ -58,7 +58,7 @@ Photograph your clothes, build outfits, get ideas made only from what you own, a
 <div align="center">
 
 <img src="docs/screenshots/light-item.jpg" width="200" alt="A piece of clothing with its wear history and details" />&nbsp;
-<img src="docs/screenshots/light-calendar.jpg" width="200" alt="Calendar month view with the outfit worn each day" />&nbsp;
+<img src="docs/screenshots/light-builder.jpg" width="200" alt="Outfit studio: swipe through each slot to build a look" />&nbsp;
 <img src="docs/screenshots/light-trip.jpg" width="200" alt="Pack for a trip: a packing list and an outfit for each day" />&nbsp;
 <img src="docs/screenshots/light-statistics.jpg" width="200" alt="Statistics: pieces, wardrobe value and categories" />
 

@@ -69,9 +69,14 @@ describe('trip packing', () => {
   })
 
   it('says why a day has no outfit', () => {
-    const plan = planTrip({ candidates: wardrobe().filter((c) => c.role !== 'footwear'), days: [{ date: '2027-01-01', occasion: 'casual' }], seed: 1 })
+    const plan = planTrip({ candidates: wardrobe().filter((c) => c.role !== 'bottom'), days: [{ date: '2027-01-01', occasion: 'casual' }], seed: 1 })
     expect(plan.days[0]!.outfit).toBeNull()
-    expect(plan.days[0]!.message).toMatch(/shoes|footwear/i)
+    expect(plan.days[0]!.message).toMatch(/bottoms/i)
+  })
+
+  it('packs without shoes for someone who has none yet', () => {
+    const plan = planTrip({ candidates: wardrobe().filter((c) => c.role !== 'footwear'), days: [{ date: '2027-01-01', occasion: 'casual' }], seed: 1 })
+    expect(plan.days[0]!.outfit).not.toBeNull()
   })
 })
 
