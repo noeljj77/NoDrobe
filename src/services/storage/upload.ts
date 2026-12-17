@@ -1,5 +1,6 @@
 import { getSupabase, supabaseConfig } from '@/services/supabase/client'
 import { PHOTO_BUCKET } from './paths'
+import { reportProblem } from '@/services/problems/report'
 
 /** A stuck upload becomes an error the owner can retry, not an endless spinner. */
 const UPLOAD_TIMEOUT_MS = 90_000
@@ -38,15 +39,22 @@ export async function uploadPhoto(path: string, blob: Blob, { onProgress, signal
   let body: ArrayBuffer
   try {
     body = await blob.arrayBuffer()
-  } catch {
-    throw new Error("This photo couldn't be read any more. Choose it again, then save.")
+  } catch (e) {
+    reportProblem('upload: photo unreadable', e, { type: blob.type, bytes: blob.size })
+    throw new Error("This photo couldn't be read any more. Choose it again, then save.", { cause: e })
   }
 
+  let sentShare = 0
+  const facts = () => ({ type: blob.type, bytes: blob.size, sent: Math.round(sentShare * 100) / 100, file: path.split('/').pop()?.replace(/^[0-9a-f]{8}-/, '') })
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', url)
     xhr.timeout = UPLOAD_TIMEOUT_MS
-    xhr.ontimeout = () => reject(new Error('The upload took too long. Check your connection and try again.'))
+    xhr.ontimeout = () => {
+      const error = new Error('The upload took too long. Check your connection and try again.')
+      reportProblem('upload timed out', error, facts())
+      reject(error)
+    }
     xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     xhr.setRequestHeader('apikey', supabaseConfig.ok ? supabaseConfig.config.anonKey : '')
     xhr.setRequestHeader('Content-Type', blob.type || 'application/octet-stream')
@@ -54,7 +62,10 @@ export async function uploadPhoto(path: string, blob: Blob, { onProgress, signal
     xhr.setRequestHeader('cache-control', 'max-age=31536000')
     xhr.setRequestHeader('x-upsert', 'false')
     xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress?.(e.loaded, e.total)
+      if (e.lengthComputable) {
+        sentShare = e.total ? e.loaded / e.total : 0
+        onProgress?.(e.loaded, e.total)
+      }
     }
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) return resolve()
@@ -66,9 +77,14 @@ export async function uploadPhoto(path: string, blob: Blob, { onProgress, signal
         /* keep default */
       }
       if (xhr.status === 413) message = 'This photo is too large. Photos can be up to 10 MB.'
+      reportProblem('upload refused', new Error(message), { ...facts(), status: xhr.status })
       reject(new Error(message))
     }
-    xhr.onerror = () => reject(new Error("Couldn't upload the photo. Check your connection and try again."))
+    xhr.onerror = () => {
+      const error = new Error("Couldn't upload the photo. Check your connection and try again.")
+      reportProblem('upload failed', error, facts())
+      reject(error)
+    }
     xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'))
     signal?.addEventListener('abort', () => xhr.abort(), { once: true })
     xhr.send(body)

@@ -7,6 +7,7 @@ import { paintStroke } from '@/services/image/maskTools'
 import type { CutoutMask } from '@/services/image/removeBackground'
 import type { ProcessedPhoto } from '@/services/image/processPhoto'
 import { cn } from '@/utils/cn'
+import { reportProblem } from '@/services/problems/report'
 
 interface CutoutTouchUpProps {
   plain: ProcessedPhoto
@@ -126,8 +127,9 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
       draw()
       setReady(true)
     }
-    load().catch(() => {
+    load().catch((e: unknown) => {
       if (cancelled) return
+      reportProblem('touch-up: photo would not open', e, { width, height })
       toast.error("This photo couldn't be opened. Close and reopen the app, then try again.")
       cancel.current()
     })

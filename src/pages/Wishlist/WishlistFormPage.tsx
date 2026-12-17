@@ -21,6 +21,7 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { sameValues } from '@/utils/sameValues'
 import { useRestorableDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { reportProblem } from '@/services/problems/report'
 
 const FORM_ID = 'wishlist-form'
 
@@ -92,6 +93,7 @@ export function WishlistFormPage() {
       toast.success(entry ? 'Changes saved' : `${saved.name} added to your wishlist`)
       goBack()
     } catch (e) {
+      reportProblem('wishlist: not saved', e)
       setProgress(null)
       toast.error(e instanceof Error ? e.message : "Couldn't save. Try again.")
     }

@@ -2,6 +2,8 @@ import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router'
 import { CloudOff } from 'lucide-react'
 import { Button, CrashScreen } from '@/components/common'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { useEffect } from 'react'
+import { reportProblem } from '@/services/problems/report'
 
 /** A screen's code couldn't be downloaded (e.g. opened for the first time while offline). */
 const isLoadFailure = (message?: string) => !!message && /module script|dynamically imported|Load failed|Failed to fetch/i.test(message)
@@ -10,6 +12,9 @@ export function RouteError() {
   const error = useRouteError()
   const online = useOnlineStatus()
   const navigate = useNavigate()
+  useEffect(() => {
+    if (!isRouteErrorResponse(error)) reportProblem('screen', error, { screen: location.pathname.replace(/[0-9a-f-]{36}/g, ':id') })
+  }, [error])
   const message = isRouteErrorResponse(error)
     ? `${error.status} ${error.statusText}`
     : error instanceof Error

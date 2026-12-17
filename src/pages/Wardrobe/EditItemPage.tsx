@@ -18,6 +18,7 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { sameValues } from '@/utils/sameValues'
 import { useRestorableDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { reportProblem } from '@/services/problems/report'
 
 const FORM_ID = 'edit-item-form'
 
@@ -79,6 +80,7 @@ export function EditItemPage() {
       toast.success('Changes saved')
       goBack()
     } catch (e) {
+      reportProblem('edit piece: not saved', e)
       setProgress(null)
       toast.error(e instanceof Error ? e.message : "Couldn't save changes. Try again.")
     }

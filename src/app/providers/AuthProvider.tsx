@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { clearOfflineData } from '@/services/offline/clear'
 import { getSupabase } from '@/services/supabase/client'
+import { flushProblems } from '@/services/problems/report'
 
 export type AuthStatus = 'loading' | 'signed_in' | 'signed_out'
 
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus(next ? 'signed_in' : 'signed_out')
       if (event === 'PASSWORD_RECOVERY') setIsRecovery(true)
       if (event === 'SIGNED_OUT') queryClient.clear()
+      if (event === 'SIGNED_IN') void flushProblems() // anything noted before signing in
     })
 
     return () => {

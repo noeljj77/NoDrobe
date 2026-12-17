@@ -25,6 +25,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useFormDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { reportProblem } from '@/services/problems/report'
 
 const FORM_ID = 'add-item-form'
 
@@ -149,6 +150,7 @@ export function AddItemPage() {
       })
       navigate('/wardrobe', { replace: true })
     } catch (e) {
+      reportProblem('add piece: not saved', e)
       setProgress(null)
       toast.error(e instanceof Error ? e.message : "Couldn't save this item. Try again.")
     }
