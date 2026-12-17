@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Shirt } from 'lucide-react'
 import { usePhotoUrl } from '@/services/storage/signedUrls'
 import { cn } from '@/utils/cn'
+import { reportProblem } from '@/services/problems/report'
 
 interface ItemPhotoProps {
   path: string | null | undefined
@@ -54,7 +55,14 @@ export function ItemPhoto({ path, alt, className, priority, fallbackPath }: Item
               }}
               onError={() => {
                 // A kept copy that broke, or an expired link: fetch it again before giving up.
-                if (!(needFallback ? fallback : main).recover()) setFailed(true)
+                const photo = needFallback ? fallback : main
+                if (photo.recover()) return
+                setFailed(true)
+                reportProblem('photo did not load', 'A wardrobe photo failed to load after one retry', {
+                  kept: photo.data?.startsWith('blob:') ?? false,
+                  kind: (needFallback ? 'fallback' : 'main'),
+                  online: navigator.onLine,
+                })
               }}
               className={cn('size-full object-cover transition-opacity duration-300', ready ? 'opacity-100' : 'opacity-0')}
             />

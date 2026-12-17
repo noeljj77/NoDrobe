@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Archive, CloudCog, Info, LogOut, Smartphone, Tags, UserRound, WashingMachine } from 'lucide-react'
+import { Archive, Bug, CloudCog, Info, LogOut, Smartphone, Tags, UserRound, WashingMachine } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useProfile } from '@/features/profile/useProfile'
@@ -80,6 +80,7 @@ export function SettingsPage() {
 
         <ListGroup title="App">
           <ListRowLink to="/install" icon={<Smartphone />} color="bg-[#5856d6]" label="Install on iPhone" />
+          <ListRowLink to="/settings/problems" icon={<Bug />} color="bg-[#8e8e93]" label="Problem reports" description="What went wrong, noted so it can be fixed" />
           <ListRowStatic icon={<Info />} color="bg-[#8e8e93]" label="About NoDrobe" description="Your wardrobe, figured out." trailing={`v${__APP_VERSION__}`} />
         </ListGroup>
       </div>

@@ -24,6 +24,7 @@ import type { OutfitRole } from '@/features/outfits/types'
 import { newSeed } from '@/services/recommendation/random'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useGoBack } from '@/hooks/useGoBack'
+import { reportProblem } from '@/services/problems/report'
 
 const FORM_ID = 'outfit-form'
 
@@ -170,6 +171,7 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
       if (outfitId) goBack()
       else navigate(`/outfits/${saved.id}`, { replace: true })
     } catch (e) {
+      reportProblem('outfit: not saved', e)
       toast.error(e instanceof Error ? e.message : "Couldn't save this outfit")
     }
   }

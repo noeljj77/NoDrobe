@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { processPhoto, type PixelCrop, type ProcessedPhoto } from '@/services/image/processPhoto'
 import { cutoutFailureMessage, type CutoutFailure } from '@/services/image/cutout'
 import type { CutoutMask } from '@/services/image/removeBackground'
+import { reportProblem } from '@/services/problems/report'
 
 /**
  * The photo chosen for one side of a piece: the plain (cropped) photo, the cut-out
@@ -86,6 +87,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
     } catch (e) {
       if (signal.aborted) return 'stopped'
       const reason: CutoutFailure = e && typeof e === 'object' && 'reason' in e ? (e.reason as CutoutFailure) : 'unavailable'
+      if (reason !== 'offline' && reason !== 'no-garment') reportProblem('cut-out failed', e, { reason, asked })
       const message = cutoutFailureMessage(reason)
       setChoice((c) => (c && c.plain === plain ? { ...c, useCutout: false } : c))
       setCutoutStatus({ state: 'failed', message })
@@ -124,6 +126,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
         setFile(null)
         return result
       } catch (e) {
+        reportProblem('crop: photo not processed', e, { type: file.type, bytes: file.size, rotation })
         toast.error(e instanceof Error ? e.message : "This photo couldn't be processed.")
         return null
       } finally {
@@ -141,6 +144,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
         picked.current = null
         setPlain(await processPhoto(blob, null), options)
       } catch (e) {
+        reportProblem('photo not processed', e, { type: blob.type, bytes: blob.size })
         toast.error(e instanceof Error ? e.message : "This photo couldn't be processed.")
       } finally {
         setProcessing(false)
@@ -171,6 +175,7 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
         setCutoutStatus({ state: cutout ? 'ready' : 'idle' })
         if (cutout || !wantCutout) return !!cutout
       } catch (e) {
+        reportProblem('saved photo would not open', e, { bytes: file.size, type: file.type })
         toast.error(e instanceof Error && e.message.includes(' ') ? e.message : "This photo couldn't be opened. Try again.")
         return false
       } finally {
@@ -206,7 +211,8 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
         const cutout = await composeCutout(plain, outline)
         setChoice((c) => (c && c.plain === plain ? { ...c, cutout, outline, useCutout: true } : c))
         return true
-      } catch {
+      } catch (e) {
+        reportProblem('touch-up: not applied', e)
         toast("Nothing would be left of the photo. Keep a little more of the garment.")
         return false
       }
@@ -225,7 +231,8 @@ export function usePhotoStep({ autoCutout = false }: { autoCutout?: boolean } = 
         const cutout = await composeCutout(plain, outline)
         setChoice((c) => (c && c.plain === plain ? { ...c, cutout, outline, useCutout: true } : c))
         return true
-      } catch {
+      } catch (e) {
+        reportProblem('rotate: not applied', e, { degrees })
         toast.error("The cut-out couldn't be turned. Try again.")
         return false
       }

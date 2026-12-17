@@ -361,3 +361,23 @@ test('a piece left half-added comes back with its photo after reopening, and sav
   expect(data!.image_path).toBeTruthy()
   expect(data!.thumbnail_path).toBeTruthy()
 })
+
+test('a problem on the phone is noted, shown in Settings, and can be cleared', async ({ page }) => {
+  await signIn(page, user)
+  await page.goto('/')
+  // Something fails that nothing else catches (with a signed link, whose token must not be kept)
+  await page.evaluate(`setTimeout(() => { throw new Error('Test failure at https://example.supabase.co/x.webp?token=secret123') })`)
+  await expect
+    .poll(async () => (await adminClient().from('problem_reports').select('area, message, device, app_version').eq('user_id', user.id)).data)
+    .toEqual([expect.objectContaining({ area: 'uncaught', message: expect.stringContaining('Test failure at https://example.supabase.co/x.webp') })])
+  const { data } = await adminClient().from('problem_reports').select('message, device').eq('user_id', user.id).single()
+  expect(data!.message).not.toContain('secret123')
+  expect(data!.device).toContain('|')
+
+  await page.goto('/settings')
+  await page.getByRole('link', { name: /Problem reports/ }).click()
+  await expect(page.getByText(/^Uncaught Error: Test failure|^Test failure/)).toBeVisible()
+  await page.getByRole('button', { name: 'Clear all' }).click()
+  await expect(page.getByText('Nothing has gone wrong')).toBeVisible()
+  await expect.poll(async () => (await adminClient().from('problem_reports').select('id').eq('user_id', user.id)).data).toEqual([])
+})

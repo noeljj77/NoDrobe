@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { idbDelete, idbGetAllByIndex, idbPut, isOfflineStorageAvailable } from './db'
+import { reportProblem } from '@/services/problems/report'
 
 /**
  * Changes made on this device that still have to reach the server.
@@ -208,7 +209,12 @@ async function settle(entry: OutboxEntry, result: ApplyResult, summary: SyncSumm
   emit()
   await persist(next)
   if (result.status === 'conflict') summary.conflicts++
-  else summary.failed++
+  else {
+    summary.failed++
+    // The kind of change and why, not what it was about (a label is a piece's name).
+    const label = 'label' in entry.change && typeof entry.change.label === 'string' ? entry.change.label : ''
+    reportProblem('sync failed', label ? result.error.split(label).join('…') : result.error, { kind: entry.change.kind, attempts: next.attempts })
+  }
 }
 
 /** Conflict: apply this device's value anyway ("keep mine"). */

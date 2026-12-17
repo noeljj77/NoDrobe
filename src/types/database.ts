@@ -125,6 +125,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"problem_reports": {
+                  Row: {
+                    "app_version": string | null,"area": string,"created_at": string,"detail": string | null,"device": string | null,"id": string,"message": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"area": string,"created_at"?: string,"detail"?: string | null,"device"?: string | null,"id"?: string,"message": string,"user_id"?: string
+                  }
+                  Update: {
+                    "app_version"?: string | null,"area"?: string,"created_at"?: string,"detail"?: string | null,"device"?: string | null,"id"?: string,"message"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string | null,"id": string,"updated_at": string

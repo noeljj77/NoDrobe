@@ -68,6 +68,7 @@ export const router = createBrowserRouter([
               { path: 'settings', lazy: () => import('@/pages/Settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })) },
               { path: 'settings/data', lazy: () => import('@/pages/Settings/DataSettingsPage').then((m) => ({ Component: m.DataSettingsPage })) },
               { path: 'settings/offline', lazy: () => import('@/pages/Settings/OfflineSettingsPage').then((m) => ({ Component: m.OfflineSettingsPage })) },
+              { path: 'settings/problems', lazy: () => import('@/pages/Settings/ProblemReportsPage').then((m) => ({ Component: m.ProblemReportsPage })) },
               { path: 'settings/types', lazy: () => import('@/pages/Settings/ClothingTypesPage').then((m) => ({ Component: m.ClothingTypesPage })) },
               { path: '*', lazy: () => import('@/pages/NotFound/NotFoundPage').then((m) => ({ Component: m.NotFoundPage })) },
             ],

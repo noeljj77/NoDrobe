@@ -435,3 +435,41 @@ describe('wishlist_items', () => {
     expect((await alice.client.storage.from('wardrobe').upload(`${bob.id}/wishlist/test/p.webp`, file)).error).not.toBeNull()
   })
 })
+
+describe('problem_reports', () => {
+  it('lets each person add, read and delete only their own reports', async () => {
+    const { data: mine, error } = await alice.client
+      .from('problem_reports')
+      .insert({ area: 'upload', message: 'Upload stalled', detail: 'at 59%', app_version: '1.0.0', device: 'iPhone' })
+      .select()
+      .single()
+    expect(error).toBeNull()
+    expect(mine!.user_id).toBe(alice.id)
+
+    // Bob can't see it, delete it, or file one as Alice
+    expect((await bob.client.from('problem_reports').select('id')).data).toEqual([])
+    await bob.client.from('problem_reports').delete().eq('id', mine!.id)
+    expect((await alice.client.from('problem_reports').select('id')).data).toHaveLength(1)
+    const forged = await bob.client.from('problem_reports').insert({ area: 'x', message: 'y', user_id: alice.id } as never)
+    expect(forged.error).not.toBeNull()
+
+    // Reports can't be changed, and signed-out visitors can't add any
+    const edit = await alice.client.from('problem_reports').update({ message: 'changed' }).eq('id', mine!.id).select()
+    expect(edit.data ?? []).toHaveLength(0)
+    expect((await anonClient().from('problem_reports').insert({ area: 'x', message: 'y' })).error).not.toBeNull()
+
+    await alice.client.from('problem_reports').delete().eq('id', mine!.id)
+    expect((await alice.client.from('problem_reports').select('id')).data).toEqual([])
+  })
+
+  it('keeps only the newest 200 per person', async () => {
+    const rows = Array.from({ length: 205 }, (_, i) => ({ area: 'test', message: `report ${i}` }))
+    for (let i = 0; i < rows.length; i += 50) {
+      const { error } = await bob.client.from('problem_reports').insert(rows.slice(i, i + 50))
+      expect(error).toBeNull()
+    }
+    const { count } = await bob.client.from('problem_reports').select('id', { count: 'exact', head: true })
+    expect(count).toBe(200)
+    await bob.client.from('problem_reports').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+  })
+})

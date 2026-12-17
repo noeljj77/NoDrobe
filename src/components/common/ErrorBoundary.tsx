@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from './Button'
+import { reportProblem } from '@/services/problems/report'
 
 interface Props {
   children: ReactNode
@@ -19,6 +20,7 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     // Log only the message and component stack — never user data.
     console.error('NoDrobe crashed:', error.message, info.componentStack)
+    reportProblem('crash', error, { screen: location.pathname.replace(/[0-9a-f-]{36}/g, ':id'), components: info.componentStack?.slice(0, 800) })
   }
 
   render() {
