@@ -50,6 +50,11 @@ describe('trip packing', () => {
     expect(plan.pieces.reduce((t, p) => t + p.days, 0)).toBe(all.length)
     expect(plan.pieces.some((p) => p.days > 1)).toBe(true)
     expect(plan.pieces.map((p) => p.candidate.item.name)).not.toContain('Dirty shirt')
+    // Nothing worn too often: tops at most twice, bottoms three times
+    for (const p of plan.pieces) {
+      if (p.candidate.role === 'top') expect(p.days).toBeLessThanOrEqual(2)
+      if (p.candidate.role === 'bottom') expect(p.days).toBeLessThanOrEqual(3)
+    }
     // Fewer bottoms and shoes than days
     expect(plan.pieces.filter((p) => p.candidate.role === 'bottom').length).toBeLessThan(5)
     expect(plan.pieces.filter((p) => p.candidate.role === 'footwear').length).toBeLessThan(5)

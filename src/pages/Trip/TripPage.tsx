@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { addDays, format, parseISO } from 'date-fns'
 import { Check, Luggage, RefreshCw } from 'lucide-react'
 import { Button, Chip, ChipRow, EmptyState, PageHeader, Skeleton, TextField } from '@/components/common'
@@ -211,7 +210,7 @@ function TripPlanView({ trip, onChange, onEdit }: { trip: SavedTrip; onChange: (
                       else dayOccasions[d.date] = e.target.value
                       onChange({ ...trip, dayOccasions })
                     }}
-                    className="-ml-1 h-7 appearance-none rounded-md bg-transparent px-1 text-[13px] text-tint"
+                    className="-my-1 -ml-1 h-9 appearance-none rounded-md bg-transparent px-1 text-[14px] text-tint"
                   >
                     {OCCASIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -236,9 +235,7 @@ function TripPlanView({ trip, onChange, onEdit }: { trip: SavedTrip; onChange: (
                   <ul className="min-w-0 flex-1 space-y-0.5 text-[14px]">
                     {d.outfit.pieces.map((p) => (
                       <li key={p.item.id} className="truncate">
-                        <Link to={`/wardrobe/${p.item.id}`} className="active:opacity-60">
-                          {p.item.name}
-                        </Link>
+                        {p.item.name}
                       </li>
                     ))}
                   </ul>

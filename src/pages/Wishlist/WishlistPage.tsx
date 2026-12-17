@@ -70,7 +70,7 @@ export function WishlistPage() {
     summary.wanted === 0
       ? 'Everything here is bought.'
       : summary.wantedTotal > 0
-        ? `${summary.wanted} wanted · about ${formatPrice(summary.wantedTotal)}${summary.unpriced ? ` plus ${summary.unpriced} without a price` : ''}`
+        ? `${summary.wanted} wanted · about ${formatPrice(summary.wantedTotal)}`
         : `${summary.wanted} wanted`
 
   return (

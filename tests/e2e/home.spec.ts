@@ -31,8 +31,8 @@ test('pieces not worn lately show on Home and in their own list', async ({ page 
 
   await strip.getByRole('link', { name: 'See all' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Not worn lately' })).toBeVisible()
-  await expect(page.getByText('Not worn for 4 months')).toBeVisible()
-  await expect(page.getByText('Never worn · added 2 months ago')).toBeVisible()
+  await expect(page.getByText('Worn 4 months ago')).toBeVisible()
+  await expect(page.getByText('Never worn', { exact: true })).toBeVisible()
   await expect(page.getByText('Daily tee')).toHaveCount(0)
 
   // 90 days: only the coat
@@ -46,8 +46,8 @@ test('pieces not worn lately show on Home and in their own list', async ({ page 
 test('a gentle reminder to back up, which waits a week when put off', async ({ page }) => {
   // Never backed up, and the wardrobe is months old
   await signIn(page, user)
-  const banner = page.getByRole('status').filter({ hasText: 'back it up' })
-  await expect(banner).toHaveText('Keep a copy of your wardrobe: back it up.')
+  const banner = page.getByRole('status').filter({ hasText: 'backed up' })
+  await expect(banner).toHaveText('Your wardrobe isn’t backed up yet')
   await banner.getByRole('button', { name: 'Remind me next week' }).click()
   await expect(banner).toHaveCount(0)
   await page.reload()
@@ -60,8 +60,8 @@ test('the reminder says when the last backup was, and goes once backed up', asyn
   const at = new Date(Date.now() - 40 * 86_400_000).toISOString()
   await admin.from('application_settings').insert({ user_id: user.id, setting_key: 'backup.last', setting_value: { at } })
   await signIn(page, user)
-  const banner = page.getByRole('status').filter({ hasText: 'Last backup' })
-  await expect(banner).toHaveText('Last backup 5 weeks ago. Back up now.')
+  const banner = page.getByRole('status').filter({ hasText: 'Last backed up' })
+  await expect(banner).toHaveText('Last backed up 5 weeks ago')
   await banner.getByRole('link').click()
   await expect(page).toHaveURL(/\/settings\/data$/)
   await expect(page.getByText(/Last backup: \d+ \w{3}\./)).toBeVisible()

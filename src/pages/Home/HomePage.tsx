@@ -5,7 +5,7 @@ import { ButtonLink, EmptyState, IconLink, ListGroup, ListRowLink, SectionHeader
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
-import { computeOverview, notWornLately, recentlyAdded, recentlyWorn, restingFor } from '@/features/home/overview'
+import { computeOverview, notWornLately, recentlyWorn, restingFor } from '@/features/home/overview'
 import { format } from 'date-fns'
 import { useOutfitCount } from '@/features/home/useOutfitCount'
 import { useItemMap, useRecentlyWornOutfits } from '@/features/outfits/hooks'
@@ -32,7 +32,6 @@ export function HomePage() {
 
   const all = useMemo(() => items ?? [], [items])
   const overview = useMemo(() => computeOverview(all), [all])
-  const added = useMemo(() => recentlyAdded(all), [all])
   const worn = useMemo(() => recentlyWorn(all), [all])
   const resting = notWornLately(all, format(now, 'yyyy-MM-dd'), 60)
   const { data: wornOutfits } = useRecentlyWornOutfits()
@@ -75,7 +74,6 @@ export function HomePage() {
           <QuickActions />
           <ComingUp />
 
-          <ItemStrip title="Recently added" items={added} action={{ label: 'See all', to: '/wardrobe' }} />
           {wornOutfits.length > 0 ? (
             <OutfitStrip title="Recently worn" outfits={wornOutfits} items={itemMap} />
           ) : worn.length > 0 && (

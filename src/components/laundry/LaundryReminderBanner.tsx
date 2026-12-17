@@ -26,7 +26,7 @@ export function LaundryReminderBanner() {
   return (
     <div role="status" className="mb-8 flex items-center gap-3 rounded-2xl bg-field py-3 pr-2 pl-4">
       <WashingMachine className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
-      <Link to="/laundry" className="min-w-0 flex-1 text-[15px] underline-offset-4 active:underline">
+      <Link to="/laundry" className="-my-2 min-w-0 flex-1 py-2.5 text-[15px] underline-offset-4 active:underline">
         Time for a wash: {count} pieces are in the laundry.
       </Link>
       <button
