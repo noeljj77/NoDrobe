@@ -57,6 +57,11 @@ test('back up with photos, restore into another account, restoring again adds no
   const download = await downloading
   expect(download.suggestedFilename()).toMatch(/^nodrobe-backup-\d{4}-\d{2}-\d{2}\.zip$/)
   const file = await readFile((await download.path())!)
+  // The backup is noted, for the monthly reminder on Home
+  await expect(page.getByText(/Last backup: just now/)).toBeVisible()
+  await expect
+    .poll(async () => (await admin.from('application_settings').select('setting_key').eq('user_id', owner.id).eq('setting_key', 'backup.last')).data?.length)
+    .toBe(1)
 
   // A file that isn't a backup is refused with a reason
   await page.getByLabel('Choose a backup file').setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') })
