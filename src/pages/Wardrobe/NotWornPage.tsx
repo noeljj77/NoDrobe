@@ -42,7 +42,7 @@ export function NotWornPage() {
             </p>
             <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
               {resting.map(({ item, days, neverWorn }) => (
-                <ItemCard key={item.id} item={item} subtitle={neverWorn ? `Never worn · added ${restingFor(days)} ago` : `Not worn for ${restingFor(days)}`} />
+                <ItemCard key={item.id} item={item} subtitle={neverWorn ? 'Never worn' : `Worn ${restingFor(days)} ago`} />
               ))}
             </div>
             <ButtonLink to="/discover" variant="secondary" fullWidth className="mt-8">

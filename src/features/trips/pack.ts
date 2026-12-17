@@ -44,6 +44,8 @@ export function tripDates(from: string, to: string): string[] {
 
 const ROLE_ORDER: readonly OutfitRole[] = ['outerwear', 'top', 'full_body', 'bottom', 'footwear', 'accessory', 'other']
 const NEW_TOPS: ReadonlySet<OutfitRole> = new Set(['top', 'full_body'])
+/** Most days one piece is worn on a trip: tops twice, bottoms three times; shoes and layers any. */
+const MAX_WEARS: Partial<Record<OutfitRole, number>> = { top: 2, full_body: 2, bottom: 3 }
 
 export function planTrip(input: {
   candidates: readonly Candidate[]
@@ -58,10 +60,12 @@ export function planTrip(input: {
   const packed = new Map<string, Candidate>()
   const used = new Set<string>()
   const days: PlannedDay[] = []
+  const wears = new Map<string, number>()
+  const wearable = (c: Candidate) => (wears.get(c.item.id) ?? 0) < (MAX_WEARS[c.role] ?? Infinity)
 
   for (const [i, day] of input.days.entries()) {
     const seed = (input.seed + i * 7919) >>> 0
-    const own = () => [...packed.values()]
+    const own = () => [...packed.values()].filter(wearable)
     const pick = (skip: ReadonlySet<string>) => {
       const base = {
         prefs: { occasion: day.occasion, weather: input.weather ?? null, accessories: false },
@@ -78,7 +82,7 @@ export function planTrip(input: {
       const options = [
         attempt(own()),
         attempt([...own(), ...clean.filter((c) => NEW_TOPS.has(c.role) && !packed.has(c.item.id))]),
-        attempt(clean),
+        attempt(clean.filter(wearable)),
       ]
       const best = Math.max(...options.map((o) => o?.score ?? -1))
       const chosen = options.find((o) => o && o.score >= best - SHARE_TOLERANCE)
@@ -102,7 +106,10 @@ export function planTrip(input: {
     }
     if (result.outfit) {
       used.add(result.outfit.key)
-      for (const p of result.outfit.pieces) packed.set(p.item.id, p)
+      for (const p of result.outfit.pieces) {
+        packed.set(p.item.id, p)
+        wears.set(p.item.id, (wears.get(p.item.id) ?? 0) + 1)
+      }
     }
     days.push({ ...day, ...result })
   }

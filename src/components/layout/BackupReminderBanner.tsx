@@ -27,8 +27,8 @@ export function BackupReminderBanner() {
   return (
     <div role="status" className="mb-8 flex items-center gap-3 rounded-2xl bg-field py-3 pr-2 pl-4">
       <Archive className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
-      <Link to="/settings/data" className="min-w-0 flex-1 text-[15px] underline-offset-4 active:underline">
-        {due.never ? 'Keep a copy of your wardrobe: back it up.' : `Last backup ${restingFor(due.days)} ago. Back up now.`}
+      <Link to="/settings/data" className="-my-2 min-w-0 flex-1 py-2.5 text-[15px] underline-offset-4 active:underline">
+        {due.never ? 'Your wardrobe isn’t backed up yet' : `Last backed up ${restingFor(due.days)} ago`}
       </Link>
       <button
         type="button"

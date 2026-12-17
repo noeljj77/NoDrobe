@@ -165,7 +165,7 @@ test('the newer colours can be chosen, saved and searched', async ({ page }) => 
   // (The form may load the piece again from the server just after opening; pick until it sticks)
   const turquoise = page.getByRole('radio', { name: 'Turquoise' }).first()
   await expect(async () => {
-    await turquoise.check({ force: true })
+    await page.getByRole('group', { name: /^Main colour/ }).getByText('Turquoise', { exact: true }).click()
     await expect(turquoise).toBeChecked({ timeout: 1000 })
   }).toPass()
   await page.getByRole('button', { name: 'Save changes' }).click()

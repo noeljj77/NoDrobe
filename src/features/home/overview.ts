@@ -19,10 +19,6 @@ export function computeOverview(items: readonly ClothingItem[]): WardrobeOvervie
   return o
 }
 
-export function recentlyAdded(items: readonly ClothingItem[], limit = 8): ClothingItem[] {
-  return [...items].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit)
-}
-
 export function recentlyWorn(items: readonly ClothingItem[], limit = 8): ClothingItem[] {
   return items
     .filter((i) => i.last_worn_on)
