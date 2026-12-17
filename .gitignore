@@ -14,3 +14,6 @@ Thumbs.db
 !.vscode/extensions.json
 playwright-report
 test-results
+# Wardrobe backups (personal photos and data)
+nodrobe-backup-*.zip
+*.backup.zip
