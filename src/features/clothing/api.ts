@@ -1,5 +1,6 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { getSupabase } from '@/services/supabase/client'
+import { savedAnyway } from '@/services/supabase/network'
 import { itemPhotoPaths } from '@/services/storage/paths'
 import { removePhotos, uploadFiles } from '@/services/storage/upload'
 import type { ProcessedPhoto } from '@/services/image/processPhoto'
@@ -89,32 +90,66 @@ async function uploadItemPhotos(
   return patch as PhotoPatch
 }
 
+/**
+ * Add a piece. `id` is chosen by the form and stays the same when saving is tried again, so
+ * a first try that did reach the server is updated instead of adding the piece twice.
+ */
 export async function createClothingItem(input: {
+  id: string
   userId: string
   values: Payload
   photo: ProcessedPhoto
   backPhoto?: ProcessedPhoto | null
   onProgress?: (fraction: number) => void
 }): Promise<ClothingItem> {
-  const id = crypto.randomUUID()
+  const { id } = input
   const photos = await uploadItemPhotos(input.userId, id, { front: input.photo, back: input.backPhoto ?? undefined }, input.onProgress)
   const { data, error } = await getSupabase()
     .from('clothing_items')
     .insert({ id, ...input.values, ...onlyChanges(photos) })
     .select()
     .single()
-  if (error || !data) {
-    // Don't leave orphaned photos behind if the row couldn't be saved.
-    await removePhotos(Object.values(photos))
-    throw new Error(`Couldn't save this item: ${error?.message ?? 'unknown error'}`)
+  if (data) return data
+  if (error?.code === '23505') {
+    const earlier = await getClothingItem(id)
+    if (earlier) return replacePhotos(earlier, input.values, onlyChanges({ ...clearedSide('back'), ...photos }, earlier), ['front', 'back'])
   }
-  return data
+  const saved = await savedAnyway(error ?? {}, () => itemWithPhotos(id, photos))
+  if (saved && saved !== 'unknown') return saved
+  // Don't leave orphaned photos behind if the row couldn't be saved.
+  if (!saved) await removePhotos(Object.values(photos))
+  throw new Error(`Couldn't save this item: ${error?.message ?? 'unknown error'}`)
 }
 
 export async function updateClothingItem(id: string, patch: ClothingItemUpdate): Promise<ClothingItem> {
   const { data, error } = await getSupabase().from('clothing_items').update(patch).eq('id', id).select().single()
   fail(error, "Couldn't save changes")
   return data!
+}
+
+/** The piece, if it's on the server with these photos. */
+async function itemWithPhotos(id: string, photos: PhotoPatch): Promise<ClothingItem | null> {
+  const item = await getClothingItem(id)
+  return item && Object.entries(photos).every(([column, path]) => item[column as keyof PhotoPatch] === path) ? item : null
+}
+
+/** Point a piece at photos just uploaded; the old files of those sides go only once it does. */
+async function replacePhotos(item: ClothingItem, values: Payload, patch: PhotoPatch, sides: readonly PhotoSide[]): Promise<ClothingItem> {
+  let updated: ClothingItem
+  try {
+    updated = await updateClothingItem(item.id, { ...values, ...patch })
+  } catch (e) {
+    const uploaded = Object.fromEntries(Object.entries(patch).filter(([, path]) => path)) as PhotoPatch
+    const hasNew = Object.keys(uploaded).length > 0
+    const saved = hasNew ? await savedAnyway(e as Error, () => itemWithPhotos(item.id, uploaded)) : null
+    if (!saved || saved === 'unknown') {
+      if (!saved) await removePhotos(Object.values(uploaded))
+      throw e
+    }
+    updated = saved
+  }
+  await removePhotos(sides.flatMap((side) => itemPhotoFiles(item, side)))
+  return updated
 }
 
 /** A new photo for one side, 'remove' to take it away, or null to leave it as it is. */
@@ -142,16 +177,7 @@ export async function saveClothingItemEdits(input: {
   }
   const uploaded = await uploadItemPhotos(item.user_id, item.id, uploads, input.onProgress)
   photoPatch = onlyChanges({ ...photoPatch, ...uploaded }, item)
-  let updated: ClothingItem
-  try {
-    updated = await updateClothingItem(item.id, { ...values, ...photoPatch })
-  } catch (e) {
-    await removePhotos(Object.values(uploaded))
-    throw e
-  }
-  const replaced = (['front', 'back'] as const).filter((side) => edits[side])
-  await removePhotos(replaced.flatMap((side) => itemPhotoFiles(item, side)))
-  return updated
+  return replacePhotos(item, values, photoPatch, (['front', 'back'] as const).filter((side) => edits[side]))
 }
 
 export interface ItemUsage {

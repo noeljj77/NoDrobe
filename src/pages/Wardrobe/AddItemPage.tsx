@@ -50,6 +50,8 @@ function AddItem() {
   const photoStep = usePhotoStep({ autoCutout: true })
   const backStep = usePhotoStep({ autoCutout: true })
   const [progress, setProgress] = useState<number | null>(null)
+  // Kept when saving is tried again (a lost reply must not add the piece twice), new for the next piece.
+  const itemId = useRef<string | null>(null)
   // Moving a bought wishlist entry into the wardrobe: prefill from it and link it afterwards.
   const fromWishlistId = params.get('fromWishlist') ?? undefined
   const { data: fromWishlist } = useWishlistItem(fromWishlistId)
@@ -153,12 +155,14 @@ function AddItem() {
     setProgress(0)
     try {
       const item = await createClothingItem({
+        id: (itemId.current ??= crypto.randomUUID()),
         userId: user.id,
         values: toItemPayload(values),
         photo: front,
         backPhoto: back,
         onProgress: setProgress,
       })
+      itemId.current = null
       cacheItem(item)
       void qc.invalidateQueries({ queryKey: clothingKeys.list() })
       void draft.clear() // saved: never wait for the phone's own storage

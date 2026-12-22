@@ -86,6 +86,7 @@ export async function uploadPhoto(path: string, blob: Blob, { onProgress, signal
       reject(error)
     }
     xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'))
+    if (signal?.aborted) return reject(new DOMException('Upload cancelled', 'AbortError'))
     signal?.addEventListener('abort', () => xhr.abort(), { once: true })
     xhr.send(body)
   })
@@ -107,9 +108,14 @@ export async function uploadFiles(files: { path: string; blob: Blob }[], onProgr
   const total = files.reduce((sum, f) => sum + f.blob.size, 0) || 1
   const loaded = files.map(() => 0)
   const report = () => onProgress?.(loaded.reduce((a, b) => a + b, 0) / total)
+  const stop = new AbortController()
+  const uploads = files.map((f, i) => uploadPhoto(f.path, f.blob, { signal: stop.signal, onProgress: (l) => ((loaded[i] = l), report()) }))
   try {
-    await Promise.all(files.map((f, i) => uploadPhoto(f.path, f.blob, { onProgress: (l) => ((loaded[i] = l), report()) })))
+    await Promise.all(uploads)
   } catch (e) {
+    // Stop the others and wait for them, or one could still arrive after the clean-up.
+    stop.abort()
+    await Promise.allSettled(uploads)
     await removePhotos(files.map((f) => f.path))
     throw e
   }

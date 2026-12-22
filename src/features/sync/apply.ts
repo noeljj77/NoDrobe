@@ -1,11 +1,6 @@
 import { getSupabase } from '@/services/supabase/client'
+import { isNetworkError } from '@/services/supabase/network'
 import { OfflineError, type ApplyResult, type Applier, type FieldChange, type OutboxChange } from '@/services/offline/outbox'
-
-/** Network failures (vs. the server refusing): Chrome says "Failed to fetch", Safari "Load failed". */
-export function isNetworkError(error: { message?: string } | null | undefined): boolean {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return true
-  return !!error?.message && /failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(error.message)
-}
 
 function check(error: { message: string; code?: string } | null, context: string): void {
   if (!error) return

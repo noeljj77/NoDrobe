@@ -40,6 +40,8 @@ export function WishlistFormPage() {
   const photoStep = usePhotoStep()
   const [removePhoto, setRemovePhoto] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
+  // Kept when saving is tried again: a lost reply must not add the entry twice.
+  const [newId] = useState(() => crypto.randomUUID())
 
   const goBack = useGoBack(id ? `/wishlist/${id}` : '/wishlist')
 
@@ -87,7 +89,7 @@ export function WishlistFormPage() {
     try {
       const saved = entry
         ? await saveWishlistEdits({ entry, values: toWishlistPayload(values), photo: photoStep.photo ?? (removePhoto ? 'remove' : null), onProgress: setProgress })
-        : await createWishlistItem({ userId: user.id, values: toWishlistPayload(values), photo: photoStep.photo, onProgress: setProgress })
+        : await createWishlistItem({ id: newId, userId: user.id, values: toWishlistPayload(values), photo: photoStep.photo, onProgress: setProgress })
       cache(saved)
       await draft.clear()
       toast.success(entry ? 'Changes saved' : `${saved.name} added to your wishlist`)
