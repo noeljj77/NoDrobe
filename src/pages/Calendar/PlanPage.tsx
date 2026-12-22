@@ -99,6 +99,9 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
           selection: generated.pieces.map((p) => ({ itemId: p.item.id, role: p.role })),
         })
         outfitId = saved.id
+        // If saving the plan fails, trying again uses this outfit instead of making another.
+        setGenerated(null)
+        set({ outfitId })
       }
       await savePlan.mutateAsync({ id: planId, values: { ...values, outfitId } })
       await draft.clear()
