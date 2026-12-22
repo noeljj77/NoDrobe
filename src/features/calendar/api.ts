@@ -1,3 +1,4 @@
+import { allRows } from '@/services/supabase/allRows'
 import { getSupabase } from '@/services/supabase/client'
 import type { Plan, PlanValues, WearRow } from './types'
 
@@ -64,14 +65,18 @@ export async function deletePlan(id: string): Promise<void> {
 }
 
 export async function listWearBetween(from: string, to: string): Promise<WearRow[]> {
-  const { data, error } = await getSupabase()
-    .from('wear_history')
-    .select('clothing_item_id, outfit_id, worn_on')
-    .gte('worn_on', from)
-    .lte('worn_on', to)
-    .order('worn_on')
-  fail(error, "Couldn't load what you wore")
-  return data ?? []
+  return allRows(
+    (first, last) =>
+      getSupabase()
+        .from('wear_history')
+        .select('clothing_item_id, outfit_id, worn_on')
+        .gte('worn_on', from)
+        .lte('worn_on', to)
+        .order('worn_on')
+        .order('id')
+        .range(first, last),
+    "Couldn't load what you wore",
+  )
 }
 
 /** Remove pieces from one day's wear history (counts and last-worn dates are recomputed by the database). */
