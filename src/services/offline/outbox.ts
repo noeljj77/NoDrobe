@@ -103,12 +103,16 @@ const sameTarget = (a: FieldChange, b: FieldChange) => a.table === b.table && a.
 
 /**
  * Queue a change. A field change to something already waiting is merged into
- * it (keeping the original starting value); changing it back cancels it.
+ * it (keeping the original starting value); changing it back cancels it. Never past a wear
+ * logged in between, which sets the laundry status itself.
  */
 export async function enqueue(change: OutboxChange): Promise<void> {
   if (!currentUser) throw new Error('Sign in to save changes')
   if (change.kind === 'field') {
-    const waiting = entries.find((e) => e.status === 'pending' && e.id !== inFlight && e.change.kind === 'field' && sameTarget(e.change, change))
+    const at = entries.findLastIndex((e) => e.status === 'pending' && e.id !== inFlight && e.change.kind === 'field' && sameTarget(e.change, change))
+    // Logging a wear changes the laundry status too: what comes after it has to be sent after it.
+    const overtaken = change.field === 'laundry_status' && entries.slice(at + 1).some((e) => e.change.kind !== 'field' && e.status === 'pending')
+    const waiting = overtaken ? undefined : entries[at]
     if (waiting && waiting.change.kind === 'field') {
       if (waiting.change.from === change.to) {
         entries = entries.filter((e) => e !== waiting)

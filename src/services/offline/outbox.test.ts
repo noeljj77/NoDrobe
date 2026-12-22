@@ -58,6 +58,19 @@ describe('queueing changes', () => {
     expect(await idbGetAll('outbox')).toHaveLength(0)
   })
 
+  it('keeps a laundry change made after a wear behind it, instead of merging or cancelling', async () => {
+    await enqueue(laundry('clean', 'in_laundry'))
+    await enqueue({ kind: 'wear-items', itemIds: ['i1'], wornOn: '2026-12-22', setStatus: 'worn', label: 'Navy shirt' })
+    await enqueue(laundry('worn', 'clean'))
+    await enqueue(fav(true))
+    await enqueue(fav(false))
+    const seen = getOutbox().map((e) => (e.change.kind === 'field' ? e.change.to : e.change.kind))
+    expect(seen).toEqual(['in_laundry', 'wear-items', 'clean'])
+    // Another change after that one still merges into it
+    await enqueue(laundry('clean', 'in_laundry'))
+    expect(getOutbox().map((e) => e.change)).toMatchObject([{ to: 'in_laundry' }, { kind: 'wear-items' }, { from: 'worn', to: 'in_laundry' }])
+  })
+
   it('refuses changes when nobody is signed in', async () => {
     unloadOutbox()
     await expect(enqueue(fav(true))).rejects.toThrow(/sign in/i)
