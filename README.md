@@ -90,7 +90,7 @@ There's also a guide inside the app (**Settings → Install on iPhone**). Detail
 | **Offline** | Workbox service worker, an outbox that queues changes and resolves conflicts, photos and drafts stored as bytes in IndexedDB |
 | **Security** | Row-level security on every table, private photos behind short-lived links, and a strict Content-Security-Policy on the live site |
 | **Suggestions** | A transparent scoring engine (occasion, colour harmony, style, weather, variety) that explains every pick |
-| **Testing** | Vitest (unit and component), database tests against a local Supabase in Docker, Playwright journeys in iPhone WebKit, and an offline test of the production build |
+| **Testing** | Vitest (unit and component), database tests against a local Supabase in Docker, Playwright journeys in iPhone WebKit, and tests of the production build offline and under the live security policy. GitHub Actions runs all of it on every push |
 | **Hosting** | GitHub → Vercel |
 
 Design notes: an iOS look (system colours, large collapsing titles, sheets, segmented controls), self-hosted fonts, light and dark themes, and touch targets checked at iPhone size. The reasoning behind the structure is in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -130,8 +130,8 @@ npm run dev:localdb          # http://localhost:5174, against the local stack
 | `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
 | `npm test` | Unit and component tests |
 | `npm run test:db` | Database tests: row-level security, storage, wear tracking, constraints |
-| `npm run test:e2e` | End-to-end journeys in iPhone WebKit: wardrobe, several at once, outfits, Discover, calendar, trips, wishlist, offline, backup |
-| `npm run test:pwa` | Opens the production build with no connection at all |
+| `npm run test:e2e` | End-to-end journeys in iPhone WebKit: wardrobe, several at once, outfits, Discover, calendar, trips, wishlist, offline, backup and restore |
+| `npm run test:pwa` | Opens the production build with no connection at all, and under the live site's security policy |
 | `npm run screenshots` | Restores a backup into a local throwaway account and takes these README screenshots (`BACKUP=path/to/backup.zip`) |
 | `npm run db:reset` / `npm run db:types` | Re-apply migrations / regenerate `src/types/database.ts` |
 | `npm run icons` | Regenerate the app icons from `public/favicon.svg` |
@@ -150,7 +150,7 @@ src/
   services/       Supabase, image processing and background removal, suggestions, offline, problem reports
   hooks/ utils/ constants/ styles/
 supabase/         SQL migrations
-tests/            db/ (database), e2e/ (Playwright journeys), screenshots/
+tests/            db/ (database), e2e/ (Playwright journeys), pwa/ (production build), screenshots/
 public/           Icons and the background-removal models
 ```
 
