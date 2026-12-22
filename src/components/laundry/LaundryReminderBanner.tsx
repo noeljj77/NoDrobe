@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { Link } from 'react-router'
 import { WashingMachine, X } from 'lucide-react'
-import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useClothingItems } from '@/features/clothing/hooks'
 import { useLaundryReminder } from '@/features/laundry/hooks'
 import { reminderCount } from '@/features/laundry/laundry'
@@ -12,7 +12,7 @@ const DISMISS_KEY = 'nodrobe.laundry.dismissed'
 export function LaundryReminderBanner() {
   const { data: items } = useClothingItems()
   const { data: reminder } = useLaundryReminder()
-  const today = toDateKey(new Date())
+  const today = useToday()
   const [dismissed, setDismissed] = useState(() => {
     try {
       return localStorage.getItem(DISMISS_KEY) === today

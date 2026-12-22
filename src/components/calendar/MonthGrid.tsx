@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { buildMonthGrid, weekdayLabels } from '@/features/calendar/calendarGrid'
 import { cn } from '@/utils/cn'
@@ -13,13 +13,15 @@ export interface DayMarker {
 
 interface MonthGridProps {
   month: Date
+  /** yyyy-MM-dd */
+  today: string
   selectedKey: string
   onSelect: (date: Date) => void
   markers?: ReadonlyMap<string, DayMarker>
 }
 
-export function MonthGrid({ month, selectedKey, onSelect, markers }: MonthGridProps) {
-  const days = useMemo(() => buildMonthGrid(month), [month])
+export function MonthGrid({ month, today, selectedKey, onSelect, markers }: MonthGridProps) {
+  const days = useMemo(() => buildMonthGrid(month, parseISO(today)), [month, today])
   const labels = useMemo(() => weekdayLabels(), [])
 
   return (

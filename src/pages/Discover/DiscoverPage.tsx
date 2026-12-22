@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Check, Compass, History, Luggage, Plus, RefreshCw, SlidersHorizontal } from 'lucide-react'
@@ -11,7 +12,6 @@ import { SaveSuggestionSheet } from '@/components/discover/SaveSuggestionSheet'
 import { SuggestionCard } from '@/components/discover/SuggestionCard'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { OCCASIONS, STYLES } from '@/features/clothing/options'
-import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useDiscoverData, useLinkRecommendation, useLogRecommendation, useMarkItemsWorn } from '@/features/discover/hooks'
 import { EMPTY_SESSION, SESSION_KEY, type DiscoverSession } from '@/features/discover/session'
 import { choiceFromParams, choiceToParams, DEFAULT_OPTIONS, MODES, toPreferences, type DiscoverChoice, type DiscoverOptions } from '@/features/discover/params'
@@ -43,7 +43,7 @@ export function DiscoverPage() {
   const save = useSaveOutfit()
   const wearOutfit = useMarkOutfitWorn()
   const wearItems = useMarkItemsWorn()
-  const today = toDateKey(new Date())
+  const today = useToday()
 
   // Show a remembered suggestion's pieces as they are now; drop it if one was since deleted.
   const known = useMemo(() => new Map(data.candidates.map((c) => [c.item.id, c.item])), [data.candidates])

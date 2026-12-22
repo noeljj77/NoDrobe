@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { addDays, format, parseISO } from 'date-fns'
 import { Check, Luggage, RefreshCw } from 'lucide-react'
 import { Button, Chip, ChipRow, EmptyState, PageHeader, Skeleton, TextField } from '@/components/common'
@@ -52,7 +53,7 @@ export function TripPage() {
 type Setup = Pick<SavedTrip, 'from' | 'to' | 'occasion' | 'weather'>
 
 function TripSetup({ initial, onPlan, onCancel }: { initial: SavedTrip | null; onPlan: (s: Setup) => void; onCancel?: () => void }) {
-  const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'))
+  const today = useToday()
   const [setup, setSetup] = useState<Setup>(
     () => initial ?? { from: format(addDays(new Date(), 1), 'yyyy-MM-dd'), to: format(addDays(new Date(), 4), 'yyyy-MM-dd'), occasion: 'casual', weather: '' },
   )

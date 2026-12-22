@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { Link, useSearchParams } from 'react-router'
 import { formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { BarChart3, Plus } from 'lucide-react'
@@ -8,7 +9,6 @@ import { BarList } from '@/components/statistics/BarList'
 import { MonthlyBars } from '@/components/statistics/MonthlyBars'
 import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { formatPrice } from '@/constants/currency'
-import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useWearBetween } from '@/features/calendar/hooks'
 import { useCategories } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
@@ -70,7 +70,7 @@ function Loading() {
 }
 
 function WardrobeTab() {
-  const today = toDateKey(new Date())
+  const today = useToday()
   const { data: items, isPending } = useItemMap()
   const outfits = useOutfits()
   const { index: categories, isPending: categoriesPending } = useCategories()
@@ -177,7 +177,7 @@ function WardrobeTab() {
 }
 
 function WearingTab() {
-  const today = toDateKey(new Date())
+  const today = useToday()
   const [params, setParams] = useSearchParams()
   const range: UsageRange = USAGE_RANGES.some((r) => r.value === params.get('range')) ? (params.get('range') as UsageRange) : '90d'
   const { data: itemsList, map: items, isPending: itemsPending } = useItemMap()

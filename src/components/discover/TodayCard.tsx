@@ -1,10 +1,10 @@
 import { type ReactNode } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { Link, useNavigate } from 'react-router'
 import { Check, ChevronRight, RefreshCw, Sparkles } from 'lucide-react'
 import { Button, ButtonLink, SectionHeader, Skeleton } from '@/components/common'
 import { OutfitCollage } from '@/components/outfits/OutfitCollage'
 import { LaundryDot } from '@/components/wardrobe/LaundryBadge'
-import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useUpcomingPlanList } from '@/features/calendar/hooks'
 import { planMeta } from '@/features/calendar/plans'
 import type { Plan } from '@/features/calendar/types'
@@ -19,7 +19,7 @@ import type { OutfitWithItems } from '@/features/outfits/types'
 
 /** Home's answer to "what am I wearing today": the outfit planned for today, or else the day's suggestion. */
 export function TodayCard() {
-  const today = toDateKey(new Date())
+  const today = useToday()
   const plans = useUpcomingPlanList(today)
   const outfits = useOutfits()
   const planned = (plans.data ?? [])

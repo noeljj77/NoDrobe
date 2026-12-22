@@ -1,14 +1,14 @@
 import { useMemo } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { addDays, format, parseISO } from 'date-fns'
 import { SectionHeader } from '@/components/common'
-import { toDateKey } from '@/features/calendar/calendarGrid'
 import { useUpcomingPlanList } from '@/features/calendar/hooks'
 import { useItemMap, useOutfits } from '@/features/outfits/hooks'
 import { PlanRow } from './PlanRow'
 
 /** Home: the next few plans in the coming two weeks. Hidden when nothing is planned. */
 export function ComingUp() {
-  const today = toDateKey(new Date())
+  const today = useToday()
   const horizon = format(addDays(parseISO(today), 14), 'yyyy-MM-dd')
   const { data } = useUpcomingPlanList(today)
   const outfits = useOutfits()

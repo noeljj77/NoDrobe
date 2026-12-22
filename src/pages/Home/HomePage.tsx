@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { Link } from 'react-router'
 import { BarChart3, Camera, Heart, Layers, Plus, Settings, Smartphone, SwatchBook, WashingMachine } from 'lucide-react'
 import { ButtonLink, EmptyState, IconLink, ListGroup, ListRowLink, SectionHeader, Skeleton } from '@/components/common'
@@ -6,7 +7,6 @@ import { ItemPhoto } from '@/components/wardrobe/ItemPhoto'
 import { useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
 import { computeOverview, notWornLately, recentlyWorn, restingFor } from '@/features/home/overview'
-import { format } from 'date-fns'
 import { useOutfitCount } from '@/features/home/useOutfitCount'
 import { useItemMap, useRecentlyWornOutfits } from '@/features/outfits/hooks'
 import { outfitPieces } from '@/features/outfits/builder'
@@ -23,6 +23,7 @@ import { isStandalone } from '@/utils/platform'
 
 export function HomePage() {
   useDocumentTitle()
+  const today = useToday() // a new day shows a new date, and new counts
   const now = new Date()
   const installed = isStandalone()
   const { data: profile } = useProfile()
@@ -33,7 +34,7 @@ export function HomePage() {
   const all = useMemo(() => items ?? [], [items])
   const overview = useMemo(() => computeOverview(all), [all])
   const worn = useMemo(() => recentlyWorn(all), [all])
-  const resting = notWornLately(all, format(now, 'yyyy-MM-dd'), 60)
+  const resting = notWornLately(all, today, 60)
   const { data: wornOutfits } = useRecentlyWornOutfits()
   const { map: itemMap } = useItemMap()
 

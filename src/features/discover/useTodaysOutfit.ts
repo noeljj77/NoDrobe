@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { toDateKey } from '@/features/calendar/calendarGrid'
+import { useToday } from '@/hooks/useToday'
 import { comboKey, evaluate, recommend, type Recommendation } from '@/services/recommendation/engine'
 import { newSeed } from '@/services/recommendation/random'
 import { useDiscoverData } from './hooks'
@@ -27,7 +27,7 @@ function readStored(): Stored | null {
  */
 export function useTodaysOutfit(): { rec: Recommendation | null; message: string | null; isPending: boolean; another: () => void } {
   const data = useDiscoverData()
-  const today = toDateKey(new Date())
+  const today = useToday()
   /** Asked for while this screen is open; null until then. */
   const [picked, setPicked] = useState<Stored | null>(null)
   const [seen, setSeen] = useState<string[]>([])

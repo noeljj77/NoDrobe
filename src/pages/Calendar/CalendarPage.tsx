@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { useSearchParams } from 'react-router'
 import { addMonths, addWeeks, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
@@ -27,7 +28,7 @@ const VIEWS: { value: View; label: string }[] = [
 
 export function CalendarPage() {
   useDocumentTitle('Calendar')
-  const today = toDateKey(new Date())
+  const today = useToday()
   const [params, setParams] = useSearchParams()
   const dateParam = params.get('date')
   const selectedKey = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today
@@ -50,7 +51,7 @@ export function CalendarPage() {
     setShownMonth(null)
   }
 
-  const days = useMemo(() => (view === 'week' ? buildWeek(selected) : buildMonthGrid(month)), [view, selected, month])
+  const days = useMemo(() => (view === 'week' ? buildWeek(selected, parseISO(today)) : buildMonthGrid(month)), [view, selected, month, today])
   // The panel below shows the selected day even while another month is on screen, so always load it too.
   const first = days[0]!.key
   const last = days[days.length - 1]!.key
@@ -78,7 +79,7 @@ export function CalendarPage() {
     if (view === 'week') selectDay(addWeeks(selected, dir))
     else setShownMonth(toDateKey(addMonths(month, dir)))
   }
-  const onToday = view === 'week' ? buildWeek(selected).some((d) => d.key === today) : isSameMonth(month, new Date())
+  const onToday = view === 'week' ? buildWeek(selected).some((d) => d.key === today) : isSameMonth(month, parseISO(today))
 
   return (
     <>
@@ -125,7 +126,7 @@ export function CalendarPage() {
             </div>
 
             {view === 'month' ? (
-              <MonthGrid month={month} selectedKey={selectedKey} markers={markers} onSelect={selectDay} />
+              <MonthGrid month={month} today={today} selectedKey={selectedKey} markers={markers} onSelect={selectDay} />
             ) : (
               <ul className="list-card" aria-label="Week">
                 {days.map((d) => {

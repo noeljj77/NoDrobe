@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Info, Layers, RefreshCw, Sparkles, X } from 'lucide-react'
@@ -52,7 +53,7 @@ export function PlanPage() {
 function PlanForm({ planId, initial, draft }: { planId: string | null; initial: PlanValues; draft: ReturnType<typeof useRestorableDraft<PlanValues>> }) {
   const navigate = useNavigate()
   const online = useOnlineStatus()
-  const today = toDateKey(new Date())
+  const today = useToday()
   const [values, setValues] = useState(draft.values ?? initial)
   const { save: saveDraft } = draft
   useEffect(() => {

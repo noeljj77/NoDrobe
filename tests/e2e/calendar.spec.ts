@@ -110,3 +110,13 @@ test('plan, block duplicates, wear, statistics, laundry and history', async ({ p
   await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByText('Nothing planned yet.')).toBeVisible()
 })
+
+test('the calendar moves on to the new day at midnight', async ({ page }) => {
+  await page.clock.install({ time: new Date(`${today}T23:58:00`) })
+  await signIn(page, user)
+  await page.goto('/calendar')
+  const marked = page.locator('[aria-current="date"]')
+  await expect(marked).toContainText(String(Number(today.slice(8))))
+  await page.clock.runFor(3 * 60_000)
+  await expect(marked).toContainText(String(Number(tomorrow.slice(8))))
+})

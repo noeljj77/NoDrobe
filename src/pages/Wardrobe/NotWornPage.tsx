@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
+import { useToday } from '@/hooks/useToday'
 import { useSearchParams } from 'react-router'
-import { format } from 'date-fns'
 import { Sparkles } from 'lucide-react'
 import { ButtonLink, EmptyState, PageHeader, SegmentedControl, Skeleton } from '@/components/common'
 import { ItemCard } from '@/components/wardrobe/ItemCard'
@@ -21,7 +21,7 @@ export function NotWornPage() {
   const [params, setParams] = useSearchParams()
   const span: Span = SPANS.some((s) => s.value === params.get('days')) ? (params.get('days') as Span) : '60'
   const { data: items, isPending } = useClothingItems()
-  const today = format(new Date(), 'yyyy-MM-dd')
+  const today = useToday()
   const resting = useMemo(() => notWornLately(items ?? [], today, Number(span)), [items, today, span])
 
   return (
