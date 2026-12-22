@@ -205,6 +205,8 @@ async function settle(entry: OutboxEntry, result: ApplyResult, summary: SyncSumm
     summary.done++
     return
   }
+  // Dropped or signed out while it was being sent: don't put it back on the device.
+  if (!entries.some((e) => e.id === entry.id)) return
   const next: OutboxEntry =
     result.status === 'conflict'
       ? { ...entry, status: 'conflict', serverValue: result.serverValue, attempts: entry.attempts + 1 }
