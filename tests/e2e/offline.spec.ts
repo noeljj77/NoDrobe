@@ -35,7 +35,10 @@ test('quick changes work offline and sync later; conflicts wait for a decision',
   await page.getByRole('link', { name: 'Edit item' }).click()
   await expect(page.getByLabel('Name')).toHaveValue('Navy chinos')
   await page.getByRole('button', { name: 'Cancel' }).click()
-  await page.getByRole('link', { name: 'Wardrobe' }).click()
+  // Home too: it loads ahead of time, but maybe not before this test goes offline
+  await page.getByRole('link', { name: 'Home' }).click()
+  await expect(page.getByRole('link', { name: /Statistics/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Wardrobe', exact: true }).click()
   await page.getByRole('link', { name: /Linen shirt/ }).click()
   await expect(page.getByRole('heading', { name: 'Linen shirt' })).toBeVisible()
 

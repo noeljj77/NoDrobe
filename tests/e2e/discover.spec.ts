@@ -93,7 +93,8 @@ test('discover, swap, save, wear and handle the laundry', async ({ page }) => {
   await page.reload()
   // (changed "on another device": the saved wardrobe shows first, then the refreshed one)
   await expect(async () => {
-    await another.click({ timeout: 2000 })
+    // (once the message shows there is no suggestion, so no button either)
+    if (!(await page.getByRole('alert').isVisible())) await another.click({ timeout: 2000 })
     await expect(page.getByRole('alert')).toContainText('All your bottoms are in the laundry.', { timeout: 1000 })
   }).toPass({ timeout: 15000 })
   await page.getByRole('alert').getByRole('button', { name: 'Allow partial outfits' }).click()

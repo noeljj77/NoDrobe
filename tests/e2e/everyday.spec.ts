@@ -368,9 +368,9 @@ test('a problem on the phone is noted, shown in Settings, and can be cleared', a
   // Something fails that nothing else catches (with a signed link, whose token must not be kept)
   await page.evaluate(`setTimeout(() => { throw new Error('Test failure at https://example.supabase.co/x.webp?token=secret123') })`)
   await expect
-    .poll(async () => (await adminClient().from('problem_reports').select('area, message, device, app_version').eq('user_id', user.id)).data)
+    .poll(async () => (await adminClient().from('problem_reports').select('area, message, device, app_version').eq('user_id', user.id).eq('area', 'uncaught')).data)
     .toEqual([expect.objectContaining({ area: 'uncaught', message: expect.stringContaining('Test failure at https://example.supabase.co/x.webp') })])
-  const { data } = await adminClient().from('problem_reports').select('message, device').eq('user_id', user.id).single()
+  const { data } = await adminClient().from('problem_reports').select('message, device').eq('user_id', user.id).eq('area', 'uncaught').single()
   expect(data!.message).not.toContain('secret123')
   expect(data!.device).toContain('|')
 

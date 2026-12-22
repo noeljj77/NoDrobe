@@ -53,6 +53,11 @@ jobs:
           . "$RUNNER_TEMP/stack.env"
           echo "VITE_SUPABASE_URL=$API_URL" > .env.localdb.local
           echo "VITE_SUPABASE_ANON_KEY=${ANON_KEY:-$PUBLISHABLE_KEY}" >> .env.localdb.local
+      - uses: actions/cache@v5
+        if: matrix.suite != 'test:db'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install the iPhone browser engine
         if: matrix.suite != 'test:db'
         run: npx playwright install --with-deps webkit
