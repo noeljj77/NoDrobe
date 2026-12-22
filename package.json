@@ -1,7 +1,7 @@
 {
   "name": "nodrobe",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "NoDrobe — your wardrobe, figured out. A personal digital wardrobe PWA.",
   "type": "module",
   "scripts": {
