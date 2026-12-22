@@ -1,5 +1,5 @@
 import { strFromU8, unzipSync } from 'fflate'
-import { itemPhotoPaths, photoPaths } from '@/services/storage/paths'
+import { itemPhotoPaths, PHOTO_BUCKET, photoPaths } from '@/services/storage/paths'
 import { uploadPhoto } from '@/services/storage/upload'
 import { getSupabase } from '@/services/supabase/client'
 import { readAccount } from './account'
@@ -86,6 +86,13 @@ export interface ImportResult {
   photosMissing: number
 }
 
+export interface ImportChoices {
+  /** Records that differ take the backup's version. */
+  replace: boolean
+  /** Pieces already here without a photo get the backup's. */
+  addPhotos: boolean
+}
+
 export type ImportProgress = (step: string, done?: number, total?: number) => void
 
 const chunks = <T>(rows: T[], size = 200) => Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size))
@@ -94,6 +101,8 @@ const typeOf = (path: string) => (path.endsWith('.webp') ? 'image/webp' : path.e
 function fail(error: { message: string } | null, what: string) {
   if (error) throw new Error(`Couldn't import ${what}: ${error.message}`)
 }
+
+const isStored = async (path: string) => (await getSupabase().storage.from(PHOTO_BUCKET).exists(path)).data === true
 
 type PhotoRow = Record<string, string | null>
 interface PhotoGroup {
@@ -111,10 +120,11 @@ const WISHLIST_PHOTO_GROUPS: PhotoGroup[] = [{ full: 'image_path', thumb: 'thumb
 
 /**
  * Write the plan to the account: new records are added; records that differ
- * are replaced only when `replace` is true (the user chose the backup's version).
+ * are replaced only when `replace` is true (the user chose the backup's version); photos
+ * missing here (removed, or not uploaded by an earlier restore) are added with `addPhotos`.
  * Order follows the references: categories, clothes, outfits, plans, wear, wishlist, settings.
  */
-export async function runImport(plan: ImportPlan, loaded: LoadedBackup, userId: string, replace: boolean, onProgress: ImportProgress): Promise<ImportResult> {
+export async function runImport(plan: ImportPlan, loaded: LoadedBackup, userId: string, { replace, addPhotos }: ImportChoices, onProgress: ImportProgress): Promise<ImportResult> {
   const db = getSupabase()
   const result: ImportResult = { added: 0, replaced: 0, photos: 0, photosMissing: 0 }
 
@@ -123,7 +133,7 @@ export async function runImport(plan: ImportPlan, loaded: LoadedBackup, userId: 
   const groupsOf = (folder: 'items' | 'wishlist') => (folder === 'items' ? ITEM_PHOTO_GROUPS : WISHLIST_PHOTO_GROUPS)
   const hasPhotos = (row: object, folder: 'items' | 'wishlist') =>
     groupsOf(folder).some((g) => (row as PhotoRow)[g.full] || (row as PhotoRow)[g.thumb])
-  const photoJobs = [...plan.items.add.filter((r) => hasPhotos(r, 'items')), ...plan.wishlist.add.filter((r) => hasPhotos(r, 'wishlist'))].length
+  const photoJobs = [...plan.items.add.filter((r) => hasPhotos(r, 'items')), ...plan.wishlist.add.filter((r) => hasPhotos(r, 'wishlist')), ...(addPhotos ? [...plan.photos.items, ...plan.photos.wishlist] : [])].length
   let photoDone = 0
   async function placePhotos<T extends BackupItem | BackupWishlistItem>(row: T, folder: 'items' | 'wishlist'): Promise<T> {
     if (!hasPhotos(row, folder)) return row
@@ -145,8 +155,8 @@ export async function runImport(plan: ImportPlan, loaded: LoadedBackup, userId: 
         if (g.original) next[g.original] = null
       }
       if (!full && !thumb) {
-        // Without photos, a restore into the same account keeps the existing ones.
-        if (plan.sameAccount) continue
+        // Without photos, a restore into the same account keeps the existing ones, if they're still there.
+        if (plan.sameAccount && (await isStored(fullPath ?? thumbPath!))) continue
         missing = true
         clear()
         continue
@@ -288,6 +298,27 @@ export async function runImport(plan: ImportPlan, loaded: LoadedBackup, userId: 
       const { error } = await db.from('wishlist_items').update(fields).eq('id', id)
       fail(error, next.name)
       result.replaced++
+    }
+  }
+
+  // ---- Photos missing from records already here
+  if (addPhotos) {
+    for (const [table, folder, rows] of [
+      ['clothing_items', 'items', plan.photos.items],
+      ['wishlist_items', 'wishlist', plan.photos.wishlist],
+    ] as const) {
+      for (const row of rows) {
+        const placed = (await placePhotos(row, folder)) as unknown as PhotoRow
+        const patch: PhotoRow = {}
+        for (const g of groupsOf(folder)) {
+          // Only a side that was uploaded just now: the rest stays as it is.
+          if (!placed[g.full] || placed[g.full] === (row as unknown as PhotoRow)[g.full]) continue
+          for (const column of [g.full, g.thumb, g.original]) if (column) patch[column] = placed[column] ?? null
+        }
+        if (!Object.keys(patch).length) continue
+        const { error } = await db.from(table).update(patch as object).eq('id', row.id)
+        fail(error, `the photo of ${row.name}`)
+      }
     }
   }
 

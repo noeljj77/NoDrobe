@@ -176,20 +176,21 @@ const SECTIONS: { key: keyof Pick<ImportPlan, 'items' | 'outfits' | 'plans' | 'w
 function ImportPreview({ loaded, plan, onClose, onDone }: { loaded: LoadedBackup; plan: ImportPlan; onClose: () => void; onDone: () => void }) {
   const { user } = useAuth()
   const [replace, setReplace] = useState(false)
+  const [addPhotos, setAddPhotos] = useState(true)
   const [progress, setProgress] = useState<Progress>(null)
   const totals = summarisePlan(plan)
   const { backup } = loaded
-  const nothing = totals.add === 0 && (!replace || totals.differ === 0)
+  const nothing = totals.add === 0 && (!addPhotos || totals.photos === 0) && (!replace || totals.differ === 0)
   const noPhotos = !backup.includesPhotos && !plan.sameAccount && plan.items.add.some((i) => i.image_path)
 
   const start = async () => {
     if (!user) return
     setProgress({ step: 'Starting' })
     try {
-      const result = await runImport(plan, loaded, user.id, replace, (step, done, total) => setProgress({ step, done, total }))
-      const parts = [result.added && `${result.added} added`, result.replaced && `${result.replaced} replaced`].filter(Boolean)
+      const result = await runImport(plan, loaded, user.id, { replace, addPhotos }, (step, done, total) => setProgress({ step, done, total }))
+      const parts = [result.added && `${result.added} added`, result.replaced && `${result.replaced} replaced`, !result.added && result.photos && `photos for ${result.photos} ${result.photos === 1 ? 'piece' : 'pieces'}`].filter(Boolean)
       toast.success(parts.length ? `Backup restored: ${parts.join(', ')}` : 'Backup restored', {
-        description: result.photosMissing ? `${result.photosMissing} ${result.photosMissing === 1 ? 'photo' : 'photos'} couldn't be restored.` : undefined,
+        description: result.photosMissing ? `${result.photosMissing} ${result.photosMissing === 1 ? 'photo' : 'photos'} couldn't be restored. Restore the same file again to add ${result.photosMissing === 1 ? 'it' : 'them'}.` : undefined,
       })
       onDone()
     } catch (e) {
@@ -259,6 +260,18 @@ function ImportPreview({ loaded, plan, onClose, onDone }: { loaded: LoadedBackup
               ))}
             </ul>
           </div>
+        )}
+
+        {totals.photos > 0 && (
+          <label className="flex cursor-pointer items-center gap-4 rounded-2xl bg-field px-4 py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px]">Add missing photos</span>
+              <span className="mt-0.5 block text-[13px] text-muted">
+                {totals.photos === 1 ? '1 piece here has no photo' : `${totals.photos} pieces here have no photo`}, but the backup does.
+              </span>
+            </span>
+            <Switch checked={addPhotos} onChange={(e) => setAddPhotos(e.target.checked)} />
+          </label>
         )}
 
         {totals.differ > 0 && (

@@ -91,7 +91,7 @@ describe('planning an import', () => {
     expect(plan.outfits.add[0]!.pieces.map((p) => p.clothing_item_id)).toEqual([uuid(10)])
     expect(plan.wear.add).toHaveLength(1)
     expect(plan.notes).toEqual(["1 outfit piece whose clothing isn't in the backup", "1 wear record for clothing that isn't in the backup"])
-    expect(summarisePlan(plan)).toEqual({ add: 7, differ: 0, same: 0 })
+    expect(summarisePlan(plan)).toEqual({ add: 7, differ: 0, same: 0, photos: 0 })
   })
 
   it('restoring the same backup again changes nothing', () => {
@@ -108,7 +108,7 @@ describe('planning an import', () => {
     }
     const again = planImport(backup(), after, true, same)
     expect(again.categories).toEqual([])
-    expect(summarisePlan(again)).toEqual({ add: 0, differ: 0, same: 6 })
+    expect(summarisePlan(again)).toEqual({ add: 0, differ: 0, same: 6, photos: 0 })
   })
 
   it('reports records changed since the backup as conflicts, never as additions', () => {
@@ -136,6 +136,40 @@ describe('planning an import', () => {
     const plan = planImport(backup(), here, true, same)
     expect(plan.wear.add).toHaveLength(0)
     expect(plan.wear.same).toBe(1)
+  })
+
+  it('leaves a plan out when the outfit was planned again for that day by hand', () => {
+    const here = emptyAccount()
+    const first = planImport(backup(), here, true, same)
+    here.items = first.items.add
+    here.outfits = first.outfits.add.map(({ pieces: _p, ...o }) => o)
+    here.plans = [{ ...first.plans.add[0]!, id: uuid(778) }]
+    const plan = planImport(backup(), here, true, same)
+    expect(plan.plans).toEqual({ add: [], differ: [], same: 1 })
+    // Nor is another plan moved onto that day
+    here.plans.push({ ...first.plans.add[0]!, scheduled_date: '2026-12-25' })
+    expect(planImport(backup(), here, true, same).plans).toEqual({ add: [], differ: [], same: 1 })
+  })
+
+  it('offers the photos that pieces already here are missing, side by side', () => {
+    const here = emptyAccount()
+    const b = { ...backup(), includesPhotos: true }
+    b.data.items[0] = { ...b.data.items[0]!, image_path: 'o/items/x/a.webp', thumbnail_path: 'o/items/x/t.webp', back_image_path: 'o/items/x/b.webp', back_thumbnail_path: null }
+    const first = planImport(b, here, true, same).items.add
+    here.items = first.map((i) => ({ ...i, back_image_path: null }))
+    const plan = planImport(b, here, true, same)
+    expect(plan.photos.items.map((i) => [i.id, i.image_path, i.back_image_path])).toEqual([[uuid(10), null, 'o/items/x/b.webp']])
+    expect(summarisePlan(plan).photos).toBe(1)
+    here.items = first
+    expect(planImport(b, here, true, same).photos.items).toEqual([])
+    expect(planImport({ ...b, includesPhotos: false }, { ...here, items: first.map((i) => ({ ...i, image_path: null, thumbnail_path: null })) }, true, same).photos.items).toEqual([])
+  })
+
+  it('does not ask about when the last backup was made', () => {
+    const b = backup()
+    b.data.settings = [{ setting_key: 'backup.last', setting_value: { at: T } }]
+    const here = { ...emptyAccount(), settings: [{ setting_key: 'backup.last', setting_value: { at: '2026-12-20T00:00:00Z' } }] }
+    expect(planImport(b, here, true, same).settings).toEqual({ add: [], differ: [], same: 1 })
   })
 
   it('into another account: new ids, stable across imports, references kept', async () => {

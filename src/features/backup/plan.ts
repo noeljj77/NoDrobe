@@ -10,6 +10,7 @@ import type {
   BackupWear,
   BackupWishlistItem,
 } from './format'
+import { LAST_BACKUP_KEY } from './format'
 
 /**
  * Working out what an import would do, before anything is written.
@@ -39,6 +40,8 @@ export interface ImportPlan {
   wear: Changes<BackupWear>
   wishlist: Changes<BackupWishlistItem>
   settings: Changes<BackupSetting>
+  /** Already here without a photo the backup has: each record with only its missing photos. */
+  photos: { items: BackupItem[]; wishlist: BackupWishlistItem[] }
   /** Things left out, in plain words. */
   notes: string[]
 }
@@ -71,6 +74,25 @@ const PHOTO_FIELDS = [
   'back_thumbnail_path',
   'back_original_image_path',
 ] as const
+/** The columns of each photo a record can have, its main file first. */
+const PHOTO_SIDES = [
+  ['image_path', 'thumbnail_path', 'original_image_path'],
+  ['back_image_path', 'back_thumbnail_path', 'back_original_image_path'],
+] as const
+
+/** The backup's record with only the photos the current one lacks, or null if it lacks none. */
+function missingPhotos<T extends object>(next: T, current: T | undefined): T | null {
+  if (!current) return null
+  const here = current as Record<string, unknown>
+  const row = { ...next } as Record<string, unknown>
+  let found = false
+  for (const columns of PHOTO_SIDES) {
+    const lacking = !here[columns[0]] && !here[columns[1]] && !!(row[columns[0]] ?? row[columns[1]])
+    if (lacking) found = true
+    else for (const c of columns) if (c in row) row[c] = null
+  }
+  return found ? (row as T) : null
+}
 
 function sort<T extends object>(changes: Changes<T>, next: T, current: T | undefined, ignore: readonly string[]) {
   if (!current) changes.add.push(next)
@@ -105,6 +127,7 @@ export function planImport(backup: Backup, current: CurrentData, sameAccount: bo
     wear: empty(),
     wishlist: empty(),
     settings: empty(),
+    photos: { items: [], wishlist: [] },
     notes,
   }
 
@@ -148,6 +171,8 @@ export function planImport(backup: Backup, current: CurrentData, sameAccount: bo
     const next: BackupItem = { ...item, id: mapId(item.id), category_id, subcategory_id }
     itemIds.add(next.id)
     sort(plan.items, next, items.get(next.id), [...TIMESTAMPS, ...PHOTO_FIELDS])
+    const lacking = backup.includesPhotos && missingPhotos(next, items.get(next.id))
+    if (lacking) plan.photos.items.push(lacking)
   }
   if (unplaced) notes.push(`${plural(unplaced, 'piece')} of clothing with a type that couldn't be matched`)
 
@@ -182,11 +207,17 @@ export function planImport(backup: Backup, current: CurrentData, sameAccount: bo
   }
   if (missingPieces) notes.push(`${plural(missingPieces, 'outfit piece')} whose clothing isn't in the backup`)
 
-  // ---- Calendar plans
+  // ---- Calendar plans: an outfit is planned once a day, whatever the plan's id
   const plans = byId(current.plans)
+  const dayKey = (p: BackupPlan) => (p.outfit_id ? `${p.scheduled_date}:${p.outfit_id}` : null)
+  const planned = new Map(current.plans.map((p) => [dayKey(p), p.id]))
   for (const p of data.plans) {
     const outfit_id = p.outfit_id && outfitIds.has(mapId(p.outfit_id)) ? mapId(p.outfit_id) : null
-    sort(plan.plans, { ...p, id: mapId(p.id), outfit_id }, plans.get(mapId(p.id)), TIMESTAMPS)
+    const next: BackupPlan = { ...p, id: mapId(p.id), outfit_id }
+    const key = dayKey(next)
+    // Planned again by hand since the backup: adding or moving this one there would clash with it.
+    if (key && planned.has(key) && planned.get(key) !== next.id) plan.plans.same++
+    else sort(plan.plans, next, plans.get(next.id), TIMESTAMPS)
   }
 
   // ---- Wear history: one entry per piece per day
@@ -215,11 +246,17 @@ export function planImport(backup: Backup, current: CurrentData, sameAccount: bo
     const converted = w.converted_item_id && itemIds.has(mapId(w.converted_item_id)) ? mapId(w.converted_item_id) : null
     const next: BackupWishlistItem = { ...w, id: mapId(w.id), category_id: category(w.category_id) ?? null, converted_item_id: converted }
     sort(plan.wishlist, next, wishlist.get(next.id), [...TIMESTAMPS, ...PHOTO_FIELDS])
+    const lacking = backup.includesPhotos && missingPhotos(next, wishlist.get(next.id))
+    if (lacking) plan.photos.wishlist.push(lacking)
   }
 
   // ---- Settings, by key
   const settings = new Map(current.settings.map((s) => [s.setting_key, s]))
-  for (const s of data.settings) sort(plan.settings, s, settings.get(s.setting_key), [])
+  for (const s of data.settings) {
+    // When the last backup was made always moves on: not a choice to put to the user.
+    if (s.setting_key === LAST_BACKUP_KEY && settings.has(s.setting_key)) plan.settings.same++
+    else sort(plan.settings, s, settings.get(s.setting_key), [])
+  }
 
   return plan
 }
@@ -231,6 +268,7 @@ export function summarisePlan(plan: ImportPlan) {
     add: sections.reduce((n, s) => n + s.add.length, 0) + plan.categories.length,
     differ: sections.reduce((n, s) => n + s.differ.length, 0),
     same: sections.reduce((n, s) => n + s.same, 0),
+    photos: plan.photos.items.length + plan.photos.wishlist.length,
   }
 }
 

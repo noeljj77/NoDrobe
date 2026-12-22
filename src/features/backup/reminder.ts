@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getSetting, saveSetting } from '@/features/settings/api'
+import { LAST_BACKUP_KEY } from './format'
 
-/** When the last full backup was saved, kept with the account so every device knows. */
-export const LAST_BACKUP_KEY = 'backup.last'
 const key = ['settings', LAST_BACKUP_KEY] as const
 
 /** A gentle monthly nudge. */

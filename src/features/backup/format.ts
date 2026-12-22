@@ -165,3 +165,6 @@ export const zipPhotoPath = (storagePath: string) => `photos/${storagePath.split
 export function describeIssues(error: z.ZodError, max = 3): string[] {
   return error.issues.slice(0, max).map((i) => `${i.path.join('.') || 'file'}: ${i.message}`)
 }
+
+/** The setting that says when the last full backup was saved, so every device knows. */
+export const LAST_BACKUP_KEY = 'backup.last'
