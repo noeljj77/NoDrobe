@@ -36,6 +36,7 @@ wear history when a backup is restored.
 - A **preview** shows, for each part (clothes, outfits, plans, wear history, wishlist, settings), how many records are **new**, **already here**, or **different**.
 - New records are added. Records already here are left alone.
 - If any records have **changed since the backup**, you choose: *Keep what's in NoDrobe now* (the default) or *Use the backup's version*. Only the second replaces anything, and only after you press **Restore and replace**.
+- **Add missing photos** (on by default) fills in photos a piece here has lost, or that an earlier restore couldn't upload.
 - **Nothing is ever deleted** by a restore.
 - **Same account**: records keep their ids, so restoring twice is harmless.
 - **Different account** (e.g. moving to a new login): records get new ids derived from the new account, so importing the same backup twice is still recognised and doesn't duplicate anything. Photos are uploaded into the new account. A backup without photos restores without pictures.

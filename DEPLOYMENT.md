@@ -18,6 +18,12 @@ Live at **https://no-drobe.vercel.app**. Use that address everywhere (Supabase U
 - a one-year `immutable` cache on `/assets/*` (file names change with every build)
 - basic security headers (`nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, a `Permissions-Policy` allowing the camera for this site only)
 
+### Checks
+GitHub runs every test on each push to `main`. Vercel doesn't wait for them; to make it wait, turn on Deployment Checks in the Vercel project's settings.
+
+### Security policy
+`vercel.json` sends a Content-Security-Policy. It allows Supabase at `*.supabase.co`; a custom Supabase domain, or anything else loaded from another host, has to be added there.
+
 ## 2. Supabase (backend)
 
 ### Create the project

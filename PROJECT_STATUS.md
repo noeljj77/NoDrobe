@@ -1,10 +1,21 @@
 # NoDrobe project status
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-22_
 
 ## Current phase
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
+
+**Full check and fixes** (2026-12-22). No database change was needed.
+- Restoring: no longer stops when an outfit was planned again for the same day; *Add missing photos* fills in photos an earlier restore couldn't.
+- Statistics read every wear (the server returns at most 1,000 rows at a time).
+- Saving: when only the server's reply is lost, the piece keeps its photo, and trying again doesn't add it twice. Trying to save a plan again doesn't make a second outfit.
+- Sync: a laundry change made after a wear is sent after it; waiting changes are tried again by themselves after a weak signal; opening the app after a minute away refreshes it.
+- "Today" moves on at midnight on every screen (`useToday`).
+- Backups: cancelling the save, or missing photos, no longer counts as a backup; the .zip is built piece by piece to use less memory.
+- Signing out also clears the trip, today's outfit and waiting problem reports from the phone.
+- A Content-Security-Policy on the live site (`vercel.json`); `vite preview` applies it too, so `npm run test:pwa` runs under it.
+- GitHub Actions run every check on each push (`.github/workflows/checks.yml`). Vercel publishes without waiting for them.
 
 **Version 1.0.0** (2026-12-17). First release, tagged `v1.0.0`; Settings → About shows v1.0.0.
 
