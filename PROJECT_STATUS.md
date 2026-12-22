@@ -1,10 +1,12 @@
 # NoDrobe project status
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-23_
 
 ## Current phase
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
+
+**Version 1.1.0** (2026-12-23). Tagged `v1.1.0`: the fixes below; Settings → About shows v1.1.0.
 
 **Full check and fixes** (2026-12-22). No database change was needed.
 - Restoring: no longer stops when an outfit was planned again for the same day; *Add missing photos* fills in photos an earlier restore couldn't.
