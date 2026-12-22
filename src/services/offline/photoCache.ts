@@ -1,4 +1,4 @@
-import { idbClear, idbDelete, idbGet, idbGetAll, idbGetAllKeys, idbPut, isOfflineStorageAvailable } from './db'
+import { idbClear, idbDelete, idbGet, idbGetAllKeys, idbPut, isOfflineStorageAvailable } from './db'
 
 /**
  * Photo thumbnails kept on the device so the wardrobe still has pictures
@@ -51,7 +51,12 @@ export async function cacheThumbnail(path: string, signedUrl: string): Promise<s
   const type = response.headers.get('content-type') ?? 'image/webp'
   const bytes = await response.arrayBuffer()
   await idbPut('photos', { bytes, type, size: bytes.byteLength, usedAt: Date.now() } satisfies CachedPhoto, path)
-  void prunePhotos()
+  // Adding up the whole cache is slow: only now and then.
+  unchecked += bytes.byteLength
+  if (unchecked > PRUNE_EVERY_BYTES) {
+    unchecked = 0
+    void prunePhotos()
+  }
   const url = URL.createObjectURL(new Blob([bytes], { type }))
   objectUrls.set(path, url)
   return url
@@ -65,22 +70,33 @@ export async function forgetCachedPhoto(path: string): Promise<void> {
   if (isOfflineStorageAvailable()) await idbDelete('photos', path).catch(() => {})
 }
 
+/** Each kept photo's size and last use, read one at a time so the photos aren't all in memory at once. */
+async function listPhotos(): Promise<{ key: IDBValidKey; size: number; usedAt: number }[]> {
+  const list = []
+  for (const key of await idbGetAllKeys('photos')) {
+    const entry = await idbGet<CachedPhoto>('photos', key as string)
+    if (entry) list.push({ key, size: entry.size, usedAt: entry.usedAt })
+  }
+  return list
+}
+
+const PRUNE_EVERY_BYTES = 5 * 1024 * 1024
+let unchecked = PRUNE_EVERY_BYTES // so the first photo of a session checks
 let pruning = false
 export async function prunePhotos(budget = PHOTO_CACHE_BUDGET_BYTES): Promise<void> {
   if (pruning) return
   pruning = true
   try {
-    const [keys, entries] = await Promise.all([idbGetAllKeys('photos'), idbGetAll<CachedPhoto>('photos')])
+    const entries = await listPhotos()
     let total = entries.reduce((t, e) => t + e.size, 0)
     if (total <= budget) return
-    const byAge = keys.map((key, i) => ({ key, entry: entries[i]! })).sort((a, b) => a.entry.usedAt - b.entry.usedAt)
-    for (const { key, entry } of byAge) {
+    for (const { key, size } of entries.sort((a, b) => a.usedAt - b.usedAt)) {
       if (total <= budget * 0.9) break
       await idbDelete('photos', key)
       const url = objectUrls.get(String(key))
       if (url) URL.revokeObjectURL(url)
       objectUrls.delete(String(key))
-      total -= entry.size
+      total -= size
     }
   } finally {
     pruning = false
@@ -89,7 +105,7 @@ export async function prunePhotos(budget = PHOTO_CACHE_BUDGET_BYTES): Promise<vo
 
 export async function photoCacheStats(): Promise<{ count: number; bytes: number }> {
   if (!isOfflineStorageAvailable()) return { count: 0, bytes: 0 }
-  const entries = await idbGetAll<CachedPhoto>('photos')
+  const entries = await listPhotos()
   return { count: entries.length, bytes: entries.reduce((t, e) => t + e.size, 0) }
 }
 

@@ -1,4 +1,4 @@
-import { strToU8, zipSync, type Zippable } from 'fflate'
+import { strToU8, Zip, ZipDeflate, ZipPassThrough, zipSync, type Zippable } from 'fflate'
 import { format } from 'date-fns'
 import { LAUNDRY_STATUSES, labelFor } from '@/features/clothing/options'
 import { PHOTO_BUCKET } from '@/services/storage/paths'
@@ -31,8 +31,8 @@ export function photoPathsIn(data: BackupData): string[] {
   return [...new Set(paths.filter((p): p is string => !!p))]
 }
 
-async function downloadPhotos(paths: string[], onProgress: ExportProgress): Promise<{ files: Zippable; missing: number }> {
-  const files: Zippable = {}
+/** Download every photo, handing each on as it arrives. Returns how many couldn't be. */
+async function downloadPhotos(paths: string[], onPhoto: (path: string, bytes: Uint8Array) => void, onProgress: ExportProgress): Promise<number> {
   let missing = 0
   let done = 0
   const queue = [...paths]
@@ -41,13 +41,39 @@ async function downloadPhotos(paths: string[], onProgress: ExportProgress): Prom
     for (let path = queue.shift(); path; path = queue.shift()) {
       const { data, error } = await storage.download(path)
       if (error || !data) missing++
-      // Photos are already compressed: store them as they are.
-      else files[zipPhotoPath(path)] = [new Uint8Array(await data.arrayBuffer()), { level: 0 }]
+      else onPhoto(path, new Uint8Array(await data.arrayBuffer()))
       onProgress('Downloading photos', ++done, paths.length)
     }
   }
   await Promise.all(Array.from({ length: Math.min(4, paths.length) }, worker))
-  return { files, missing }
+  return missing
+}
+
+/**
+ * A .zip built piece by piece into Blobs, which the browser can keep out of memory: with
+ * hundreds of photos, holding them all plus the finished file at once can close the app on iPhone.
+ */
+function zipWriter() {
+  const parts: Blob[] = []
+  let failure: Error | null = null
+  const zip = new Zip((error, chunk) => {
+    if (error) failure = error
+    else parts.push(new Blob([chunk as Uint8Array<ArrayBuffer>]))
+  })
+  const add = (entry: ZipDeflate | ZipPassThrough, bytes: Uint8Array) => {
+    zip.add(entry)
+    entry.push(bytes, true)
+  }
+  return {
+    text: (name: string, text: string) => add(new ZipDeflate(name), strToU8(text)),
+    /** Already compressed (a photo): stored as it is. */
+    photo: (name: string, bytes: Uint8Array) => add(new ZipPassThrough(name), bytes),
+    finish: (name: string) => {
+      zip.end()
+      if (failure) throw failure
+      return new File(parts, name, { type: 'application/zip' })
+    },
+  }
 }
 
 const README = `NoDrobe backup
@@ -68,14 +94,12 @@ export async function exportBackup(userId: string, includePhotos: boolean, onPro
     const json = JSON.stringify(toBackup(userId, data, false), null, 2)
     return { file: new File([json], `nodrobe-backup-${stamp()}.json`, { type: 'application/json' }), missingPhotos: 0 }
   }
-  const { files, missing } = await downloadPhotos(photoPathsIn(data), onProgress)
+  const zip = zipWriter()
+  zip.text('nodrobe.json', JSON.stringify(toBackup(userId, data, true), null, 2))
+  zip.text('README.txt', README)
+  const missingPhotos = await downloadPhotos(photoPathsIn(data), (path, bytes) => zip.photo(zipPhotoPath(path), bytes), onProgress)
   onProgress('Packing the backup')
-  const zip = zipSync({
-    'nodrobe.json': strToU8(JSON.stringify(toBackup(userId, data, true), null, 2)),
-    'README.txt': strToU8(README),
-    ...files,
-  })
-  return { file: new File([zip as Uint8Array<ArrayBuffer>], `nodrobe-backup-${stamp()}.zip`, { type: 'application/zip' }), missingPhotos: missing }
+  return { file: zip.finish(`nodrobe-backup-${stamp()}.zip`), missingPhotos }
 }
 
 /** Spreadsheets of each part of the wardrobe, as a .zip of CSV files. */
@@ -165,16 +189,16 @@ export async function exportSpreadsheets(onProgress: ExportProgress): Promise<Ex
 
 /**
  * Hand a file to the user: the share sheet on iPhone ("Save to Files"),
- * a download elsewhere.
+ * a download elsewhere. False if they closed the share sheet without saving it.
  */
-export async function saveFile(file: File): Promise<void> {
+export async function saveFile(file: File): Promise<boolean> {
   const touch = window.matchMedia?.('(pointer: coarse)').matches
   if (touch && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: file.name })
-      return
+      return true
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return
+      if (e instanceof DOMException && e.name === 'AbortError') return false
       // Fall back to a download.
     }
   }
@@ -184,4 +208,5 @@ export async function saveFile(file: File): Promise<void> {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  return true
 }

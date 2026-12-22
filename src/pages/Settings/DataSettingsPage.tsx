@@ -54,9 +54,13 @@ function useExport(run: (onProgress: (step: string, done?: number, total?: numbe
     try {
       const result = await run((step, done, total) => setProgress({ step, done, total }))
       setProgress({ step: 'Saving' })
-      await saveFile(result.file)
-      await onSaved?.()
-      if (result.missingPhotos) toast.warning(`Backup saved, but ${result.missingPhotos} ${result.missingPhotos === 1 ? 'photo' : 'photos'} couldn't be included`)
+      if (!(await saveFile(result.file))) {
+        toast('Not saved', { description: 'You closed it before choosing where to save.' })
+        return
+      }
+      // Only a complete one counts as the last backup.
+      if (!result.missingPhotos) await onSaved?.()
+      if (result.missingPhotos) toast.warning(`Backup saved, but ${result.missingPhotos} ${result.missingPhotos === 1 ? 'photo' : 'photos'} couldn't be included`, { description: 'Try again on a better connection for a complete one.' })
       else toast.success(`Saved ${result.file.name}`)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't create the export")
