@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -7,6 +8,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // Light theme background — also used for the iOS splash/background colour.
 const BACKGROUND = '#F2F2F7'
+
+// `vite preview` applies the live site's security policy (plus the local Supabase), so tests run under it.
+const vercel = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as { headers: { headers: { key: string; value: string }[] }[] }
+const policy = vercel.headers
+  .flatMap((rule) => rule.headers)
+  .find((h) => h.key === 'Content-Security-Policy')!
+  .value.replaceAll('https://*.supabase.co', 'https://*.supabase.co http://127.0.0.1:* http://localhost:*')
 
 export default defineConfig({
   plugins: [
@@ -82,7 +90,7 @@ export default defineConfig({
     },
   },
   server: { port: 5173, host: true },
-  preview: { port: 4173, host: true },
+  preview: { port: 4173, host: true, headers: { 'Content-Security-Policy': policy } },
   test: {
     environment: 'jsdom',
     globals: true,

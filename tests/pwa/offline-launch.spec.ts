@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { garmentPng } from '../e2e/png'
 import { createE2EUser, deleteE2EUser, seedItems, signIn, type E2EUser } from '../e2e/fixtures'
 
 let user: E2EUser
@@ -50,4 +51,18 @@ test('the installed app opens offline with the saved wardrobe', async ({ page, c
   await expect(page.getByRole('status').filter({ hasText: /waiting to sync/ })).toBeVisible()
   await context.setOffline(false)
   await expect(page.getByRole('status').filter({ hasText: /waiting to sync/ })).toHaveCount(0)
+})
+
+test("the live site's security policy blocks nothing the app needs, background removal included", async ({ page }) => {
+  const blocked: string[] = []
+  page.on('console', (m) => /content.security.policy/i.test(m.text()) && blocked.push(m.text()))
+  const response = await page.goto('/')
+  expect(response!.headers()['content-security-policy']).toContain("script-src 'self'")
+  await signIn(page, user)
+  await page.goto('/wardrobe/new')
+  await page.getByTestId('photo-library-input').setInputFiles({ name: 'navy.png', mimeType: 'image/png', buffer: garmentPng(400, 500, '#1f2a44') })
+  await page.getByRole('button', { name: 'Use photo' }).click()
+  await expect(page.getByRole('img', { name: /^Front photo of/ })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Front photo background' }).getByRole('radio', { name: 'Cut out' })).toBeChecked({ timeout: 60_000 })
+  expect(blocked).toEqual([])
 })

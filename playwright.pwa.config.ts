@@ -14,15 +14,15 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4174',
+    baseURL: 'http://localhost:4274',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     serviceWorkers: 'allow',
   },
   projects: [{ name: 'iphone-webkit', use: { ...devices['iPhone 15'] } }],
   webServer: {
-    command: 'npx vite build --mode localdb && npx vite preview --mode localdb --port 4174 --strictPort',
-    url: 'http://localhost:4174',
+    command: 'npx vite build --mode localdb && npx vite preview --mode localdb --port 4274 --strictPort',
+    url: 'http://localhost:4274',
     reuseExistingServer: false,
     timeout: 180_000,
   },
