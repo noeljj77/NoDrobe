@@ -285,7 +285,7 @@ function DeleteSheet({ item, open, onClose, onDeleted }: { item: ClothingItem; o
             {usage!.plannedDates > 0 ? `, which ${usage!.plannedDates === 1 ? 'is' : 'are'} planned on ${usage!.plannedDates} upcoming ${usage!.plannedDates === 1 ? 'day' : 'days'}` : ''}.
           </p>
         )}
-        <p className="text-[14px] text-muted">Past wear history stays in your statistics.</p>
+        <p className="text-[14px] text-muted">Its wear history is deleted too, so it no longer counts in your statistics.</p>
       </div>
     </BottomSheet>
   )

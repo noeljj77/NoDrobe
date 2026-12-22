@@ -34,7 +34,7 @@ export function NotWornPage() {
         {isPending ? (
           <Skeleton className="h-60 rounded-[var(--radius-photo)]" />
         ) : resting.length === 0 ? (
-          <EmptyState icon={<Sparkles />} title="Everything's been worn" description={`Every piece you own was worn in the last ${span} days.`} />
+          <EmptyState icon={<Sparkles />} title="Nothing has been resting" description={`No piece has gone ${span} days without being worn. New pieces count from the day you add them.`} />
         ) : (
           <>
             <p className="mb-4 text-[15px] text-muted" aria-live="polite">
