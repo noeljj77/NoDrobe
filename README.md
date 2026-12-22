@@ -88,6 +88,7 @@ There's also a guide inside the app (**Settings → Install on iPhone**). Detail
 | **Backend** | Supabase: Postgres with row-level security on every table, Auth (email and Google), private photo storage |
 | **Background removal** | U²-Net-p finds the garment and MobileSAM refines its outline, running in a Web Worker with ONNX Runtime (WebAssembly). Sized for iPhone memory; nothing leaves the phone |
 | **Offline** | Workbox service worker, an outbox that queues changes and resolves conflicts, photos and drafts stored as bytes in IndexedDB |
+| **Security** | Row-level security on every table, private photos behind short-lived links, and a strict Content-Security-Policy on the live site |
 | **Suggestions** | A transparent scoring engine (occasion, colour harmony, style, weather, variety) that explains every pick |
 | **Testing** | Vitest (unit and component), database tests against a local Supabase in Docker, Playwright journeys in iPhone WebKit, and an offline test of the production build |
 | **Hosting** | GitHub → Vercel |
