@@ -54,7 +54,7 @@ Photograph your clothes, build outfits, get ideas made only from what you own, a
 - **Wishlist** with photos, links, prices and priorities; a bought piece moves straight into the wardrobe.
 - **Statistics:** wardrobe value, categories, colours, brands, most and least worn, and the combinations you repeat.
 - **Works offline.** Everything you've opened is kept on the phone, changes made offline or on a weak signal sync by themselves later (with a review if they clash), and half-filled forms survive closing the app.
-- **Your data stays yours.** Full backups (a .zip with photos) and spreadsheets, a checked restore, and a gentle monthly backup reminder.
+- **Your data stays yours.** Full backups (a .zip with photos) and spreadsheets, a checked restore that can also bring back missing photos, and a gentle monthly backup reminder.
 
 <div align="center">
 
