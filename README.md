@@ -15,6 +15,7 @@ Photograph your clothes, build outfits, get ideas made only from what you own, a
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-works%20offline-5a0fc8?logo=pwa&logoColor=white)
+[![Checks](https://github.com/noeljj77/NoDrobe/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/noeljj77/NoDrobe/actions/workflows/checks.yml)
 ![Tests](https://img.shields.io/badge/tests-unit%20·%20database%20·%20iPhone%20WebKit-2ea44f)
 
 <br />
