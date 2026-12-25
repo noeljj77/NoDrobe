@@ -1,5 +1,6 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { getSupabase } from '@/services/supabase/client'
+import { savedAnyway, saveError } from '@/services/supabase/network'
 import type { Json } from '@/types/database'
 import type { OutfitFormValues } from './schema'
 import type { Outfit, OutfitWithItems, Selection } from './types'
@@ -7,7 +8,7 @@ import type { Outfit, OutfitWithItems, Selection } from './types'
 const SELECT = '*, outfit_items(clothing_item_id, item_role, position)'
 
 function fail(error: { message: string } | null, context: string): void {
-  if (error) throw new Error(`${context}: ${error.message}`)
+  if (error) throw saveError(context, error)
 }
 
 export async function listOutfits(): Promise<OutfitWithItems[]> {
@@ -22,9 +23,30 @@ export async function getOutfit(id: string): Promise<OutfitWithItems | null> {
   return data
 }
 
+/** A new outfit as it was sent, to recognise it on the server when the reply was lost (the server picks its id). */
+export interface OutfitAttempt {
+  /** Its id, once it has been found there. */
+  id?: string
+  name: string
+  itemIds: string[]
+  /** Outfits that were there before: none of them is this one. */
+  known: string[]
+}
+
+const sameItems = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id))
+export const samePieces = (a: OutfitAttempt, b: OutfitAttempt) => sameItems(a.itemIds, b.itemIds)
+
+/** The outfit an earlier try made, if it did reach the server. */
+export async function findAttempt(attempt: OutfitAttempt): Promise<OutfitWithItems | null> {
+  if (attempt.id) return getOutfit(attempt.id)
+  const { data, error } = await getSupabase().from('outfits').select(SELECT).eq('name', attempt.name).order('created_at', { ascending: false }).limit(50)
+  if (error) throw saveError("Couldn't check this outfit", error)
+  return (data ?? []).find((o) => !attempt.known.includes(o.id) && sameItems(o.outfit_items.map((i) => i.clothing_item_id), attempt.itemIds)) ?? null
+}
+
 /** Create (id null) or update an outfit and its pieces in one transaction. Returns the saved outfit. */
-export async function saveOutfit(input: { id: string | null; values: OutfitFormValues; selection: Selection[] }): Promise<OutfitWithItems> {
-  const { values } = input
+export async function saveOutfit(input: { id: string | null; values: OutfitFormValues; selection: Selection[]; attempt?: OutfitAttempt }): Promise<OutfitWithItems> {
+  const { values, attempt } = input
   const { data: id, error } = await getSupabase().rpc('save_outfit', {
     // The generated type doesn't know the parameter accepts null (null = create).
     p_outfit_id: input.id as string,
@@ -37,7 +59,12 @@ export async function saveOutfit(input: { id: string | null; values: OutfitFormV
     p_is_favourite: values.is_favourite,
     p_rating: values.rating || (null as unknown as number),
   })
-  fail(error, "Couldn't save this outfit")
+  if (error) {
+    const there = attempt && !input.id ? await savedAnyway(error, () => findAttempt(attempt)) : null
+    if (there && there !== 'unknown') return there
+    throw saveError("Couldn't save this outfit", error)
+  }
+  if (attempt) attempt.id = id!
   const saved = await getOutfit(id!)
   if (!saved) throw new Error("Couldn't load the saved outfit")
   return saved

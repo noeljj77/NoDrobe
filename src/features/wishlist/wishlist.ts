@@ -3,6 +3,7 @@ import { toDateKey } from '@/features/calendar/calendarGrid'
 import { EMPTY_ITEM_FORM, type ItemFormValues } from '@/features/clothing/schema'
 import type { CategoryIndex } from '@/features/clothing/types'
 import { PALETTE } from '@/services/colour/palette'
+import { parsePrice } from '@/utils/price'
 import type { WishlistItem, WishlistPriority, WishlistUpdate } from './types'
 
 export const PRIORITIES: { value: WishlistPriority; label: string }[] = [
@@ -50,7 +51,7 @@ export const wishlistFormSchema = z.object({
   estimated_price: z
     .string()
     .trim()
-    .refine((v) => v === '' || /^\d{1,10}(\.\d{1,2})?$/.test(v.replace(/,/g, '')), 'Enter a price like 2999 or 2999.50'),
+    .refine((v) => v === '' || parsePrice(v) !== null, 'Enter a price like 2999 or 2999.50'),
   product_url: z
     .string()
     .max(2000, 'This link is too long')
@@ -80,7 +81,7 @@ export function toWishlistPayload(v: WishlistFormValues) {
     category_id: v.category_id || null,
     brand: nullIfEmpty(v.brand),
     colour: v.colour || null,
-    estimated_price: v.estimated_price.trim() === '' ? null : Number(v.estimated_price.replace(/,/g, '')),
+    estimated_price: parsePrice(v.estimated_price),
     product_url: nullIfEmpty(normaliseUrl(v.product_url)),
     priority: v.priority,
     notes: nullIfEmpty(v.notes),

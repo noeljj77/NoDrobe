@@ -161,7 +161,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-6 py-3">
       <dt className="shrink-0 text-[17px]">{label}</dt>
-      <dd className="text-right text-[17px] text-muted">{children}</dd>
+      <dd className="min-w-0 text-right text-[17px] text-muted">{children}</dd>
     </div>
   )
 }
@@ -232,7 +232,7 @@ function Usage({ itemId }: { itemId: string }) {
       <ul className="flex flex-wrap gap-2">
         {data.outfits.map((o) => (
           <li key={o.id}>
-            <Link to={`/outfits/${o.id}`} className="inline-flex h-9 items-center rounded-full bg-field px-4 text-sm">
+            <Link to={`/outfits/${o.id}`} className="inline-flex min-h-9 items-center rounded-[1.125rem] bg-field px-4 py-1.5 text-sm">
               {o.name}
             </Link>
           </li>

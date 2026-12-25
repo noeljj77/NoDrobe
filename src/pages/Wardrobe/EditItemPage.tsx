@@ -18,6 +18,7 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { sameValues } from '@/utils/sameValues'
 import { useRestorableDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { markScreen } from '@/utils/currentScreen'
 import { reportProblem } from '@/services/problems/report'
 
 const FORM_ID = 'edit-item-form'
@@ -67,6 +68,7 @@ export function EditItemPage() {
     const front = photoStep.settle()
     const back = backStep.settle()
     setProgress(0)
+    const stillHere = markScreen()
     try {
       const updated = await saveClothingItemEdits({
         item,
@@ -78,7 +80,7 @@ export function EditItemPage() {
       cacheItem(updated)
       void draft.clear() // saved: never wait for the phone's own storage
       toast.success('Changes saved')
-      goBack()
+      if (stillHere()) goBack()
     } catch (e) {
       reportProblem('edit piece: not saved', e)
       setProgress(null)

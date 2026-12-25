@@ -47,7 +47,9 @@ export function BatchAddPage() {
     if (!user || !files.length) return
     const room = BATCH_LIMIT - entries.length
     if (files.length > room) toast(`Up to ${BATCH_LIMIT} at a time: the first ${room} were added.`)
-    await addBatchPhotos(user.id, files)
+    const added = await addBatchPhotos(user.id, files)
+    const left = Math.min(files.length, room) - added
+    if (left > 0) toast.error(left === 1 ? "One photo couldn't be opened, so it was left out" : `${left} photos couldn't be opened, so they were left out`)
   }
 
   const ready = entries.filter((e) => e.state === 'ready').length

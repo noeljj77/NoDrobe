@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useToday } from '@/hooks/useToday'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -22,6 +22,7 @@ import { EMPTY_OUTFIT_FORM } from '@/features/outfits/schema'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useRestorableDraft } from '@/hooks/useFormDraft'
+import { markScreen } from '@/utils/currentScreen'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { newSeed, recommend, type Recommendation } from '@/services/recommendation'
 
@@ -63,6 +64,14 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
   const [submitted, setSubmitted] = useState(false)
   const [picker, setPicker] = useState(false)
   const [generator, setGenerator] = useState(false)
+  // The buttons that opened the sheet are gone once an outfit is chosen: carry on from the outfit instead.
+  const changeButton = useRef<HTMLButtonElement>(null)
+  const chosen = useRef(false)
+  useEffect(() => {
+    if (!chosen.current || picker || generator) return
+    chosen.current = false
+    changeButton.current?.focus({ preventScroll: true })
+  }, [picker, generator])
   const set = (patch: Partial<PlanValues>) => setValues((v) => ({ ...v, ...patch }))
 
   const outfits = useOutfits()
@@ -89,6 +98,7 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
   async function submit() {
     setSubmitted(true)
     if (Object.keys(errors).length || conflict?.kind === 'duplicate') return
+    const stillHere = markScreen()
     try {
       let outfitId = values.outfitId
       if (generated) {
@@ -107,7 +117,7 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
       await savePlan.mutateAsync({ id: planId, values: { ...values, outfitId } })
       await draft.clear()
       toast.success(planId ? 'Plan updated' : `Planned ${dayPhrase(values.date, today)}`)
-      navigate(`/calendar?date=${values.date}`, { replace: true })
+      if (stillHere()) navigate(`/calendar?date=${values.date}`, { replace: true })
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't save this plan")
     }
@@ -159,7 +169,7 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-[15px]">{generated ? generated.title : outfit!.name}</p>
                 {generated && <p className="mt-0.5 text-[13px] text-muted">New outfit, saved with the plan</p>}
-                <button type="button" className="mt-1 text-sm underline underline-offset-4" onClick={() => (generated ? setGenerator(true) : setPicker(true))}>
+                <button ref={changeButton} type="button" className="mt-1 text-sm underline underline-offset-4" onClick={() => (generated ? setGenerator(true) : setPicker(true))}>
                   Change
                 </button>
               </div>
@@ -223,6 +233,7 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
         onPick={(o) => {
           setGenerated(null)
           set({ outfitId: o.id, occasion: values.occasion || o.occasion || '' })
+          chosen.current = true
           setPicker(false)
         }}
       />
@@ -233,6 +244,7 @@ function PlanForm({ planId, initial, draft }: { planId: string | null; initial: 
         onUse={(rec) => {
           setGenerated(rec)
           set({ outfitId: null })
+          chosen.current = true
           setGenerator(false)
           log.mutate({ key: rec.key, itemIds: rec.pieces.map((p) => p.item.id), mode: values.occasion ? 'occasion' : 'random', score: rec.score })
         }}

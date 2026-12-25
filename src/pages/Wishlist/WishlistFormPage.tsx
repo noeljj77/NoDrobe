@@ -21,9 +21,15 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { sameValues } from '@/utils/sameValues'
 import { useRestorableDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import type { Draft } from '@/services/offline/drafts'
+import { getWishlistItem } from '@/features/wishlist/api'
+import { markScreen } from '@/utils/currentScreen'
 import { reportProblem } from '@/services/problems/report'
 
 const FORM_ID = 'wishlist-form'
+
+/** An entry that was being saved when the app was closed or reloaded: did it get there? */
+const findSaved = async (d: Draft<WishlistFormValues>) => (d.saveId ? (await getWishlistItem(d.saveId))?.name : null)
 
 /** Add (wishlist/new) or edit (wishlist/:id/edit) a wishlist entry. */
 export function WishlistFormPage() {
@@ -41,7 +47,7 @@ export function WishlistFormPage() {
   const [removePhoto, setRemovePhoto] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   // Kept when saving is tried again: a lost reply must not add the entry twice.
-  const [newId] = useState(() => crypto.randomUUID())
+  const newId = useRef<string | null>(null)
 
   const goBack = useGoBack(id ? `/wishlist/${id}` : '/wishlist')
 
@@ -52,20 +58,20 @@ export function WishlistFormPage() {
   const defaults = useMemo(() => (entry ? wishlistToFormValues(entry) : EMPTY_WISHLIST_FORM), [entry])
   const online = useOnlineStatus()
   // Unfinished input (and a chosen photo) is kept on the phone until saved or cancelled.
-  const draft = useRestorableDraft<WishlistFormValues>(id ? `wishlist:${id}` : 'wishlist:new', photoStep.restore)
+  const draft = useRestorableDraft<WishlistFormValues>(id ? `wishlist:${id}` : 'wishlist:new', photoStep.restore, undefined, id ? undefined : findSaved)
   const latest = useRef<WishlistFormValues | null>(null)
-  const { save: saveDraft } = draft
+  const { save: saveDraft, saveId: restoredId } = draft
   const newPhoto = photoStep.photo
   const onValuesChange = useCallback(
     (values: WishlistFormValues) => {
       latest.current = values
-      saveDraft({ values, photo: newPhoto })
+      saveDraft({ values, photo: newPhoto, saveId: newId.current ?? restoredId })
     },
-    [saveDraft, newPhoto],
+    [saveDraft, newPhoto, restoredId],
   )
   useEffect(() => {
-    if (newPhoto) saveDraft({ values: latest.current ?? draft.values ?? defaults, photo: newPhoto })
-  }, [newPhoto, saveDraft, draft.values, defaults])
+    if (newPhoto) saveDraft({ values: latest.current ?? draft.values ?? defaults, photo: newPhoto, saveId: newId.current ?? restoredId })
+  }, [newPhoto, saveDraft, draft.values, defaults, restoredId])
 
   if (categoriesPending || (editing && entryPending) || !draft.ready) return <PageSkeleton />
   if (editing && !entry) {
@@ -86,15 +92,19 @@ export function WishlistFormPage() {
   const onSubmit = async (values: WishlistFormValues) => {
     if (!user) return
     setProgress(0)
+    const stillHere = markScreen()
+    const id = (newId.current ??= restoredId ?? crypto.randomUUID())
+    if (!entry) await draft.sending({ values, photo: photoStep.photo, saveId: id })
     try {
       const saved = entry
         ? await saveWishlistEdits({ entry, values: toWishlistPayload(values), photo: photoStep.photo ?? (removePhoto ? 'remove' : null), onProgress: setProgress })
-        : await createWishlistItem({ id: newId, userId: user.id, values: toWishlistPayload(values), photo: photoStep.photo, onProgress: setProgress })
+        : await createWishlistItem({ id, userId: user.id, values: toWishlistPayload(values), photo: photoStep.photo, onProgress: setProgress })
       cache(saved)
       await draft.clear()
       toast.success(entry ? 'Changes saved' : `${saved.name} added to your wishlist`)
-      goBack()
+      if (stillHere()) goBack()
     } catch (e) {
+      draft.resume()
       reportProblem('wishlist: not saved', e)
       setProgress(null)
       toast.error(e instanceof Error ? e.message : "Couldn't save. Try again.")
@@ -130,6 +140,7 @@ export function WishlistFormPage() {
           onStartOver={() => {
             photoStep.clear()
             latest.current = null
+            newId.current = null
             draft.startOver()
           }}
         />

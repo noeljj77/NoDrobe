@@ -1,10 +1,20 @@
 # NoDrobe project status
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-25_
 
 ## Current phase
 
 **Phase 9 (Polish and deployment): complete** (2026-12-10). All planned phases (0–9) are done. NoDrobe is live at https://no-drobe.vercel.app and installed on the owner's iPhone.
+
+**Rough edges smoothed** (2026-12-25). The app was used impatiently, with odd input and by keyboard; the 16 high and medium problems found are fixed. No database change was needed.
+- Outfit form: an unfinished outfit is kept on the phone (Back, Cancel by mistake, reload), and Cancel asks after any change, typed text included.
+- Saving on a weak connection: reloading or trying again no longer makes a second piece, wishlist entry or outfit. A save that finishes after going back leaves you where you are. Connection errors are in plain words.
+- Wearing: when every piece of an outfit is already logged for the day it says so, instead of claiming it was logged. Undo works again after a wear was taken out in the Calendar, and stays while it has the focus.
+- Laundry: a double tap moves one piece, not the next one too.
+- Text: `1499,50` is read as 1499.50, not 149,950; a tag over 24 characters is pointed out instead of cut (half an emoji couldn't be saved); Hindi searches match whole words; long links wrap.
+- Photos: a damaged photo is explained, and *Add several* says how many were left out.
+- Keyboard: the crop, rotate and touch-up screens hold the focus and close with Escape; fields scroll clear of the bars; after picking a piece or an outfit the focus is on it.
+- Tests: `tests/e2e/rough-edges.spec.ts`.
 
 **Version 1.1.0** (2026-12-23). Tagged `v1.1.0`: the fixes below; Settings → About shows v1.1.0.
 

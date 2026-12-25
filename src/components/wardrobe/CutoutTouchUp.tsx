@@ -6,6 +6,7 @@ import { Button } from '@/components/common'
 import { paintStroke } from '@/services/image/maskTools'
 import type { CutoutMask } from '@/services/image/removeBackground'
 import type { ProcessedPhoto } from '@/services/image/processPhoto'
+import { useModalFocus } from '@/hooks/useModalFocus'
 import { cn } from '@/utils/cn'
 import { reportProblem } from '@/services/problems/report'
 
@@ -35,6 +36,7 @@ interface Point {
  * cut-out is composed again from it afterwards.
  */
 export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCancel, onDone }: CutoutTouchUpProps) {
+  const box = useModalFocus(onCancel, busy)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const photo = useRef<ImageData | null>(null)
   const areaRef = useRef<HTMLDivElement>(null)
@@ -214,7 +216,7 @@ export function CutoutTouchUp({ plain, outline, title = 'Touch up', busy, onCanc
 
   // On <body>, so no animated parent can trap it under the page's own bars.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex flex-col bg-black text-white animate-fade-in" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={box} tabIndex={-1} className="fixed inset-0 z-50 flex flex-col bg-black text-white outline-none animate-fade-in" role="dialog" aria-modal="true" aria-label={title}>
       <div className="pt-safe flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between px-4">
         <button type="button" onClick={onCancel} className="h-11 px-2 text-[15px] text-white/80 active:text-white" disabled={busy}>
           Cancel

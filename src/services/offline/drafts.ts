@@ -23,6 +23,10 @@ export interface Draft<T> {
   photo?: DraftPhotoChoice | null
   /** The optional back photo of a piece of clothing. */
   backPhoto?: DraftPhotoChoice | null
+  /** The id a new record is saved under: kept, so saving again after a reload can't add it twice. */
+  saveId?: string
+  /** It was being saved when last heard of, so it may be on the server already. */
+  sent?: boolean
   savedAt: number
 }
 

@@ -4,6 +4,12 @@ export function isNetworkError(error: { message?: string } | null | undefined): 
   return !!error?.message && /failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(error.message)
 }
 
+/** What to tell the owner when a save fails: a lost connection in plain words, not "Failed to fetch". */
+export function saveError(context: string, error: { message?: string } | null | undefined): Error {
+  if (isNetworkError(error)) return new Error(`${context}. Check your connection and try again.`)
+  return new Error(`${context}: ${error?.message ?? 'unknown error'}`)
+}
+
 /**
  * After a save failed: was it a lost connection? Then the save may have reached the server with
  * only the reply lost. Returns the record if it can be seen there, 'unknown' if it can't be told

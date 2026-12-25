@@ -6,7 +6,7 @@ import { outfitKeys, useOutfits } from '@/features/outfits/hooks'
 import { listRecentlyWornOutfitIds } from '@/features/outfits/api'
 import { comboKey, toCandidates, type History } from '@/services/recommendation/engine'
 import { clearRecommendationHistory, linkRecommendationToOutfit, listRecommendationHistory, logRecommendation } from './api'
-import { confirmChange, findItem, logWornToday } from '@/features/sync/changes'
+import { allWorn, confirmChange, findItem, logWornToday, sayAlreadyWorn } from '@/features/sync/changes'
 
 export const discoverKeys = {
   all: ['discover'] as const,
@@ -78,6 +78,7 @@ export function useMarkItemsWorn() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ itemIds, wornOn }: { itemIds: string[]; wornOn: string }) => {
+      if (allWorn(qc, itemIds, wornOn)) return sayAlreadyWorn(true)
       const names = itemIds.map((id) => findItem(qc, id)?.name).filter((n): n is string => !!n)
       const label = names.length === 1 ? names[0]! : `${itemIds.length} pieces`
       confirmChange('Logged as worn today', await logWornToday(qc, { kind: 'wear-items', itemIds, wornOn, setStatus: 'worn', label }, itemIds))

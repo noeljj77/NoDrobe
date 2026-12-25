@@ -166,12 +166,16 @@
     background: var(--c-bg);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* A field that gets the focus scrolls clear of the bars at the top and bottom, not under them. */
+    scroll-padding: calc(env(safe-area-inset-top) + 64px) 0 calc(env(safe-area-inset-bottom) + 104px);
   }
   body {
     @apply bg-bg font-sans text-text antialiased;
     min-height: 100dvh;
     overscroll-behavior-y: none;
     letter-spacing: -0.003em;
+    /* A long link or word wraps instead of making the page slide sideways. */
+    overflow-wrap: break-word;
     caret-color: var(--c-tint);
     accent-color: var(--c-ink);
   }

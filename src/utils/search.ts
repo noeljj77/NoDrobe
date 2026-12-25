@@ -30,9 +30,9 @@ export function normaliseText(s: string): string {
 
 const words = (s: string): string[] =>
   normaliseText(s)
-    .replace(/['’]/g, '') // Levi's = levis
+    .replace(/['’\u200c\u200d]/g, '') // Levi's = levis; joiners inside Hindi words
     .replace(/\bt[\s-](s(?:h(?:i(?:r(?:ts?)?)?)?)?)\b/g, 't$1') // t-shirt, t shirt, and half-typed "t-sh"
-    .split(/[^\p{L}\p{N}]+/u)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean)
 
 const singular = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)

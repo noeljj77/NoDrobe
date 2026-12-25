@@ -1,6 +1,6 @@
 import { getSupabase } from '@/services/supabase/client'
 import type { ProcessedPhoto } from '@/services/image/processPhoto'
-import { savedAnyway } from '@/services/supabase/network'
+import { savedAnyway, saveError } from '@/services/supabase/network'
 import { photoPaths } from '@/services/storage/paths'
 import { removePhotos, uploadPhotoSet } from '@/services/storage/upload'
 import type { WishlistItem, WishlistUpdate } from './types'
@@ -53,7 +53,7 @@ export async function createWishlistItem(input: {
   const saved = await savedAnyway(error ?? {}, () => entryWithPhoto(id, paths?.full ?? null))
   if (saved && saved !== 'unknown') return saved
   if (!saved && paths) await removePhotos([paths.full, paths.thumb])
-  throw new Error(`Couldn't save this wishlist item: ${error?.message ?? 'unknown error'}`)
+  throw saveError("Couldn't save this wishlist item", error)
 }
 
 export async function updateWishlistItem(id: string, patch: WishlistUpdate): Promise<WishlistItem> {

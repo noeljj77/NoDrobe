@@ -11,7 +11,7 @@ import { PhotoPicker } from '@/components/wardrobe/PhotoPicker'
 import { PhotoSlot } from '@/components/wardrobe/PhotoSlot'
 import { ItemForm } from '@/components/wardrobe/ItemForm'
 import { useAuth } from '@/app/providers/AuthProvider'
-import { createClothingItem } from '@/features/clothing/api'
+import { createClothingItem, getClothingItem } from '@/features/clothing/api'
 import { facetValues } from '@/features/clothing/filters'
 import { clothingKeys, useCacheItem, useCategories, useClothingItems } from '@/features/clothing/hooks'
 import { EMPTY_ITEM_FORM, toItemPayload, type ItemFormValues } from '@/features/clothing/schema'
@@ -26,9 +26,14 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useFormDraft } from '@/hooks/useFormDraft'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import type { Draft } from '@/services/offline/drafts'
+import { markScreen } from '@/utils/currentScreen'
 import { reportProblem } from '@/services/problems/report'
 
 const FORM_ID = 'add-item-form'
+
+/** A piece that was being saved when the app was closed or reloaded: did it get there? */
+const findSaved = async (d: Draft<ItemFormValues>) => (d.saveId ? (await getClothingItem(d.saveId))?.name : null)
 
 export function AddItemPage() {
   const [params] = useSearchParams()
@@ -61,6 +66,8 @@ function AddItem() {
   // Unfinished input (and the chosen photo) is kept on the phone until saved or discarded.
   const draft = useFormDraft<ItemFormValues>(
     fromWishlistId ? `item:from-wishlist:${fromWishlistId}` : batchId ? batchForm(batchId) : 'item:new',
+    // (One from the wishlist or a batch still has something to finish: saving again updates it.)
+    fromWishlistId || batchId ? undefined : findSaved,
   )
   useEffect(() => {
     if (!batchId) return
@@ -111,24 +118,27 @@ function AddItem() {
     } else setRestored('no')
   }
 
+  const restoredId = restored === 'yes' ? draft.draft?.saveId : undefined
+
   // Keep the photo as soon as it's chosen, with whatever has been typed so far.
   const { save: saveDraft } = draft
   const photo = photoStep.choice
   const backPhoto = backStep.choice
   useEffect(() => {
-    if (restored !== 'pending' && photo) saveDraft({ values: latest.current ?? restoredValues ?? defaults, photo, backPhoto })
-  }, [photo, backPhoto, restored, saveDraft, defaults, restoredValues])
+    if (restored !== 'pending' && photo) saveDraft({ values: latest.current ?? restoredValues ?? defaults, photo, backPhoto, saveId: itemId.current ?? restoredId })
+  }, [photo, backPhoto, restored, saveDraft, defaults, restoredValues, restoredId])
   const onValuesChange = useCallback(
     (values: ItemFormValues) => {
       latest.current = values
-      if (photo) saveDraft({ values, photo, backPhoto })
+      if (photo) saveDraft({ values, photo, backPhoto, saveId: itemId.current ?? restoredId })
     },
-    [saveDraft, photo, backPhoto],
+    [saveDraft, photo, backPhoto, restoredId],
   )
 
   const startOver = () => {
-    void draft.clear()
+    void draft.clear().then(draft.reopen)
     latest.current = null
+    itemId.current = null
     setRestoredValues(null)
     photoStep.clear()
     backStep.clear()
@@ -138,7 +148,7 @@ function AddItem() {
   const close = async () => {
     if (batchId) {
       // It stays in the list, as it was left.
-      if (photo) saveDraft({ values: latest.current ?? restoredValues ?? defaults, photo, backPhoto })
+      if (photo) saveDraft({ values: latest.current ?? restoredValues ?? defaults, photo, backPhoto, saveId: itemId.current ?? restoredId })
       await draft.flush()
       navigate('/wardrobe/batch', { replace: true })
       return
@@ -153,9 +163,12 @@ function AddItem() {
     const back = backStep.settle()
     if (!user || !front) return
     setProgress(0)
+    const stillHere = markScreen()
+    const id = (itemId.current ??= restoredId ?? crypto.randomUUID())
+    if (photo) await draft.sending({ values, photo, backPhoto, saveId: id })
     try {
       const item = await createClothingItem({
-        id: (itemId.current ??= crypto.randomUUID()),
+        id,
         userId: user.id,
         values: toItemPayload(values),
         photo: front,
@@ -170,7 +183,7 @@ function AddItem() {
         void removeBatchEntry(batchId)
         const next = nextBatchEntry(batchId)
         toast.success(`${item.name} added`, { description: next ? `${batchCount()} more to go` : undefined })
-        navigate(next ? `/wardrobe/new?batch=${next.id}` : '/wardrobe', { replace: true })
+        if (stillHere()) navigate(next ? `/wardrobe/new?batch=${next.id}` : '/wardrobe', { replace: true })
         return
       }
       if (fromWishlist) {
@@ -180,14 +193,15 @@ function AddItem() {
           // The piece is saved; only the wishlist link failed. Not worth blocking on.
         }
         toast.success(`${item.name} is now in your wardrobe`)
-        navigate(`/wardrobe/${item.id}`, { replace: true })
+        if (stillHere()) navigate(`/wardrobe/${item.id}`, { replace: true })
         return
       }
       toast.success(`${item.name} added to your wardrobe`, {
         action: { label: 'Add another', onClick: () => navigate('/wardrobe/new') },
       })
-      navigate('/wardrobe', { replace: true })
+      if (stillHere()) navigate('/wardrobe', { replace: true })
     } catch (e) {
+      draft.resume()
       reportProblem('add piece: not saved', e)
       setProgress(null)
       toast.error(e instanceof Error ? e.message : "Couldn't save this item. Try again.")

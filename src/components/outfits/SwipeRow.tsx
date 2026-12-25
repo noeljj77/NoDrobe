@@ -116,6 +116,7 @@ export const SwipeRow = memo(function SwipeRow({ id, label, emptyText, options, 
                 key={item.id}
                 type="button"
                 tabIndex={worn ? 0 : -1}
+                data-worn={worn ? item.id : undefined}
                 aria-label={worn ? `${item.name}, browse all` : `Choose ${item.name}`}
                 disabled={locked && !worn}
                 onClick={() => (worn ? onBrowse(id) : go(i))}

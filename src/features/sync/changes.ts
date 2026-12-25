@@ -17,16 +17,45 @@ export async function queueChange(change: OutboxChange): Promise<void> {
 
 /** Toast that says whether the change is already on its way or waiting for a connection. */
 export function confirmChange(message: string, undo?: () => void | Promise<void>) {
-  toast.success(message, {
+  const id = toast.success(message, {
     description: navigator.onLine ? undefined : "Saved on this phone. It syncs when you're back online.",
+    // With an Undo it's closed below, so it never goes while someone is on it.
+    duration: undo ? Infinity : undefined,
     action: undo && { label: 'Undo', onClick: () => void Promise.resolve(undo()).catch((e: Error) => toast.error(e.message)) },
   })
+  if (undo) closeWhenLeft(id)
+}
+
+/** Time to reach Undo by touch, and by keyboard (it's many Tabs away). */
+const UNDO_MS = 6000
+const UNDO_KEYBOARD_MS = 20_000
+
+/** Close a message after a while, but not while it has the focus or the pointer, or the app is in the background. */
+function closeWhenLeft(id: string | number) {
+  const byKeyboard = !!document.activeElement?.matches(':focus-visible')
+  const check = () => {
+    const inUse = document.hidden || !!document.querySelector('[data-sonner-toaster]')?.matches(':hover, :focus-within')
+    if (inUse) setTimeout(check, 1500)
+    else toast.dismiss(id)
+  }
+  setTimeout(check, byKeyboard ? UNDO_KEYBOARD_MS : UNDO_MS)
+}
+
+/** Every piece already counts as worn that day: say so rather than claim something was logged. */
+export function sayAlreadyWorn(isToday: boolean) {
+  const day = isToday ? 'today' : 'that day'
+  toast(`Already worn ${day}`, { description: `Every piece here is already logged for ${day}. Each counts once a day, so nothing was added.`, duration: 6000 })
 }
 
 // ------------------------------------------------------------ cache helpers
 
 export function findItem(qc: QueryClient, id: string): ClothingItem | undefined {
-  return qc.getQueryData<ClothingItem>(['clothing', 'detail', id]) ?? qc.getQueryData<ClothingItem[]>(['clothing', 'list'])?.find((i) => i.id === id)
+  const detail = qc.getQueryData<ClothingItem>(['clothing', 'detail', id])
+  const listed = qc.getQueryData<ClothingItem[]>(['clothing', 'list'])?.find((i) => i.id === id)
+  if (!detail || !listed) return detail ?? listed
+  // A piece's own screen, opened a while ago, may hold an older copy than the list (or the other way round).
+  const at = (key: readonly string[]) => qc.getQueryState(key)?.dataUpdatedAt ?? 0
+  return at(['clothing', 'list']) > at(['clothing', 'detail', id]) ? listed : detail
 }
 
 export function findOutfit(qc: QueryClient, id: string): OutfitWithItems | undefined {
@@ -74,6 +103,30 @@ export function showWear(qc: QueryClient, itemIds: readonly string[], wornOn: st
     const missing = itemIds.filter((id) => !rows.some((r) => r.clothing_item_id === id && r.worn_on === wornOn))
     qc.setQueryData<WearRow[]>(key, [...rows, ...missing.map((id) => ({ clothing_item_id: id, outfit_id: outfitId, worn_on: wornOn }))])
   }
+}
+
+/** Is every one of these pieces already logged as worn that day? Then logging them again adds nothing. */
+export function allWorn(qc: QueryClient, itemIds: readonly string[], wornOn: string): boolean {
+  const logged = new Set(
+    qc.getQueriesData<WearRow[]>({ queryKey: ['calendar', 'wear'] }).flatMap(([, rows]) => (rows ?? []).filter((r) => r.worn_on === wornOn).map((r) => r.clothing_item_id)),
+  )
+  return itemIds.length > 0 && itemIds.every((id) => logged.has(id) || findItem(qc, id)?.last_worn_on === wornOn)
+}
+
+/** Take a removed wear out of everything loaded, so nothing goes on believing the pieces were worn that day. */
+export function showWearRemoved(qc: QueryClient, itemIds: readonly string[], wornOn: string) {
+  for (const [key, rows] of qc.getQueriesData<WearRow[]>({ queryKey: ['calendar', 'wear'] }))
+    if (rows) qc.setQueryData<WearRow[]>(key, rows.filter((r) => r.worn_on !== wornOn || !itemIds.includes(r.clothing_item_id)))
+  const before = (id: string) =>
+    qc
+      .getQueriesData<WearRow[]>({ queryKey: ['calendar', 'wear'] })
+      .flatMap(([, rows]) => (rows ?? []).filter((r) => r.clothing_item_id === id && r.worn_on < wornOn).map((r) => r.worn_on))
+      .sort()
+      .at(-1) ?? null
+  patchItems(qc, itemIds, (i) => ({
+    wear_count: Math.max(0, i.wear_count - 1),
+    last_worn_on: i.last_worn_on === wornOn ? before(i.id) : i.last_worn_on,
+  }))
 }
 
 /** Set laundry status on several pieces: shown at once and queued. Returns how to put them back. */

@@ -1,6 +1,6 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { getSupabase } from '@/services/supabase/client'
-import { savedAnyway } from '@/services/supabase/network'
+import { savedAnyway, saveError } from '@/services/supabase/network'
 import { itemPhotoPaths } from '@/services/storage/paths'
 import { removePhotos, uploadFiles } from '@/services/storage/upload'
 import type { ProcessedPhoto } from '@/services/image/processPhoto'
@@ -118,7 +118,7 @@ export async function createClothingItem(input: {
   if (saved && saved !== 'unknown') return saved
   // Don't leave orphaned photos behind if the row couldn't be saved.
   if (!saved) await removePhotos(Object.values(photos))
-  throw new Error(`Couldn't save this item: ${error?.message ?? 'unknown error'}`)
+  throw saveError("Couldn't save this item", error)
 }
 
 export async function updateClothingItem(id: string, patch: ClothingItemUpdate): Promise<ClothingItem> {

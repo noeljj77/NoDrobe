@@ -4,6 +4,7 @@ import { RotateCcw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/common'
 import { CUTOUT_BACKING } from '@/services/image/cutout'
 import { rotatedSize } from '@/services/image/rotate'
+import { useModalFocus } from '@/hooks/useModalFocus'
 import { cn } from '@/utils/cn'
 
 interface CutoutRotateProps {
@@ -31,6 +32,7 @@ const normal = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
  * it stays on its plain backing, so there are never empty corners.
  */
 export function CutoutRotate({ src, width, height, turn, title = 'Rotate', busy, onCancel, onDone }: CutoutRotateProps) {
+  const box = useModalFocus(onCancel, busy)
   const [quarter, setQuarter] = useState(() => Math.round(turn / 90) * 90)
   const [tilt, setTilt] = useState(() => turn - Math.round(turn / 90) * 90)
   const total = normal(quarter + tilt)
@@ -57,7 +59,7 @@ export function CutoutRotate({ src, width, height, turn, title = 'Rotate', busy,
   const shrink = Math.min(1, width / turned.width, height / turned.height)
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex flex-col bg-black text-white animate-fade-in" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={box} tabIndex={-1} className="fixed inset-0 z-50 flex flex-col bg-black text-white outline-none animate-fade-in" role="dialog" aria-modal="true" aria-label={title}>
       <div className="pt-safe flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between px-4">
         <button type="button" onClick={onCancel} className="h-11 px-2 text-[15px] text-white/80 active:text-white" disabled={busy}>
           Cancel

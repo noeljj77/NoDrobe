@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -6,6 +6,7 @@ import { ChevronDown, Plus, Shuffle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, ButtonLink, Chip, ChipRow, EmptyState, FormRow, IconButton, ListGroup, MenuSelect, Switch, TextArea } from '@/components/common'
 import { FocusScreen } from '@/components/layout/FocusLayout'
+import { DraftRestoredNotice } from '@/components/layout/DraftNotices'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { ItemPickerSheet } from '@/components/outfits/ItemPickerSheet'
 import { RatingInput } from '@/components/outfits/Rating'
@@ -19,14 +20,31 @@ import { MAX_OUTFIT_ITEMS, paletteOf, selectionFromOutfit, suggestOutfitName } f
 import { useItemMap, useOutfit, useSaveOutfit } from '@/features/outfits/hooks'
 import { ROLE_BY_ID, roleForItem } from '@/features/outfits/roles'
 import { EMPTY_OUTFIT_FORM, outfitFormSchema, outfitToFormValues, type OutfitFormValues } from '@/features/outfits/schema'
-import { addRow, loadLayout, optionsFor, rowsFromSelection, saveLayout, selectionOf, shuffleRows, startRows, suggestPieces, type StudioRow } from '@/features/outfits/studio'
+import { addRow, loadLayout, optionsFor, rowsFromDraft, rowsFromSelection, saveLayout, selectionOf, shuffleRows, startRows, suggestPieces, type StudioRow } from '@/features/outfits/studio'
 import type { OutfitRole } from '@/features/outfits/types'
 import { newSeed } from '@/services/recommendation/random'
+import { findAttempt, type OutfitAttempt } from '@/features/outfits/api'
+import { useRestorableDraft } from '@/hooks/useFormDraft'
+import type { Draft } from '@/services/offline/drafts'
+import { markScreen } from '@/utils/currentScreen'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useGoBack } from '@/hooks/useGoBack'
 import { reportProblem } from '@/services/problems/report'
 
 const FORM_ID = 'outfit-form'
+
+/** An unfinished outfit, kept on the phone. */
+interface OutfitDraft {
+  form: OutfitFormValues
+  rows: StudioRow[]
+  /** The name was typed, not suggested. */
+  named: boolean
+  /** How it was being saved, if it was. */
+  attempt?: OutfitAttempt
+}
+
+/** An outfit that was being saved when the app was closed or reloaded: did it get there? */
+const findSaved = async (d: Draft<OutfitDraft>) => (d.values.attempt ? (await findAttempt(d.values.attempt))?.name : null)
 
 /** /outfits/new (optionally ?item=<id> to start from a piece) and /outfits/:id/edit */
 export function OutfitBuilderPage() {
@@ -39,7 +57,10 @@ export function OutfitBuilderPage() {
   const { map, data: items, isPending: itemsPending } = useItemMap()
   const { index: categories, isPending: categoriesPending } = useCategories()
 
-  if (itemsPending || categoriesPending || (editing && outfit.isPending)) return <PageSkeleton />
+  const startId = params.get('item')
+  const draft = useRestorableDraft<OutfitDraft>(id ? `outfit:${id}` : startId ? `outfit:new:${startId}` : 'outfit:new', undefined, undefined, id ? undefined : findSaved)
+
+  if (!draft.ready || itemsPending || categoriesPending || (editing && outfit.isPending)) return <PageSkeleton />
   if (editing && !outfit.data) {
     return (
       <FocusScreen title="Edit outfit" onClose={() => navigate('/outfits')}>
@@ -49,13 +70,18 @@ export function OutfitBuilderPage() {
   }
 
   const layout = loadLayout()
-  const startItem = params.get('item') ? map.get(params.get('item')!) : undefined
+  const startItem = startId ? map.get(startId) : undefined
+  const kept = draft.values
 
   return (
     <Builder
+      key={draft.restored ? 'draft' : 'saved'}
+      draft={draft}
       outfitId={id ?? null}
       initialRows={() =>
-        editing
+        kept
+          ? rowsFromDraft(kept.rows, (itemId) => map.has(itemId))
+          : editing
           ? rowsFromSelection(selectionFromOutfit(outfit.data!.outfit_items).filter((s) => map.has(s.itemId)))
           : startRows(layout, items ?? [], categories, startItem, suggestPieces(layout, items ?? [], categories, toDateKey(new Date()), newSeed(), startItem))
       }
@@ -68,6 +94,7 @@ export function OutfitBuilderPage() {
 }
 
 interface BuilderProps {
+  draft: ReturnType<typeof useRestorableDraft<OutfitDraft>>
   outfitId: string | null
   initialRows: () => StudioRow[]
   initialValues: OutfitFormValues
@@ -81,16 +108,17 @@ type Browsing = { rowKey: string | null; role: OutfitRole | 'any'; title: string
 
 const EMPTY_TEXT: Partial<Record<OutfitRole, string>> = { top: 'No tops yet', bottom: 'No bottoms yet', footwear: 'No footwear yet' }
 
-function Builder({ outfitId, initialRows, initialValues, items, itemMap, categories }: BuilderProps) {
+function Builder({ draft, outfitId, initialRows, initialValues, items, itemMap, categories }: BuilderProps) {
   const navigate = useNavigate()
   const goBack = useGoBack(outfitId ? `/outfits/${outfitId}` : '/outfits')
-  const save = useSaveOutfit()
+  const save = useSaveOutfit({ form: true, earlier: draft.values?.attempt })
   const [rows, setRows] = useState(initialRows)
-  const [touched, setTouched] = useState(false)
+  const [touched, setTouched] = useState(draft.restored)
   const [browsing, setBrowsing] = useState<Browsing | null>(null)
 
-  const form = useForm<OutfitFormValues>({ resolver: zodResolver(outfitFormSchema), defaultValues: initialValues })
-  const { register, control, handleSubmit, setValue, getFieldState, formState } = form
+  const form = useForm<OutfitFormValues>({ resolver: zodResolver(outfitFormSchema), defaultValues: draft.values?.form ?? initialValues })
+  const { register, control, handleSubmit, setValue, getValues, subscribe, formState } = form
+  const named = useRef(!!outfitId || !!draft.values?.named)
   const occasion = useWatch({ control, name: 'occasion' })
 
   const selection = useMemo(() => selectionOf(rows), [rows])
@@ -100,9 +128,31 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
 
   // Suggest a name ("Navy & white casual") for new outfits until the user types one.
   useEffect(() => {
-    if (outfitId || getFieldState('name').isDirty) return
+    if (named.current) return
     setValue('name', suggestOutfitName(palette, occasion))
-  }, [outfitId, palette, occasion, setValue, getFieldState])
+  }, [palette, occasion, setValue])
+
+  // Kept on the phone from the first change until saved or cancelled.
+  const { save: saveDraft } = draft
+  const attempt = useRef(draft.values?.attempt)
+  const keep = useCallback(
+    () => saveDraft({ values: { form: getValues(), rows, named: named.current, attempt: attempt.current } }),
+    [saveDraft, getValues, rows],
+  )
+  useEffect(() => {
+    if (touched) keep()
+  }, [touched, keep])
+  useEffect(() => {
+    return subscribe({
+      formState: { values: true },
+      callback: ({ name, type }) => {
+        if (type !== 'change') return // set by the app, not typed
+        if (name === 'name') named.current = true
+        setTouched(true)
+        keep()
+      },
+    })
+  }, [subscribe, keep])
 
   const change = useCallback((next: (rows: StudioRow[]) => StudioRow[]) => {
     setRows(next)
@@ -120,8 +170,18 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
     [],
   )
 
+  // After choosing in the sheet, the focus goes to the chosen piece. (The sheet gives it back to the one it
+  // was opened from, by now off to the side, where Return would swap the old piece back in.)
+  const picked = useRef<string | null>(null)
+  useEffect(() => {
+    if (!picked.current) return
+    document.querySelector<HTMLElement>(`[data-worn="${picked.current}"]`)?.focus({ preventScroll: true })
+    picked.current = null
+  }, [rows, browsing])
+
   const onPick = (item: ClothingItem) => {
     if (!browsing) return
+    picked.current = item.id
     const { rowKey, role } = browsing
     setBrowsing(null)
     if (rowKey) {
@@ -155,7 +215,8 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
   const canShuffle = rows.some((r) => !r.locked && (options.get(r.key)?.length ?? 0) > 1)
 
   const close = () => {
-    if ((touched || formState.isDirty) && !window.confirm('Discard this outfit? Your changes will be lost.')) return
+    if (touched && !window.confirm('Discard this outfit? Your changes will be lost.')) return
+    void draft.clear()
     goBack()
   }
 
@@ -164,13 +225,25 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
       toast.error('Add at least one piece of clothing')
       return
     }
+    const stillHere = markScreen()
     try {
-      const saved = await save.mutateAsync({ id: outfitId, values, selection })
+      const saved = await save.mutateAsync({
+        id: outfitId,
+        values,
+        selection,
+        onSend: (sent) => {
+          attempt.current = sent
+          return draft.sending({ values: { form: values, rows, named: named.current, attempt: sent } })
+        },
+      })
+      void draft.clear() // saved: never wait for the phone's own storage
       if (!outfitId) saveLayout(rows)
       toast.success(outfitId ? 'Outfit saved' : `${saved.name} created`)
+      if (!stillHere()) return
       if (outfitId) goBack()
       else navigate(`/outfits/${saved.id}`, { replace: true })
     } catch (e) {
+      draft.resume()
       reportProblem('outfit: not saved', e)
       toast.error(e instanceof Error ? e.message : "Couldn't save this outfit")
     }
@@ -192,6 +265,7 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
         </Button>
       }
     >
+      {draft.restored && <DraftRestoredNotice onStartOver={draft.startOver} />}
       {/* The outfit, top to toe. Same colour as the photos' backing, so the pieces lie on one surface. */}
       <section aria-label="Outfit" className="-mx-5 -mt-4 bg-well pt-3 sm:mx-0 sm:mt-0 sm:rounded-[20px] dark:bg-transparent">
         {rows.map((r) => {
@@ -235,7 +309,7 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
         </ChipRow>
       </div>
 
-      <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7">
+      <form id={FORM_ID} onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="mt-7">
         <ListGroup title="Details">
           <FormRow label="Name" error={formState.errors.name?.message}>
             <input
@@ -265,13 +339,13 @@ function Builder({ outfitId, initialRows, initialValues, items, itemMap, categor
           />
         </ListGroup>
 
-        <details open={!!(initialValues.tags.length || initialValues.description)} className="group rounded-[20px] bg-field">
+        <details open={!!(formState.defaultValues?.tags?.length || formState.defaultValues?.description)} className="group rounded-[20px] bg-field">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-[17px] [&::-webkit-details-marker]:hidden">
             Tags and notes
             <ChevronDown className="size-5 text-muted transition-transform group-open:rotate-180" strokeWidth={2} aria-hidden />
           </summary>
           <div className="flex flex-col gap-6 px-4 pt-2 pb-5 [--c-field:var(--c-fill)]">
-            <Controller control={control} name="tags" render={({ field }) => <TagInput label="Tags" value={field.value} onChange={field.onChange} error={formState.errors.tags?.message} />} />
+            <Controller control={control} name="tags" render={({ field }) => <TagInput label="Tags" value={field.value} onChange={field.onChange} inputRef={field.ref} error={formState.errors.tags?.message} />} />
             <TextArea label="Notes" error={formState.errors.description?.message} {...register('description')} />
           </div>
         </details>

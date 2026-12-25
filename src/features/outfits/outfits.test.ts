@@ -1,3 +1,4 @@
+import { clip } from '@/utils/clip'
 import { describe, expect, it } from 'vitest'
 import { indexCategories, type Category, type ClothingItem } from '@/features/clothing/types'
 import { uniqueOutfitName, orderSelection, paletteOf, selectionFromOutfit, suggestOutfitName } from './builder'
@@ -87,6 +88,13 @@ describe('outfit form', () => {
   })
   it('parses comma-separated tags without duplicates', () => {
     expect(parseTags(' rainy day, Rainy Day ,,  layered ', ['summer'])).toEqual(['summer', 'rainy day', 'layered'])
+  })
+
+  it('never cuts a long tag (half an emoji could not be saved): the form points it out', () => {
+    const tag = 'Goa beach holiday 2027 🌴🌊'
+    expect(parseTags(tag)).toEqual([tag])
+    expect(outfitFormSchema.safeParse({ ...EMPTY_OUTFIT_FORM, name: 'Goa', tags: [tag] }).success).toBe(false)
+    expect(clip('Goa beach holiday 2027 🌴🌊', 24)).toBe('Goa beach holiday 2027 ')
   })
 })
 

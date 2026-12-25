@@ -40,11 +40,11 @@ export function outfitToFormValues(o: Outfit): OutfitFormValues {
   }
 }
 
-/** Split typed tags on commas, trim, drop empties and case-insensitive duplicates. */
+/** Split typed tags on commas, trim, drop empties and case-insensitive duplicates. Nothing is cut: a tag that's too long is pointed out instead. */
 export function parseTags(input: string, existing: readonly string[] = []): string[] {
   const out = [...existing]
   for (const raw of input.split(',')) {
-    const tag = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_TAG_LENGTH)
+    const tag = raw.trim().replace(/\s+/g, ' ')
     if (tag && !out.some((t) => t.toLowerCase() === tag.toLowerCase())) out.push(tag)
   }
   return out.slice(0, MAX_TAGS)

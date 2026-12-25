@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import Cropper, { type Area, type MediaSize } from 'react-easy-crop'
 import { RotateCw } from 'lucide-react'
 import { Button } from '@/components/common'
+import { useModalFocus } from '@/hooks/useModalFocus'
 import { useObjectUrl } from '@/hooks/useObjectUrl'
 import type { PixelCrop } from '@/services/image/processPhoto'
 import { coverZoom, frameSize } from '@/services/image/rotate'
@@ -32,6 +33,10 @@ const degrees = (d: number) => `${d < 0 ? '−' : ''}${Math.abs(d)}°`
  */
 export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame the piece' }: PhotoCropperProps) {
   const src = useObjectUrl(file)
+  const box = useModalFocus(onCancel, busy)
+  /** The photo that couldn't be shown, if any: damaged, or a kind this browser can't open. */
+  const [broken, setBroken] = useState<string | null>(null)
+  const unreadable = !!src && broken === src
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
   const [quarter, setQuarter] = useState(0)
@@ -61,7 +66,7 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
 
   // On <body>: inside the page's animated area it would stretch to the whole form and sit under its bars.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label="Crop photo">
+    <div ref={box} tabIndex={-1} className="fixed inset-0 z-50 flex flex-col bg-black text-white outline-none" role="dialog" aria-modal="true" aria-label="Crop photo">
       <div className="pt-safe flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between px-4">
         <button type="button" onClick={onCancel} className="h-11 px-2 text-[15px] text-white/80 active:text-white" disabled={busy}>
           Cancel
@@ -79,9 +84,16 @@ export function PhotoCropper({ file, onCancel, onConfirm, busy, title = 'Frame t
       </div>
 
       <div ref={areaRef} className="relative flex-1">
-        {src && (
+        {unreadable && (
+          <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 px-10 text-center">
+            <p className="text-[17px] font-semibold">This photo can't be opened</p>
+            <p className="text-[15px] text-white/70">The file may be damaged. Cancel and choose another one.</p>
+          </div>
+        )}
+        {src && !unreadable && (
           <Cropper
             image={src}
+            mediaProps={{ onError: () => setBroken(src) }}
             crop={crop}
             zoom={zoom}
             maxZoom={MAX_ZOOM}

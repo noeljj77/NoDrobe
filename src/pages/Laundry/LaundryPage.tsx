@@ -9,12 +9,14 @@ import type { ClothingItem } from '@/features/clothing/types'
 import { useSetLaundry } from '@/features/laundry/hooks'
 import { groupLaundry } from '@/features/laundry/laundry'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useOneTapPerSpot } from '@/hooks/useOneTapPerSpot'
 
 export function LaundryPage() {
   useDocumentTitle('Laundry')
   const { data, isPending, error } = useClothingItems()
   const { worn, inLaundry } = useMemo(() => groupLaundry(data ?? []), [data])
   const set = useSetLaundry()
+  const oneTap = useOneTapPerSpot()
 
   return (
     <>
@@ -27,7 +29,7 @@ export function LaundryPage() {
         ) : worn.length + inLaundry.length === 0 ? (
           <EmptyState icon={<Sparkles />} title="Everything is clean" description="Pieces you wear show up here, so you can send them to the laundry and mark them clean after washing." />
         ) : (
-          <div className="space-y-9">
+          <div className="space-y-9" onClickCapture={oneTap}>
             <Group
               title="In the laundry"
               items={inLaundry}

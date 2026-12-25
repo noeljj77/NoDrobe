@@ -1,12 +1,13 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useClothingItems } from '@/features/clothing/hooks'
 import type { ClothingItem } from '@/features/clothing/types'
-import { countUpcomingPlans, deleteOutfit, getOutfit, getOutfitWearDates, listOutfits, listRecentlyWornOutfitIds, saveOutfit } from './api'
+import { countUpcomingPlans, deleteOutfit, getOutfit, getOutfitWearDates, listOutfits, listRecentlyWornOutfitIds, saveOutfit, findAttempt, samePieces, type OutfitAttempt } from './api'
 import { toDateKey } from '@/features/calendar/calendarGrid'
-import { confirmChange, findOutfit, logWornToday, patchOutfit, queueFieldChange } from '@/features/sync/changes'
-import type { OutfitWithItems } from './types'
+import { allWorn, confirmChange, findOutfit, logWornToday, patchOutfit, queueFieldChange, sayAlreadyWorn } from '@/features/sync/changes'
+import type { OutfitFormValues } from './schema'
+import type { OutfitWithItems, Selection } from './types'
 
 export const outfitKeys = {
   all: ['outfits'] as const,
@@ -66,11 +67,34 @@ function useInvalidateOutfitDependents() {
   }
 }
 
-export function useSaveOutfit() {
+/**
+ * Save an outfit. When a new one fails, trying again first looks whether it was saved after all and
+ * then updates it, so a lost reply never makes two. `form`: this screen makes a single outfit, so a
+ * second try is the same one even with other pieces; `earlier` is a try from before a reload.
+ */
+export function useSaveOutfit({ form = false, earlier = null }: { form?: boolean; earlier?: OutfitAttempt | null } = {}) {
   const qc = useQueryClient()
+  const unsure = useRef<OutfitAttempt | null>(earlier)
   const invalidate = useInvalidateOutfitDependents()
   return useMutation({
-    mutationFn: saveOutfit,
+    mutationFn: async (input: { id: string | null; values: OutfitFormValues; selection: Selection[]; onSend?: (attempt: OutfitAttempt) => Promise<void> }) => {
+      if (input.id) return saveOutfit(input)
+      const attempt: OutfitAttempt = {
+        name: input.values.name.trim(),
+        itemIds: input.selection.map((s) => s.itemId),
+        known: (qc.getQueryData<OutfitWithItems[]>(outfitKeys.list()) ?? []).map((o) => o.id),
+      }
+      const last = unsure.current && (form || samePieces(unsure.current, attempt)) ? unsure.current : null
+      if (last) {
+        attempt.known = last.known
+        attempt.id = (await findAttempt(last))?.id
+      }
+      unsure.current = attempt
+      await input.onSend?.(attempt)
+      const saved = await saveOutfit({ ...input, id: attempt.id ?? null, attempt })
+      unsure.current = null
+      return saved
+    },
     onSuccess: (outfit) => {
       qc.setQueryData(outfitKeys.detail(outfit.id), outfit)
       qc.setQueryData<OutfitWithItems[]>(outfitKeys.list(), (list) => {
@@ -120,10 +144,12 @@ export function useMarkOutfitWorn() {
       if (!outfit) throw new Error("This outfit isn't loaded yet. Try again in a moment.")
       // Pieces only become "worn" for today's outfit (logging an earlier day keeps a wash since).
       const isToday = wornOn === toDateKey(new Date())
+      const itemIds = outfit.outfit_items.map((i) => i.clothing_item_id)
+      if (allWorn(qc, itemIds, wornOn)) return sayAlreadyWorn(isToday)
       const undo = await logWornToday(
         qc,
         { kind: 'wear-outfit', outfitId: id, wornOn, setStatus: isToday ? 'worn' : null, label: outfit.name },
-        outfit.outfit_items.map((i) => i.clothing_item_id),
+        itemIds,
       )
       // An earlier day is logged from the calendar, which has its own remove button.
       confirmChange(isToday ? 'Logged as worn today' : 'Logged as worn', isToday ? undo : undefined)

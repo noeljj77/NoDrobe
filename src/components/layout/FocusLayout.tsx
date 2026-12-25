@@ -37,7 +37,7 @@ export function FocusScreen({ title, onClose, closeLabel = 'Close', footer, acti
           <div className="justify-self-end">{action}</div>
         </div>
       </header>
-      <main className="flex-1 animate-rise px-5 pt-4 pb-8">{children}</main>
+      <main tabIndex={-1} className="flex-1 outline-none animate-rise px-5 pt-4 pb-8">{children}</main>
       {footer && (
         <div className="sticky bottom-0 z-30 border-t border-line/60 bg-bar px-5 pt-2.5 pb-[max(env(safe-area-inset-bottom),12px)] backdrop-blur-xl backdrop-saturate-[1.8]">
           {footer}

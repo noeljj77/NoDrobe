@@ -26,4 +26,11 @@ describe('matchesWords', () => {
     expect(matchesWords('cafe', ['Café blazer'])).toBe(true)
     expect(matchesWords('belts', ['Black belt'])).toBe(true)
   })
+
+  it('reads Hindi and similar words whole, vowel signs included', () => {
+    expect(matchesWords('लाल', ['नीला कुर्ता'])).toBe(false)
+    expect(matchesWords('काला', ['नीला कुर्ता'])).toBe(false)
+    expect(matchesWords('नीला', ['नीला कुर्ता'])).toBe(true)
+    expect(matchesWords('कुर्', ['नीला कुर्ता'])).toBe(true)
+  })
 })

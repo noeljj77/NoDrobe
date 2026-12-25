@@ -1,18 +1,28 @@
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { X } from 'lucide-react'
-import { MAX_TAGS, parseTags } from '@/features/outfits/schema'
+import { cn } from '@/utils/cn'
+import { MAX_TAG_LENGTH, MAX_TAGS, parseTags } from '@/features/outfits/schema'
 
 interface TagInputProps {
   label: string
   value: string[]
   onChange: (tags: string[]) => void
   error?: string
+  /** So the form can move to this field when it needs attention. */
+  inputRef?: Ref<HTMLInputElement>
 }
 
-/** Free-form tags: type and press Return or comma; tap a tag to remove it. */
-export function TagInput({ label, value, onChange, error }: TagInputProps) {
+/** Free-form tags: type and press Return or comma; tap a tag to remove it. One that's too long goes back into the field to shorten. */
+export function TagInput({ label, value, onChange, error, inputRef }: TagInputProps) {
   const id = useId()
   const [draft, setDraft] = useState('')
+  const tooLong = value.find((t) => t.length > MAX_TAG_LENGTH)
+  // The long tag pushes the field down, maybe under the Save bar: keep the message in sight.
+  const message = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (tooLong) message.current?.scrollIntoView({ block: 'nearest' })
+  }, [tooLong])
+  const problem = tooLong ? `Tags can be up to ${MAX_TAG_LENGTH} characters. Tap the long one to shorten it.` : error
 
   const commit = () => {
     if (!draft.trim()) return
@@ -39,29 +49,40 @@ export function TagInput({ label, value, onChange, error }: TagInputProps) {
           <button
             key={tag}
             type="button"
-            onClick={() => onChange(value.filter((t) => t !== tag))}
-            className="inline-flex h-9 items-center gap-1 rounded-full bg-surface px-3 text-[15px] dark:bg-well"
-            aria-label={`Remove tag ${tag}`}
+            onClick={(e) => {
+              onChange(value.filter((t) => t !== tag))
+              if (tag.length <= MAX_TAG_LENGTH) return
+              setDraft(tag)
+              e.currentTarget.parentElement?.querySelector('input')?.focus()
+            }}
+            className={cn(
+              'inline-flex min-h-9 max-w-full items-center gap-1 rounded-[1.125rem] bg-surface px-3 py-1 text-left text-[15px] dark:bg-well',
+              tag.length > MAX_TAG_LENGTH && 'text-danger',
+            )}
+            aria-label={tag.length > MAX_TAG_LENGTH ? `Shorten tag ${tag}` : `Remove tag ${tag}`}
           >
-            {tag}
-            <X className="size-3.5 text-muted" aria-hidden />
+            <span className="min-w-0">{tag}</span>
+            <X className="size-3.5 shrink-0 text-muted" aria-hidden />
           </button>
         ))}
         <input
           id={id}
+          ref={inputRef}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? `${id}-problem` : undefined}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
           onBlur={commit}
           enterKeyHint="done"
-          disabled={value.length >= MAX_TAGS}
+          disabled={value.length >= MAX_TAGS && !draft}
           placeholder={value.length ? '' : 'e.g. rainy day, layered'}
-          className="h-9 min-w-[8rem] flex-1 bg-transparent px-2 text-[15px] outline-none placeholder:text-muted"
+          className="h-9 min-w-[8rem] flex-1 bg-transparent px-2 outline-none placeholder:text-muted"
         />
       </div>
-      {error && (
-        <p role="alert" className="text-[13px] text-danger">
-          {error}
+      {problem && (
+        <p ref={message} id={`${id}-problem`} role="alert" className="text-[13px] text-danger">
+          {problem}
         </p>
       )}
     </div>

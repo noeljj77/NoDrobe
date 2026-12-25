@@ -16,6 +16,8 @@ import { useDeleteOutfit, useItemMap, useMarkOutfitWorn, useOutfit, useOutfitQui
 import { ROLE_BY_ID } from '@/features/outfits/roles'
 import { outfitToFormValues } from '@/features/outfits/schema'
 import type { OutfitWithItems } from '@/features/outfits/types'
+import { markScreen } from '@/utils/currentScreen'
+import { clip } from '@/utils/clip'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useGoBack } from '@/hooks/useGoBack'
 import { getColour } from '@/services/colour/palette'
@@ -71,15 +73,16 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
   const lastWorn = wearDates[0]
 
   const duplicate = async () => {
+    const stillHere = markScreen()
     try {
       const values = outfitToFormValues(outfit)
       const copy = await save.mutateAsync({
         id: null,
-        values: { ...values, name: `${outfit.name} (copy)`.slice(0, 80), is_favourite: false },
+        values: { ...values, name: `${clip(outfit.name, 73)} (copy)`, is_favourite: false },
         selection: orderSelection(selectionFromOutfit(outfit.outfit_items)).filter((s) => items.has(s.itemId)),
       })
       toast.success('Outfit duplicated', { action: { label: 'Edit copy', onClick: () => navigate(`/outfits/${copy.id}/edit`) } })
-      navigate(`/outfits/${copy.id}`)
+      if (stillHere()) navigate(`/outfits/${copy.id}`)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't duplicate this outfit")
     }
@@ -181,7 +184,7 @@ function OutfitDetail({ outfit, items, backTo }: { outfit: OutfitWithItems; item
           {outfit.tags.length > 0 && (
             <div className="mt-6 flex flex-wrap gap-1.5" aria-label="Tags">
               {outfit.tags.map((t) => (
-                <span key={t} className="rounded-full bg-well px-3 py-1 text-sm">{t}</span>
+                <span key={t} className="max-w-full rounded-[1.75rem] bg-well px-3 py-1 text-sm">{t}</span>
               ))}
             </div>
           )}

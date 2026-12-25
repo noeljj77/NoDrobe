@@ -1,6 +1,7 @@
 import { toDateKey } from '@/features/calendar/calendarGrid'
 import { z } from 'zod'
 import { PALETTE } from '@/services/colour/palette'
+import { parsePrice } from '@/utils/price'
 import type { LaundryStatus } from './options'
 import type { ClothingItem, ClothingItemUpdate } from './types'
 
@@ -26,7 +27,7 @@ export const itemFormSchema = z.object({
   purchase_price: z
     .string()
     .trim()
-    .refine((v) => v === '' || /^\d{1,10}(\.\d{1,2})?$/.test(v.replace(/,/g, '')), 'Enter a price like 1499 or 1499.50'),
+    .refine((v) => v === '' || parsePrice(v) !== null, 'Enter a price like 1499 or 1499.50'),
   purchase_date: z
     .string()
     .refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Enter a valid date')
@@ -77,7 +78,7 @@ export function toItemPayload(v: ItemFormValues) {
     size: nullIfEmpty(v.size),
     material: nullIfEmpty(v.material),
     pattern: nullIfEmpty(v.pattern),
-    purchase_price: v.purchase_price.trim() === '' ? null : Number(v.purchase_price.replace(/,/g, '')),
+    purchase_price: parsePrice(v.purchase_price),
     purchase_date: nullIfEmpty(v.purchase_date),
     seasons: [...new Set(v.seasons)],
     occasions: [...new Set(v.occasions)],

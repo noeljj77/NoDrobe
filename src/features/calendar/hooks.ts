@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { clothingKeys } from '@/features/clothing/hooks'
 import { outfitKeys } from '@/features/outfits/hooks'
+import { showWearRemoved } from '@/features/sync/changes'
 import { createPlan, deletePlan, getPlan, listPastPlans, listPlansBetween, listUpcomingPlans, listWearBetween, removeWear, updatePlan } from './api'
 import type { PlanValues } from './types'
 
@@ -68,8 +69,9 @@ export function useRemoveWear() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ itemIds, wornOn }: { itemIds: string[]; wornOn: string }) => removeWear(itemIds, wornOn),
-    onSuccess: () => {
+    onSuccess: (_, { itemIds, wornOn }) => {
       toast.success('Removed from wear history')
+      showWearRemoved(qc, itemIds, wornOn)
       void qc.invalidateQueries({ queryKey: calendarKeys.all })
       void qc.invalidateQueries({ queryKey: clothingKeys.all })
       void qc.invalidateQueries({ queryKey: outfitKeys.all })

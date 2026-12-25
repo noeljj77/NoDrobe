@@ -16,6 +16,9 @@ export interface StudioRow {
 
 const DEFAULT_ROLES: readonly OutfitRole[] = ['top', 'bottom', 'footwear']
 let made = 0
+/** Rows kept in a draft, with keys of their own again (the counter starts over with the app). */
+export const rowsFromDraft = (rows: readonly StudioRow[], exists: (itemId: string) => boolean): StudioRow[] =>
+  rows.map((r) => row(r.role, r.itemId && exists(r.itemId) ? r.itemId : null, r.locked))
 const row = (role: OutfitRole, itemId: string | null, locked = false): StudioRow => ({ key: `${role}-${++made}`, role, itemId, locked })
 
 const inOrder = (rows: StudioRow[]) =>
